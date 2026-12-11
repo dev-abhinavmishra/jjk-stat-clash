@@ -4,6 +4,21 @@ import { X, Terminal, Zap, Shield, Workflow, Eye, Calendar } from 'lucide-react'
 
 const changelogData = [
   {
+    version: 'v1.7.0',
+    date: 'December 7, 2026',
+    title: 'Online Room Update',
+    description:
+      'Bring friends into a more reliable online draft with shareable invites and improved room handling.',
+    items: [
+      'Copy a direct invite link from the lobby and share it with friends',
+      'Room capacity is now enforced, with host controls that respect the current player count',
+      'Connection status is visible during a match and players can recover an interrupted connection',
+      'Invalid and conflicting bans are rejected by the server',
+      'Fixed duplicate match wins and timers continuing after a room reset',
+      'Fixed saved drafts not appearing when opening bot mode',
+    ],
+  },
+  {
     version: 'v1.6.0',
     date: 'September 20, 2026',
     title: 'Sealing Protocol & Cinematic Overhaul',

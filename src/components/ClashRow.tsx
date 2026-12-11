@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import {
   motion,
   AnimatePresence,
@@ -31,21 +30,6 @@ export function ClashRow({
   isPast,
   maxVal,
 }: ClashRowProps) {
-  const [showFlash, setShowFlash] = useState(false);
-  const [flashPos, setFlashPos] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    if (isActive) {
-      const hasFlash = statData.some((d) => d.isBlackFlash);
-      if (hasFlash) {
-        setShowFlash(true);
-        // We keep the text permanent, but the screen flash is temporary
-      }
-    } else {
-      setShowFlash(false);
-    }
-  }, [isActive, statData]);
-
   const showResult = isActive || isPast;
 
   return (
@@ -114,7 +98,6 @@ export function ClashRow({
               isWinner={isWinner}
               isBlackFlash={isBlackFlash}
               showResult={showResult}
-              showFlash={showFlash}
               isActive={isActive}
               flavorText={flavorText}
               isHRZero={isHRZero}
@@ -137,7 +120,6 @@ function StatColumn({
   isWinner,
   isBlackFlash,
   showResult,
-  showFlash,
   isActive,
   flavorText,
   isHRZero,
@@ -167,43 +149,8 @@ function StatColumn({
     <div
       className={`flex w-full flex-col items-center justify-center px-1 md:px-2 relative transition-all duration-700 ${isHRZero ? 'opacity-30 grayscale' : ''} ${isLoser ? 'opacity-40 grayscale scale-95' : 'scale-100'}`}
     >
-      {isBlackFlash && showFlash && (
-        <>
-          {/* Screen Inversion Flash (Temporary) */}
-          {isActive &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: [0, 1, 0, 1, 0] }}
-                transition={{ duration: 1.5, times: [0, 0.1, 0.2, 0.3, 1], ease: 'easeOut' }}
-                className="fixed inset-0 bg-white mix-blend-difference z-[9999] pointer-events-none"
-              />,
-              document.body
-            )}
-
-          {/* Permanent Black Flash Text */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0, rotate: -20, y: 50 }}
-            animate={{ opacity: 1, scale: 1, rotate: [-20, 5, -5, 0], y: -30 }}
-            transition={{
-              duration: 1.2,
-              type: 'spring',
-              stiffness: 200,
-              damping: 12,
-              rotate: { duration: 0.8, ease: 'easeOut' },
-            }}
-            className="absolute whitespace-nowrap text-lg font-black text-red-500 bg-black/90 px-3 py-1 rounded border-2 border-red-600 z-30 uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.8)]"
-            style={{ textShadow: '2px 2px 0px #000, -2px -2px 0px #000' }}
-          >
-            Black Flash!
-            <motion.div
-              animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.1, 1] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
-              className="absolute inset-0 border-2 border-red-500 rounded mix-blend-screen"
-            />
-          </motion.div>
-        </>
+      {isBlackFlash && showResult && (
+        <small className="text-red-300 font-bold uppercase tracking-wider">Black Flash ×2.5</small>
       )}
 
       <span

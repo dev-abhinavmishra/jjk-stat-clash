@@ -3,6 +3,8 @@ import { characters, statLabels, statsList, pairings, Pairing } from '../data/ch
 import { DraftSelection } from './PlayerCard';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Swords, Zap, Share2, Check, Sparkles } from 'lucide-react';
+import { BlackFlashScene, STRIKE_DURATION } from './BlackFlashScene';
+import { useReducedMotion } from 'motion/react';
 import { ClashRow } from './ClashRow';
 import { ClashReport, ClashRound } from './ClashReport';
 import { HaloRays, CursedEmbers, ShockRing } from './TransitionFX';
@@ -33,9 +35,10 @@ export function Comparison({
   onPlayAgain,
 }: ComparisonProps) {
   const [currentStatIndex, setCurrentStatIndex] = useState(-1);
-  const [scores, setScores] = useState<number[]>(new Array(players.length).fill(0));
+
   const [isFinished, setIsFinished] = useState(false);
-  const [blackFlashes, setBlackFlashes] = useState<boolean[][]>([]);
+  const reducedMotion = useReducedMotion();
+  const [revealedStrike, setRevealedStrike] = useState(-1);
   const [newAchievement, setNewAchievement] = useState<string | null>(null);
   const [showExpansionConfirm, setShowExpansionConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -191,7 +194,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     }
   }, [isFinished, players, isMultiplayer]);
 
-  useEffect(() => {
+  const [rolledFlashes] = useState(() => {
     // Generate a deterministic seed based on draft picks and round count
     let seedStr = players.map((p) => Object.values(p).join('')).join('') + roundWins.join('-');
     let seed = 0;
@@ -215,35 +218,23 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       const char = characters.find((c) => c.id === player.body);
       const bodyStat = (char as any)?.stats?.body || 50;
 
-      statsList.forEach((stat, statIndex) => {
-        // Black Flash is essentially for physical strikes (Strength/Body)
-        const isPhysical = ['strength', 'body', 'speed'].includes(stat);
+      const physicalStats = statsList.filter((stat) =>
+        ['strength', 'body', 'speed'].includes(stat)
+      );
+      const chance = (hasBlackFlashAbility ? 0.08 : 0.015) + bodyStat / 1000;
+      for (const stat of physicalStats) {
+        if (seededRandom() < chance) flashes[statsList.indexOf(stat)][playerIndex] = true;
+      }
 
-        let chance = hasBlackFlashAbility ? 0.08 : 0.015;
-        if (isPhysical) {
-          // Boost chance for physical slots based on body mastery
-          chance += bodyStat / 1000;
-        } else {
-          // Significantly lower chance for non-physical categories
-          chance *= 0.2;
-        }
-
-        if (seededRandom() < chance) {
-          flashes[statIndex][playerIndex] = true;
-        }
-      });
-
-      // Pity system for Black Flash ability holders — scoped to this player
       if (hasBlackFlashAbility && !flashes.some((row) => row[playerIndex])) {
-        const physicalStats = statsList.filter((s) => ['strength', 'body', 'speed'].includes(s));
         const randomStat = physicalStats[Math.floor(seededRandom() * physicalStats.length)];
         const targetIndex = statsList.indexOf(randomStat);
         if (targetIndex !== -1) flashes[targetIndex][playerIndex] = true;
       }
     });
 
-    setBlackFlashes(flashes);
-  }, [players]);
+    return flashes;
+  });
 
   const hasHeavenlyRestriction = (draft: DraftSelection) => {
     return (
@@ -412,7 +403,13 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       finalTotal = Math.floor(finalTotal * 2.5);
     }
 
-    return { baseValue, bonus, total: finalTotal, isBlackFlash, isNullified: false };
+    return {
+      baseValue,
+      bonus,
+      total: finalTotal,
+      isBlackFlash: isBlackFlash && finalTotal > 0,
+      isNullified: false,
+    };
   };
 
   const getActivePairings = (draft: DraftSelection) => {
@@ -500,6 +497,17 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     return active;
   };
 
+  const blackFlashes = useMemo(
+    () =>
+      rolledFlashes.map((row, index) =>
+        row.map(
+          (rolled, i) =>
+            rolled && getStatValue(players[i], statsList[index], players, true).isBlackFlash
+        )
+      ),
+    [players, rolledFlashes]
+  );
+
   // Per-stat round outcomes for the post-clash analysis report and achievements
   const clashRounds: ClashRound[] = useMemo(() => {
     return statsList.map((stat, statIndex) => {
@@ -520,40 +528,49 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players, blackFlashes]);
 
+  const showStrike =
+    !!blackFlashes[currentStatIndex]?.some(Boolean) &&
+    revealedStrike !== currentStatIndex &&
+    !reducedMotion;
   useEffect(() => {
-    if (currentStatIndex >= 0 && currentStatIndex < statsList.length) {
-      const statKey = statsList[currentStatIndex];
-
-      const values = players.map(
-        (draft, i) =>
-          getStatValue(draft, statKey, players, blackFlashes[currentStatIndex]?.[i] || false).total
-      );
-
-      setScores((prev) => {
-        const newScores = [...prev];
-        values.forEach((val, i) => {
-          newScores[i] = (newScores[i] || 0) + val;
-        });
-        return newScores;
-      });
-
-      const timer = setTimeout(() => {
-        setCurrentStatIndex((prev) => prev + 1);
-      }, 2000);
-      return () => clearTimeout(timer);
-    } else if (currentStatIndex === statsList.length) {
+    if (currentStatIndex < 0) return;
+    if (currentStatIndex === statsList.length) {
       setIsFinished(true);
+      return;
     }
-  }, [currentStatIndex]);
+    const timer = window.setTimeout(
+      () => {
+        if (showStrike) setRevealedStrike(currentStatIndex);
+        else setCurrentStatIndex(currentStatIndex + 1);
+      },
+      showStrike ? STRIKE_DURATION : 2000
+    );
+    return () => clearTimeout(timer);
+  }, [currentStatIndex, showStrike]);
+
+  const scoredRounds = clashRounds.slice(0, showStrike ? currentStatIndex : currentStatIndex + 1);
+  const scores = players.map((_, i) =>
+    scoredRounds.reduce((sum, round) => sum + round.values[i], 0)
+  );
 
   const startComparison = () => {
     setCurrentStatIndex(0);
-    setScores(new Array(players.length).fill(0));
+    setRevealedStrike(-1);
     setIsFinished(false);
   };
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col items-center gap-8 p-4 relative">
+      {showStrike && (
+        <BlackFlashScene
+          key={currentStatIndex}
+          stat={statLabels[statsList[currentStatIndex]]}
+          names={players.flatMap((p, i) =>
+            blackFlashes[currentStatIndex][i] ? [p.playerName || `Player ${i + 1}`] : []
+          )}
+          onSkip={() => setRevealedStrike(currentStatIndex)}
+        />
+      )}
       {/* Achievement Toast */}
       <AnimatePresence>
         {newAchievement && (
@@ -887,7 +904,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     statName={statLabels[stat]}
                     players={players}
                     statData={statData}
-                    isActive={index === currentStatIndex}
+                    isActive={index === currentStatIndex && !showStrike}
                     isPast={index < currentStatIndex}
                     maxVal={maxVal}
                   />

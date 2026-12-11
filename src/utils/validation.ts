@@ -109,7 +109,9 @@ export const validateDraftWithFeedback = (players: DraftSelection[]): Validation
       if (!selectedIds.has(entityId)) {
         selectedIds.set(entityId, []);
       }
-      selectedIds.get(entityId)!.push(playerIndex);
+      if (!selectedIds.get(entityId)!.includes(playerIndex)) {
+        selectedIds.get(entityId)!.push(playerIndex);
+      }
     });
   });
 
@@ -157,7 +159,7 @@ export const getDraftSummary = (
 
     if (filled === requiredStats.length) {
       completedPlayers++;
-    } else if (filled > 0) {
+    } else {
       incompletePlayers.push(playerIndex);
     }
 
@@ -239,7 +241,9 @@ export const validateNoDuplicateSelections = (players: DraftSelection[]): Valida
       if (!selectedIds.has(entityId)) {
         selectedIds.set(entityId, []);
       }
-      selectedIds.get(entityId)!.push(playerIndex);
+      if (!selectedIds.get(entityId)!.includes(playerIndex)) {
+        selectedIds.get(entityId)!.push(playerIndex);
+      }
     });
   });
 

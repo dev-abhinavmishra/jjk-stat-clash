@@ -101,7 +101,7 @@ export default function BotDraft() {
     | null
   >(null);
   const [isSavedDraftsOpen, setIsSavedDraftsOpen] = useState(false);
-  const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>([]);
+  const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>(getSavedDrafts);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [isAchievementsOpen, setIsAchievementsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);

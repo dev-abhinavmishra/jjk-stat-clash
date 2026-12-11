@@ -1,0 +1,237 @@
+.match-film {
+  --accent: #92cbff;
+  --duration: 2.6s;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  isolation: isolate;
+  overflow: hidden;
+  background: #090b13;
+  color: white;
+  animation: film-out var(--duration) both;
+}
+.film-seal {
+  --accent: #ff5057;
+}
+.film-lottery {
+  --accent: #ffc850;
+}
+.film-clash {
+  --accent: #e995ff;
+  --duration: 3.3s;
+}
+.film-art,
+.film-ink,
+.film-cut {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.film-art {
+  background-position: center;
+  background-size: cover;
+  animation: film-pan var(--duration) cubic-bezier(0.14, 0.74, 0.18, 1) both;
+}
+.film-ink {
+  background:
+    linear-gradient(0deg, #070810 1%, transparent 78%),
+    linear-gradient(105deg, #05060ccc, transparent 65%);
+}
+.film-ink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#08080e 1px, transparent 1.5px);
+  background-size: 4px 4px;
+  opacity: 0.23;
+}
+.film-glyph {
+  position: absolute;
+  right: 3%;
+  top: 4%;
+  writing-mode: vertical-rl;
+  font: bold clamp(4rem, 17vmin, 11rem)/0.96 serif;
+  color: var(--accent);
+  opacity: 0.8;
+  text-shadow: 4px 4px #090a13;
+  animation: ink-stamp 0.7s both;
+}
+.film-cut {
+  background: var(--accent);
+  clip-path: polygon(0 81%, 100% 18%, 100% 19%, 0 84%);
+  animation: ink-cut 0.65s 0.65s both;
+}
+.film-caption {
+  position: absolute;
+  left: 6%;
+  right: 5%;
+  bottom: 10%;
+  animation: film-caption 0.55s 0.65s both;
+}
+.film-caption p {
+  font: 700 clamp(0.7rem, 2vmin, 1.1rem) monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+.film-caption h2 {
+  max-width: 15ch;
+  margin: 0.15em 0;
+  font: italic 900 clamp(2.2rem, 9vmin, 7rem)/0.91 var(--font-display, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  text-shadow: 3px 4px #171320;
+}
+.film-roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 1rem;
+}
+.film-roster span {
+  max-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-left: 3px solid var(--accent);
+  padding-left: 0.5em;
+  font-weight: 700;
+}
+@keyframes film-pan {
+  from {
+    transform: scale(1.25) translateX(4%);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  to {
+    transform: scale(1.11) translateX(-1%);
+  }
+}
+@keyframes ink-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.45) rotate(6deg);
+  }
+}
+@keyframes ink-cut {
+  from {
+    transform: translateX(-105%);
+  }
+  48% {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(105%);
+  }
+}
+@keyframes film-caption {
+  from {
+    opacity: 0;
+    transform: translateX(-5vw);
+  }
+}
+@keyframes film-out {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-film,
+  .match-film * {
+    animation: none;
+  }
+  .film-cut {
+    display: none;
+  }
+}
+.domain-seal {
+  position: absolute;
+  width: min(56vmin, 32rem);
+  top: 9%;
+  left: 12%;
+  color: var(--accent);
+  filter: drop-shadow(0 2px 3px #100b14);
+  animation: seal-form 1.6s both;
+}
+.domain-outer,
+.domain-inner {
+  transform-origin: 0 0;
+  animation: seal-lock 1.15s cubic-bezier(0.15, 0.85, 0.18, 1) both;
+}
+.domain-inner {
+  animation-direction: reverse;
+  animation-duration: 1.45s;
+}
+.film-lottery .domain-outer {
+  animation-name: lottery-spin;
+}
+@keyframes seal-form {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+}
+@keyframes seal-lock {
+  from {
+    transform: rotate(-105deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+@keyframes lottery-spin {
+  from {
+    transform: rotate(255deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+.film-shutters {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+}
+.film-shutters i {
+  flex: 1;
+  background: #110e18;
+  border-right: 2px solid var(--accent);
+  animation: panel-open 0.7s cubic-bezier(0.7, 0, 0.25, 1) both;
+}
+.film-shutters i:nth-child(2) {
+  animation-delay: 0.12s;
+  animation-name: panel-drop;
+}
+.film-shutters i:nth-child(3) {
+  animation-delay: 0.22s;
+}
+@keyframes panel-open {
+  to {
+    transform: translateY(-102%);
+  }
+}
+@keyframes panel-drop {
+  to {
+    transform: translateY(102%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain-seal,
+  .domain-outer,
+  .domain-inner {
+    animation: none;
+  }
+  .film-shutters {
+    display: none;
+  }
+}

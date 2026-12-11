@@ -23,10 +23,12 @@ export default class DraftServer implements PartyServer {
     gambleStates: {},
     readyToReset: [],
     extraTurns: {}, // Track extra turns per player
+    winRecorded: false,
   };
 
   timerInterval: ReturnType<typeof setInterval> | null = null;
   autoTransitionTimeout: ReturnType<typeof setTimeout> | null = null;
+  disconnectTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
   // Server-side legality for draft picks and gamble results — clients send
   // arbitrary stat/entityId pairs, so anything that isn't a real in-category,
@@ -83,27 +85,51 @@ export default class DraftServer implements PartyServer {
   }
 
   onConnect(conn: Connection, ctx: any) {
-    if (this.state.players.length >= 8) {
+    let playerId: string | null = null;
+    try {
+      playerId = new URL(ctx.request.url).searchParams.get('playerId');
+    } catch {
+      // A missing or malformed identity is treated as a new player.
+    }
+    if (!playerId || playerId.length > 100) {
+      conn.send(JSON.stringify({ type: 'error', message: 'Invalid player session' }));
+      conn.close();
+      return;
+    }
+    const existingPlayer = this.state.players.find((p: any) => p.sessionId === playerId);
+    if (existingPlayer) {
+      const timeout = this.disconnectTimeouts.get(playerId);
+      if (timeout) clearTimeout(timeout);
+      this.disconnectTimeouts.delete(playerId);
+      const previousConnectionId = existingPlayer.id;
+      existingPlayer.id = conn.id;
+      existingPlayer.connected = true;
+      if (this.state.gambleStates[previousConnectionId]) {
+        this.state.gambleStates[conn.id] = this.state.gambleStates[previousConnectionId];
+        delete this.state.gambleStates[previousConnectionId];
+      }
+      this.broadcastState();
+      return;
+    }
+    if (this.state.players.length >= this.state.maxPlayers) {
       conn.send(JSON.stringify({ type: 'error', message: 'Lobby is full' }));
+      conn.close();
       return;
     }
 
     if (this.state.draftPhase !== 'setup') {
-      // Reconnection logic: find player by ID
-      const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
-      if (existingPlayer) {
-        this.broadcastState();
-        return;
-      }
       conn.send(JSON.stringify({ type: 'error', message: 'Game already in progress' }));
+      conn.close();
       return;
     }
 
     const playerNum = this.state.players.length + 1;
     this.state.players.push({
       id: conn.id,
+      sessionId: playerId,
       draft: this.getEmptyDraft(),
       name: `Player ${playerNum}`,
+      connected: true,
     });
     this.state.bans.push([]);
     this.state.partialBans.push([null, null]);
@@ -121,38 +147,68 @@ export default class DraftServer implements PartyServer {
   }
 
   onClose(conn: Connection) {
+    const playerIndex = this.state.players.findIndex((p: any) => p.id === conn.id);
+    const player = this.state.players[playerIndex];
+    if (!player) return;
+    player.connected = false;
+    this.broadcastState();
+
     if (this.state.draftPhase === 'setup') {
-      const index = this.state.players.findIndex((p: any) => p.id === conn.id);
-      if (index !== -1) {
-        this.state.players.splice(index, 1);
+      const sessionId = player.sessionId;
+      const timeout = setTimeout(() => {
+        const index = this.state.players.findIndex(
+          (p: any) => p.sessionId === sessionId && !p.connected && this.state.draftPhase === 'setup'
+        );
+        if (index === -1) return;
+        const [removed] = this.state.players.splice(index, 1);
         this.state.bans.splice(index, 1);
         this.state.partialBans.splice(index, 1);
         this.state.lockedBans.splice(index, 1);
         this.state.readyToClash.splice(index, 1);
         this.state.roundWins.splice(index, 1);
         this.state.readyToReset.splice(index, 1);
-        delete this.state.gambleStates[conn.id];
+        delete this.state.gambleStates[removed.id];
+        this.disconnectTimeouts.delete(sessionId);
         this.broadcastState();
-      }
+      }, 60_000);
+      this.disconnectTimeouts.set(sessionId, timeout);
     }
   }
 
   onMessage(message: string, sender: Connection) {
-    const data = JSON.parse(message);
+    let data: any;
+    try {
+      data = JSON.parse(message);
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     const pIndex = this.state.players.findIndex((p: any) => p.id === sender.id);
     const isHost = pIndex === 0;
 
-    if (data.type === 'setMaxPlayers' && isHost) {
+    if (
+      data.type === 'setMaxPlayers' &&
+      isHost &&
+      this.state.draftPhase === 'setup' &&
+      Number.isInteger(data.maxPlayers) &&
+      data.maxPlayers >= Math.max(2, this.state.players.length) &&
+      data.maxPlayers <= 8
+    ) {
       this.state.maxPlayers = data.maxPlayers;
       this.broadcastState();
     }
 
-    if (data.type === 'setDraftMode' && isHost) {
+    if (
+      data.type === 'setDraftMode' &&
+      isHost &&
+      this.state.draftPhase === 'setup' &&
+      ['normal', 'gamble'].includes(data.mode)
+    ) {
       this.state.draftMode = data.mode;
       this.broadcastState();
     }
 
-    if (data.type === 'updateGambleConfig' && isHost) {
+    if (data.type === 'updateGambleConfig' && isHost && this.state.draftPhase === 'setup') {
       // Clamp host-supplied limits — unbounded values enable roll-flood abuse.
       const clamp = (v: any, lo: number, hi: number) =>
         Math.min(hi, Math.max(lo, Math.floor(Number(v) || lo)));
@@ -172,24 +228,51 @@ export default class DraftServer implements PartyServer {
       this.broadcastState();
     }
 
-    if (data.type === 'startGame' && isHost) {
+    if (data.type === 'startGame' && isHost && this.state.draftPhase === 'setup') {
       if (this.state.players.length >= 2) {
         this.state.draftPhase = 'banning';
         this.broadcastState();
       }
     }
 
-    if (data.type === 'updateName' && pIndex !== -1) {
-      this.state.players[pIndex].name = data.name;
+    if (data.type === 'updateName' && pIndex !== -1 && typeof data.name === 'string') {
+      this.state.players[pIndex].name = data.name.slice(0, 24);
       this.broadcastState();
     }
 
-    if (data.type === 'updateBans' && pIndex !== -1 && !this.state.lockedBans[pIndex]) {
+    if (
+      data.type === 'updateBans' &&
+      pIndex !== -1 &&
+      this.state.draftPhase === 'banning' &&
+      !this.state.lockedBans[pIndex] &&
+      Array.isArray(data.bans) &&
+      data.bans.length === 2 &&
+      data.bans.every(
+        (b: unknown) =>
+          b === '' || b === null || (typeof b === 'string' && characters.some((c) => c.id === b))
+      )
+    ) {
       this.state.partialBans[pIndex] = data.bans;
       this.broadcastState();
     }
 
-    if (data.type === 'submitBans' && pIndex !== -1 && !this.state.lockedBans[pIndex]) {
+    if (
+      data.type === 'submitBans' &&
+      pIndex !== -1 &&
+      this.state.draftPhase === 'banning' &&
+      !this.state.lockedBans[pIndex]
+    ) {
+      if (
+        !Array.isArray(data.bans) ||
+        data.bans.length !== 2 ||
+        !data.bans.every(
+          (b: unknown) => typeof b === 'string' && characters.some((c) => c.id === b)
+        ) ||
+        new Set(data.bans).size !== 2
+      ) {
+        sender.send(JSON.stringify({ type: 'banConflict', conflictingBans: [] }));
+        return;
+      }
       const otherLockedBans: string[] = [];
       this.state.bans.forEach((b: string[], i: number) => {
         if (i !== pIndex && this.state.lockedBans[i]) {
@@ -219,7 +302,8 @@ export default class DraftServer implements PartyServer {
     if (
       data.type === 'selectDraft' &&
       pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting'
+      this.state.draftPhase === 'drafting' &&
+      (this.state.draftMode === 'normal' || data.stat === 'bindingVow')
     ) {
       if (!data.entityId) return;
       if (this.state.players[pIndex].draft[data.stat]) return;
@@ -254,7 +338,9 @@ export default class DraftServer implements PartyServer {
     if (
       data.type === 'finishGambleTurn' &&
       pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting'
+      this.state.draftPhase === 'drafting' &&
+      this.state.draftMode === 'gamble' &&
+      this.state.currentRollingStat !== null
     ) {
       if (this.timerInterval) clearInterval(this.timerInterval);
       if (this.autoTransitionTimeout) clearTimeout(this.autoTransitionTimeout);
@@ -271,6 +357,7 @@ export default class DraftServer implements PartyServer {
       const gState = this.state.gambleStates[sender.id];
       if (!gState) return;
 
+      if (typeof data.isLucky !== 'boolean') return;
       const isLucky = data.isLucky;
       const stat = data.stat;
 
@@ -319,8 +406,20 @@ export default class DraftServer implements PartyServer {
       this.broadcastState();
     }
 
-    if (data.type === 'recordWin' && isHost) {
-      data.winners.forEach((wIdx: number) => {
+    if (
+      data.type === 'recordWin' &&
+      isHost &&
+      this.state.draftPhase === 'comparing' &&
+      !this.state.winRecorded &&
+      Array.isArray(data.winners) &&
+      data.winners.length > 0 &&
+      data.winners.every(
+        (i: unknown) =>
+          Number.isInteger(i) && (i as number) >= 0 && (i as number) < this.state.players.length
+      )
+    ) {
+      this.state.winRecorded = true;
+      [...new Set<number>(data.winners)].forEach((wIdx: number) => {
         if (this.state.roundWins[wIdx] !== undefined) {
           this.state.roundWins[wIdx]++;
         }
@@ -348,11 +447,14 @@ export default class DraftServer implements PartyServer {
           };
         });
         this.state.extraTurns = {};
+        this.state.winRecorded = false;
       }
       this.broadcastState();
     }
 
     if (data.type === 'resetGame' && isHost) {
+      if (this.timerInterval) clearInterval(this.timerInterval);
+      if (this.autoTransitionTimeout) clearTimeout(this.autoTransitionTimeout);
       this.state.draftPhase = 'setup';
       this.state.players.forEach((p: any) => {
         p.draft = this.getEmptyDraft();
@@ -361,6 +463,8 @@ export default class DraftServer implements PartyServer {
       this.state.partialBans = this.state.players.map(() => [null, null]);
       this.state.lockedBans = this.state.players.map(() => false);
       this.state.readyToClash = this.state.players.map(() => false);
+      this.state.readyToReset = this.state.players.map(() => false);
+      this.state.winRecorded = false;
       this.state.players.forEach((p: any) => {
         this.state.gambleStates[p.id] = {
           remainingTotal: this.state.gambleConfig.totalRolls,

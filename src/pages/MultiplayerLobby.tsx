@@ -1,27 +1,30 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { Globe, Users, ArrowLeft, Radar } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Globe, Users, ArrowLeft } from 'lucide-react';
 
 export default function MultiplayerLobby() {
   const navigate = useNavigate();
   const [roomId, setRoomId] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
+  const [roomError, setRoomError] = useState('');
 
   const createRoom = () => {
-    const id = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const id =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()
+        : Math.random().toString(36).slice(2, 8).toUpperCase();
     navigate(`/play/multiplayer/draft/${id}`);
   };
 
   const joinRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (roomId.trim()) {
-      setIsSearching(true);
-      // Artificial delay for cool animation
-      setTimeout(() => {
-        navigate(`/play/multiplayer/draft/${roomId.toUpperCase()}`);
-      }, 2000);
+    const code = roomId.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      setRoomError('Enter a six character room code.');
+      return;
     }
+    setRoomError('');
+    navigate(`/play/multiplayer/draft/${code}`);
   };
 
   return (
@@ -112,30 +115,21 @@ export default function MultiplayerLobby() {
                   onChange={(e) => setRoomId(e.target.value)}
                   className="w-full bg-zinc-900/80 border border-zinc-800 rounded-xl py-4 px-6 font-mono text-center uppercase tracking-[0.4em] focus:outline-none focus:border-yellow-500 transition-colors text-xl"
                   maxLength={6}
+                  aria-label="Room code"
+                  aria-invalid={!!roomError}
+                  aria-describedby={roomError ? 'room-code-error' : undefined}
                 />
               </div>
+              {roomError && (
+                <p id="room-code-error" role="alert" className="text-sm text-red-400">
+                  {roomError}
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={isSearching}
-                className={`w-full py-4 font-black uppercase tracking-[0.2em] rounded-xl transition-all flex items-center justify-center gap-2 ${
-                  isSearching
-                    ? 'bg-zinc-800 text-zinc-500 cursor-wait'
-                    : 'bg-zinc-800 hover:bg-zinc-700 text-white'
-                }`}
+                className="w-full py-4 font-black uppercase tracking-[0.2em] rounded-xl transition-all flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white"
               >
-                {isSearching ? (
-                  <>
-                    <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                    >
-                      <Radar size={20} />
-                    </motion.div>
-                    Searching...
-                  </>
-                ) : (
-                  'Join Session'
-                )}
+                Join Session
               </button>
             </form>
           </div>
@@ -146,42 +140,6 @@ export default function MultiplayerLobby() {
       <div className="fixed inset-0 pointer-events-none -z-10 opacity-10">
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:40px_40px]"></div>
       </div>
-
-      <AnimatePresence>
-        {isSearching && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center"
-          >
-            <div className="relative">
-              <motion.div
-                animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="w-64 h-64 border-4 border-yellow-500/20 rounded-full flex items-center justify-center"
-              >
-                <Radar size={80} className="text-yellow-500 animate-pulse" />
-              </motion.div>
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-0 border-t-4 border-yellow-500 rounded-full"
-              />
-            </div>
-            <motion.h2
-              animate={{ opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-              className="mt-12 text-2xl font-black font-display uppercase tracking-[0.5em] text-yellow-500"
-            >
-              Scanning Network
-            </motion.h2>
-            <p className="mt-4 text-zinc-500 font-mono text-xs uppercase tracking-[0.3em]">
-              Locating Target Domain...
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

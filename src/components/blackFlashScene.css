@@ -1,0 +1,205 @@
+.strike-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  isolation: isolate;
+  overflow: hidden;
+  background: #100b15;
+  color: #fff5ee;
+  display: grid;
+  place-items: center;
+  animation: strike-enter 0.18s ease-out;
+}
+.strike-stage {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse, #56132a, #100b15 70%);
+}
+.strike-fighter {
+  animation: fighter-drive 2.9s both;
+}
+.strike-upper {
+  animation: shoulder-release 2.9s both;
+}
+.strike-lower {
+  animation: elbow-release 2.9s both;
+}
+.strike-contact {
+  animation: impact-ink 2.9s both;
+}
+.strike-wave {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: impact-ring 2.9s both;
+}
+.strike-lines {
+  animation: line-entry 2.9s both;
+}
+.strike-caption {
+  position: absolute;
+  bottom: 8%;
+  left: 7%;
+  right: 7%;
+  text-shadow: 3px 4px #090712;
+}
+.strike-caption span {
+  display: block;
+  font: bold clamp(0.78rem, 2vw, 1.1rem) monospace;
+  overflow-wrap: anywhere;
+}
+.strike-caption strong {
+  display: inline-block;
+  font: italic 950 clamp(2.5rem, 10vw, 8rem)/1 var(--font-display, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+  animation: impact-letter 2.9s both;
+}
+.strike-caption b {
+  display: inline-block;
+  color: #ff6885;
+  font: italic 800 clamp(1.3rem, 4vw, 3rem) monospace;
+  animation: impact-letter 2.9s both;
+}
+.strike-skip {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  background: #19101c;
+  border: 1px solid #946876;
+  padding: 0.6em 1em;
+  border-radius: 0.35em;
+}
+@keyframes strike-enter {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fighter-drive {
+  0% {
+    transform: translate(-70px, 14px);
+  }
+  34% {
+    transform: translate(-30px, 8px);
+  }
+  43%,
+  55% {
+    transform: translate(4px, -5px);
+  }
+  100% {
+    transform: translate(-4px, 0);
+  }
+}
+@keyframes shoulder-release {
+  0%,
+  34% {
+    transform: rotate(39deg);
+  }
+  43%,
+  60% {
+    transform: rotate(-10deg);
+  }
+  100% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes elbow-release {
+  0%,
+  34% {
+    transform: rotate(-121deg);
+  }
+  43%,
+  60% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: rotate(-30deg);
+  }
+}
+@keyframes impact-ink {
+  0%,
+  41% {
+    opacity: 0;
+  }
+  43%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+@keyframes impact-ring {
+  0%,
+  42% {
+    transform: scale(0.1);
+  }
+  78%,
+  100% {
+    transform: scale(4.5);
+    opacity: 0;
+  }
+}
+@keyframes impact-letter {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateX(-0.4em) skewX(-12deg);
+  }
+  49%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes line-entry {
+  0%,
+  32% {
+    opacity: 0.08;
+  }
+  42% {
+    opacity: 0.65;
+  }
+  75%,
+  100% {
+    opacity: 0.16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strike-scene,
+  .strike-scene * {
+    animation: none !important;
+  }
+}
+.strike-eye {
+  animation: eye-cut 2.9s both;
+  pointer-events: none;
+}
+@keyframes eye-cut {
+  0% {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+  6%,
+  23% {
+    opacity: 1;
+    transform: none;
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: translateX(80px);
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .strike-stage {
+    width: 145%;
+    max-width: none;
+    position: absolute;
+    left: -22.5%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strike-eye {
+    display: none;
+  }
+}

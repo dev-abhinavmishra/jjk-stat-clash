@@ -18,11 +18,29 @@ import { SystemProtocol } from '../components/SystemProtocol';
 export default function MultiplayerDraft() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
+  const [playerSessionId] = useState(() => {
+    if (!roomId) return '';
+    const storageKey = `jjk-room-player:${roomId}`;
+    try {
+      const existing = sessionStorage.getItem(storageKey);
+      if (existing) return existing;
+      const generated =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      sessionStorage.setItem(storageKey, generated);
+      return generated;
+    } catch {
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    }
+  });
 
   const [gameState, setGameState] = useState<any>(null);
   const [myBans, setMyBans] = useState<string[]>(['', '']);
   const [copied, setCopied] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState('');
   const [connectionError, setConnectionError] = useState(false);
+  const [disconnected, setDisconnected] = useState(false);
   const [banError, setBanError] = useState<string | null>(null);
   const [localActiveRollingStat, setLocalActiveRollingStat] = useState<string | null>(null);
 
@@ -33,9 +51,12 @@ export default function MultiplayerDraft() {
         ? 'localhost:1999'
         : import.meta.env.VITE_PARTYKIT_HOST || 'jjk-stat-clash.website-deployer.partykit.dev',
     room: roomId || 'default',
+    query: { playerId: playerSessionId },
     onOpen: () => {
       setConnectionError(false);
+      setDisconnected(false);
     },
+    onClose: () => setDisconnected(true),
     onMessage: (e) => {
       const data = JSON.parse(e.data);
       if (data.type === 'sync') {
@@ -46,9 +67,7 @@ export default function MultiplayerDraft() {
         setGameState((prev) => (prev ? { ...prev, timeLeft: data.timeLeft } : null));
       }
       if (data.type === 'banConflict') {
-        setBanError(
-          "One or both of your bans conflict with your opponent's locked bans. Choose different entities."
-        );
+        setBanError('Choose two different valid entities that have not already been banned.');
       }
       if (data.type === 'error') {
         alert(data.message);
@@ -57,10 +76,23 @@ export default function MultiplayerDraft() {
     },
   });
 
-  const copyRoomId = () => {
-    navigator.clipboard.writeText(roomId || '');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyRoomId = async () => {
+    try {
+      await navigator.clipboard.writeText(roomId || '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setInviteMessage('Could not copy. Share the room code shown above.');
+    }
+  };
+
+  const copyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setInviteMessage('Invite link copied. Share it with your friends.');
+    } catch {
+      setInviteMessage('Could not copy the link. Share the room code shown above.');
+    }
   };
 
   const setMaxPlayers = (maxPlayers: number) => {
@@ -319,6 +351,7 @@ export default function MultiplayerDraft() {
               </span>
               <button
                 onClick={copyRoomId}
+                aria-label="Copy room code"
                 className="ml-2 text-zinc-500 hover:text-yellow-500 transition-colors"
               >
                 {copied ? (
@@ -328,6 +361,18 @@ export default function MultiplayerDraft() {
                 )}
               </button>
             </div>
+
+            <button
+              onClick={copyInvite}
+              className="mb-3 rounded-lg border border-yellow-500/40 px-4 py-2 text-sm font-bold text-yellow-300 hover:bg-yellow-500/10"
+            >
+              Copy invite link
+            </button>
+            {inviteMessage && (
+              <p role="status" className="mb-4 text-sm text-zinc-300">
+                {inviteMessage}
+              </p>
+            )}
 
             <div className="flex items-center justify-center gap-4 mb-8">
               <Users className="text-zinc-500" />
@@ -347,12 +392,13 @@ export default function MultiplayerDraft() {
                     <p className="text-[10px] text-zinc-600 font-mono uppercase tracking-widest">
                       Match Capacity
                     </p>
-                    <div className="flex justify-center gap-4">
+                    <div className="flex flex-wrap justify-center gap-4">
                       {[2, 3, 4, 5, 6, 7, 8].map((num) => (
                         <button
                           key={num}
+                          disabled={num < gameState.players.length}
                           onClick={() => setMaxPlayers(num)}
-                          className={`px-3 py-2 rounded-lg font-bold font-mono text-[10px] transition-colors ${gameState.maxPlayers === num ? 'bg-yellow-500 text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}
+                          className={`px-3 py-2 rounded-lg font-bold font-mono text-[10px] transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${gameState.maxPlayers === num ? 'bg-yellow-500 text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}
                         >
                           {num} P
                         </button>
@@ -511,6 +557,14 @@ export default function MultiplayerDraft() {
       <>
         <title>{`Clash | ${roomId}`}</title>
       </>
+
+      {(disconnected || gameState.players.some((player: any) => player.connected === false)) && (
+        <div role="status" className="bg-amber-950 text-amber-100 text-center px-4 py-3 text-sm">
+          {disconnected
+            ? 'Connection lost. Reconnecting to the room…'
+            : 'A player disconnected. Waiting for their connection to recover.'}
+        </div>
+      )}
 
       {gameState.draftPhase === 'drafting' && (
         <div className="w-full bg-[#111] border-b border-zinc-800 p-4 sticky top-0 z-50 flex justify-between items-center px-8">
@@ -824,10 +878,10 @@ export default function MultiplayerDraft() {
                 navigate('/play/multiplayer');
               }}
               onReset={(winners) => {
-                socket.send(JSON.stringify({ type: 'readyToReset' }));
                 if (isHost) {
                   socket.send(JSON.stringify({ type: 'recordWin', winners }));
                 }
+                socket.send(JSON.stringify({ type: 'readyToReset' }));
               }}
             />
           </div>
