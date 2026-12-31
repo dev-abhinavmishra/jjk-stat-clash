@@ -35,6 +35,7 @@ export const EVENTS = {
   domainGrade: [19.8, 20.7] as [number, number],
   domainGradeOut: [26.25, 26.75] as [number, number],
   domainCut: 20.62,
+  domainTunnelEnd: 22.16, // shot 30 starts at 22.15 looking at the shrine; rib tunnel is behind the camera
   domainStreetHide: [20.61, 23.2] as [number, number],
   domainHeroEnd: 23.2,
   domainStreetBack: 26.3,
@@ -614,10 +615,12 @@ export const SUKUNA_IK: IkSeg[] = [
   },
 ];
 
-// Round 5: lock distance hold, solved each frame the same way the wrists are pinned.
-// The roots are nudged toward each other so the head-bone centre gap stays at ~0.655 m
-// (about 5-8 cm between the faces) and the chest-bone gap at ~0.72 m for the whole hold,
-// from 11.02 to 11.86. A slow strain push keeps the target alive.
+// Round 5: lock distance hold, applied each frame before the wrist IK is re-pinned.
+// Both roots are nudged toward each other when the head-bone centre gap exceeds ~0.655 m
+// (about 5-8 cm between the faces) or the chest-bone gap exceeds 0.74 m. It only pulls the
+// roots together, never apart: the natural pose already dips to 0.636 m at 11.22 (the 5 cm
+// lower edge), so the hold spans 11.02 to 11.9 with a 0.03 s fade out and the gap opens again
+// from 11.86. A slow strain push keeps the target alive.
 export const LOCK_HOLD = {
   t0: 11.02,
   t1: 11.9,

@@ -102,7 +102,7 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   damped and clamped, and its local scale cancels the bone scale, so hard torso twists neither
   shear nor swing the shoulder pivots. **Round 5:** the rig draws through 14 `InstancedMesh`
   batches (7 part kinds × fill + ink outline; palm, three fingers, thumb, forearm and upper arm,
-  two per side) instead of ~40 separate meshes. Joint groups still animate every frame and their
+  two per side) instead of 72 separate rig meshes (36 fills + 36 ink outlines). Joint groups still animate every frame and their
   matrices are copied into the instance slots (about 72 instances when all four arms are out), so
   the silhouette and motion are unchanged.
 - Clash lock IK (`actors.ts` + `GOJO_IK`/`SUKUNA_IK`): analytic two-bone solve on both arms of
@@ -127,7 +127,9 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   re-sampled and the wrist IK re-anchors. It is a pure function of `T`. Measured at 20 ms steps from
   11.0 to 11.86: head-bone centre gap 0.636 - 0.662 m (about 5 - 8 cm face gap), chest-bone gap
   0.678 - 0.720 m, against 0.636 → 0.86 before. After 11.86 the weight ramps out in 0.03 s and the
-  natural skid apart resumes (0.855 m at 11.9, 1.38 m at 11.92).
+  natural skid apart resumes (0.855 m at 11.9, 1.38 m at 11.92). The solver only pulls the
+  roots together; the natural pose already dips to 0.636 m at 11.22 (the 5 cm edge), so the head
+  gap stays in 0.636 - 0.662 m and never needs pushing apart.
 - Sukuna's Domain re-staging is animated: he dashes back from the street mark to the shrine steps
   (20.40 - 21.06, `run_anime`) as the domain cuts in, and walks back out behind the camera during
   Gojo's close-up (25.08 - 26.28, `walk`), then runs in to his final-exchange mark (26.3 - 26.95).
@@ -137,8 +139,9 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   hides the night street, red sun disc + halo behind the shrine, drifting red mist, crimson cloud
   sky. Shot 30 is a hero frame of four-armed Sukuna on the shrine steps with the horned skull
   facade and red sun behind him. Water and mist animate from `T` (seek-safe), not wall-clock time.
-  **Round 5:** the rib tunnel is hidden from 22.16 on (shot 30 starts at 22.15 and looks at the
-  shrine; the tunnel is behind the camera, so it never reads in the hero frame).
+  **Round 5:** the rib tunnel is hidden from `EVENTS.domainTunnelEnd` (22.16) on (shot 30 starts
+  at 22.15 and looks at the shrine; the tunnel is behind the camera, so it never reads in the
+  hero frame).
 - Skull and bone field: merged procedural skulls (cranium, brow, cheekbones, maxilla, mandible,
   teeth) with dark sockets/nose and knuckled long bones, drawn as five instanced meshes: toon-shaded
   bone and skull (`MeshToonMaterial` + 3-step ramp) and inverted-hull ink outlines on both, plus a
@@ -174,7 +177,8 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 - **Round 4:** the actor sample path, IK, four-arm rig, arena update and VFX trails allocate no
   objects per frame. `poseArms`, `solveIkArm` and `solveIk` reuse module-level scratch vectors,
   quaternions and eulers (`_v1..`, `_q1..`, `_e1/_e2`, `_ikTarget/_ikPole`); each actor keeps one
-  `rootPose`, `clipState`, `poseStates` array, `ikStates` array and `armsState` object,   and `evalRoot`/`evalClip`/`evalPoses`/`evalIk`/`evalArms` write into them through optional `out`
+  `rootPose`, `clipState`, `poseStates` array, `ikStates` array and `armsState` object, and
+  `evalRoot`/`evalClip`/`evalPoses`/`evalIk`/`evalArms` write into them through optional `out`
   arguments. `updateAnchors` and `poseArms` create no closures; `cssToRgb` is memoised and the
   trail/orb scratch vectors are module-level. The arena modules and debris use indexed loops with
   preallocated scratch objects and pooled lights. **Round 5:** the lock gap solver reuses module
@@ -187,10 +191,11 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   33.9: 135 / 47,276 → 77 / 47,276. Extra Domain timecodes, after only: 20.85: 78 / 67,622;
   21.5: 78 / 67,622; 21.9: 76 / 67,618; 22.15: 76 / 67,618; 22.6: 74 / 66,338; 23.1: 76 /
   66,342; 23.4 (barrier): 133 / 68,564; 24.3: 110 / 68,244. The street beats lost the separate
-  four-arm rig meshes (14 instanced calls replace about 40); the Domain drop comes from the
-  shrine merge, the lighter skull/bone meshes and the hidden rib tunnel. Programs: 31 with
-  0 failed after the probe seeks. Old/new captures at 22.3 and 22.6 were compared side by side:
-  shrine, skulls, bones, water and rig read the same at 1280 × 720.
+  four-arm rig meshes (14 instanced calls replace 72); the Domain drop comes from the shrine
+  merge, the lighter skull/bone meshes and the hidden rib tunnel. Programs: 31 with 0 failed after
+  the probe seeks and after a 37-frame sweep at 1 s steps (0 page errors; max 144 calls / 69,626
+  tris at 20.3 during the Domain reveal, 131 / 68,560 at 23.3). Old/new captures at 22.3 and 22.6
+  were compared side by side: shrine, skulls, bones, water and rig read the same at 1280 × 720.
 - **Round 5 live frame time** (real `play()` RAF loop, no seeks, 10 s wall per beat, quality
   `auto`, 1280 × 720 and 640 × 360 viewports, software WebGL; `devicePixelRatio` is 1 in the
   sandbox, so the frame guard picks pixel ratio 1.0 for the canvas — `renderer.getPixelRatio()`
@@ -205,8 +210,13 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 
   These are software-rendered CPU numbers (about 3 fps at 720p, 8 fps at 360p), far slower than a
   phone GPU; they are useful as a relative cost check (the Domain is about twice the cost of the
-  street beats) and as a capture of the real loop path, not as a device frame rate. The guard's
-  pixel-ratio cap of 1.6 was not exercised because the viewport scale factor is 1.
+  street beats) and as a capture of the real loop path, not as a device frame rate.
+- **Round 5 guard cap check:** a third run at 640 × 360 with `deviceScaleFactor: 2` (CDP
+  emulation in the same browser context) started with the guard's pixel-ratio cap `min(dpr, 1.6)`
+  = 1.6 (canvas 1024 × 576, `lite = false`), then dropped to `lite = true` and pixel ratio 1.0
+  (canvas 640 × 360) during the first beat. 10 s per beat: fist fight 113 ms median / 435 ms worst
+  (81 frames, mixes 1.6 and 1.0), Domain 183 / 360 ms (56 frames, 1.0), final exchange 109 /
+  138 ms (89 frames, 1.0).
 - Pixel ratio is capped at `min(devicePixelRatio, 1.6)` (duel canvas only).
 - Frame guard samples average frame time; under ~40 fps for ~1.1 s it switches to `lite` (no grain/CA
   layers, fewer speed lines, pixel ratio 1.0 **for the duel canvas only**). The drop is one-way for
@@ -250,10 +260,10 @@ that failed to link (empty array when all shaders compile).
 ## Round 5 limits / next round
 
 - Live frame times were captured from the real RAF loop, but only on software WebGL: 3 - 6 fps at
-  1280 × 720 and 6 - 8 fps at 640 × 360, with the guard in `lite` and pixel ratio 1.0. The guard's
-  pixel-ratio cap of 1.6 was not exercised (sandbox `devicePixelRatio` is 1), so real-phone frame
-  rate is still not measured. The Domain is about twice the cost of the street beats in these
-  numbers.
+  1280 × 720 and 6 - 8 fps at 640 × 360, with the guard in `lite` and pixel ratio 1.0. The 1.6 cap
+  was exercised only through emulated `deviceScaleFactor: 2` at 640 × 360, where the guard dropped
+  to `lite` and 1.0 within the first beat; real-phone frame rate is still not measured. The Domain
+  is about twice the cost of the street beats in these numbers.
 - The lock gap solver moves both roots along the head-to-head ground line during the hold, so the
   closing comes from the roots, not from the torsos; the chest gap stays below its 0.74 m limit
   (0.678 - 0.720 m) the whole time and the head gap holds at 0.636 - 0.662 m (about 5 - 8 cm)
@@ -265,11 +275,12 @@ that failed to link (empty array when all shaders compile).
   as a low clamp rather than a full palm wrap. There is still no physical collision, so other
   extreme poses are checked by eye only.
 - The Domain hero frame is 74 draw calls / 66,338 triangles, and the extra Domain timecodes stay
-  under 70k triangles (67.6k - 68.6k) but the barrier shots still reach 133 calls at 23.4. Skull
-  teeth use 3-sided cones and bones 4-sided shafts, which read the same at camera distance but
-  would look faceted in a close-up.
+  under 70k triangles (67.6k - 69.6k), but the Domain reveal (20.3) still draws 144 calls and the
+  barrier shots 131 - 133 calls. Skull teeth use 3-sided cones and bones 4-sided shafts, which read
+  the same at camera distance but would look faceted in a close-up.
 - The shrine merge keeps the same materials and merged pupil mesh; the rib tunnel is hidden from
-  22.16 on, so the first hero frame (22.15) still has it in the scene graph but not in view.
+  `EVENTS.domainTunnelEnd` (22.16) on, so the first hero frame (22.15) still has it in the scene
+  graph but not in view.
 - The hero push-in keeps water, ripples and foam in the bottom of the frame through about 22.62;
   after 22.85 the push-in is on Sukuna and the shrine and the water leaves the bottom edge, as
   intended. A reflection strip is visible in the wide tunnel shot (20.85 - 22.25) and at the start

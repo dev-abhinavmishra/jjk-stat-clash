@@ -408,7 +408,8 @@ export class Actor {
     root.visible = false;
   }
 
-  // Round 5: temporary root nudge used by the lock distance hold (metres, world x/z).
+  // Root nudge used by the lock distance hold (metres, world x/z). Reset to 0 every frame
+  // in `applyRuntime` before sampling, then set once if the hold solver pulls the roots in.
   setRootNudge(x: number, z: number) {
     this.nudgeX = x;
     this.nudgeZ = z;

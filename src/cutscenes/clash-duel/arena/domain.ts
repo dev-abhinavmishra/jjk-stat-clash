@@ -111,8 +111,8 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
   const pupilMat = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const glowParts: THREE.Mesh[] = [];
 
-  // Round 5: every static shrine part is baked into one merged mesh per material, so the
-  // shrine is 6 draws instead of ~59 separate meshes. Only the eye-glow sprites stay separate.
+  // Round 5: every static shrine part is baked into one merged mesh per material: 6 merged
+  // meshes instead of 47 separate ones. Only the two eye-glow sprites and the halo stay separate.
   const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
   const _p = new THREE.Vector3();
   const _q = new THREE.Quaternion();
@@ -880,9 +880,9 @@ export function createDomain(group: THREE.Group): Domain {
     // hard cut back to the street: the interior never lingers in the street shots
     const interiorVisible = T > EVENTS.domainCast && T < EVENTS.interiorEnd;
     interior.visible = interiorVisible;
-    // Round 5: the rib tunnel only reads during the tunnel dolly (to 22.15); cut it once
-    // shot 30 looks at the shrine, it is behind the camera from there on.
-    if (tunnel) tunnel.visible = T < 22.16;
+    // Round 5: the rib tunnel only reads during the tunnel dolly; cut it once shot 30
+    // looks at the shrine (EVENTS.domainTunnelEnd), it is behind the camera from there on.
+    if (tunnel) tunnel.visible = T < EVENTS.domainTunnelEnd;
     if (interiorVisible) {
       const iRise = 1 - Math.pow(1 - smooth(EVENTS.interiorRise[0], EVENTS.interiorRise[1], T), 3);
       const iSink = smooth(EVENTS.interiorSink[0], EVENTS.interiorSink[1], T);
