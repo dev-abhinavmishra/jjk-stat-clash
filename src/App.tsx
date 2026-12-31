@@ -9,6 +9,7 @@ const MultiplayerLobby = lazy(() => import('./pages/MultiplayerLobby'));
 const MultiplayerDraft = lazy(() => import('./pages/MultiplayerDraft'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const CutscenesPage = lazy(() => import('./pages/Cutscenes'));
+const ClashDuelPreview = lazy(() => import('./pages/ClashDuelPreview'));
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingSpinner } from './components/LoadingSpinner';
@@ -89,6 +90,14 @@ export default function App() {
               element={
                 <PageSuspense>
                   <CutscenesPage />
+                </PageSuspense>
+              }
+            />
+            <Route
+              path="/clash-duel"
+              element={
+                <PageSuspense>
+                  <ClashDuelPreview />
                 </PageSuspense>
               }
             />

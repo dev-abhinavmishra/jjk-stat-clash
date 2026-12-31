@@ -9,6 +9,7 @@ import {
   ImpactFlash,
   CursedEmbers,
 } from './TransitionFX';
+import { ClashDuelGate } from '../cutscenes/clash-duel/ClashDuelGate';
 
 const PLAYER_COLORS = [
   '#dc2626',
@@ -23,7 +24,7 @@ const PLAYER_COLORS = [
 
 type Phase = 'summon' | 'channel' | 'implode' | 'flash' | 'title';
 
-export function CursedConvergenceTransition({
+function LegacyCursedConvergence({
   players,
   onPhaseSwap,
   onComplete,
@@ -434,5 +435,24 @@ export function CursedConvergenceTransition({
         transition={{ duration: 0.6, ease: 'easeOut' }}
       />
     </motion.div>
+  );
+}
+
+/**
+ * Clash start transition. Plays the 3D Gojo vs Sukuna clash duel when the browser
+ * supports it, and falls back to the original CSS transition on reduced motion,
+ * missing WebGL or any error. onPhaseSwap fires immediately; onComplete fires once.
+ */
+export function CursedConvergenceTransition(props: {
+  players?: DraftSelection[];
+  onPhaseSwap: () => void;
+  onComplete: () => void;
+}) {
+  return (
+    <ClashDuelGate
+      onPhaseSwap={props.onPhaseSwap}
+      onComplete={props.onComplete}
+      fallback={<LegacyCursedConvergence {...props} />}
+    />
   );
 }

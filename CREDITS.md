@@ -18,11 +18,13 @@ content: `CREDITS.md` at the repository root (canonical) and `public/cutscene-as
 All three characters are built from Broadside 2037 free 3D anime (VRM) avatars, published under
 CC0 1.0. Broadside's own credit line: _"Characters by Broadside 2037 (CC0) - https://broadside2037.com/free-avatar-packs"_.
 
-| File                | Source asset                                                                               | Author                                       | License |
-| ------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- | ------- |
-| `models/yuji.glb`   | "Activity" (#100) — <https://broadside2037.com/free-3d-anime-characters>                   | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
-| `models/todo.glb`   | "Cue" (#5730), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs>  | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
-| `models/hanami.glb` | "Shubz" (#345), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs> | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
+| File                | Source asset                                                                                 | Author                                       | License |
+| ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------- | ------- |
+| `models/yuji.glb`   | "Activity" (#100) — <https://broadside2037.com/free-3d-anime-characters>                     | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
+| `models/todo.glb`   | "Cue" (#5730), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs>    | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
+| `models/hanami.glb` | "Shubz" (#345), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs>   | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
+| `models/gojo.glb`   | "Feiddy" (#1444), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs> | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
+| `models/sukuna.glb` | "Bilge" (#6878), Broadside free avatar pack — <https://broadside2037.com/free-avatar-packs>  | Broadside 2037 (Vector Meldrew & Matt Mason) | CC0 1.0 |
 
 Changes made for this kit (all derived from the CC0 originals):
 
@@ -36,8 +38,17 @@ Changes made for this kit (all derived from the CC0 originals):
   (≈1.90 m plus top-knot), Hanami ×1.16 (≈2.01 m).
 - Todo only: added a procedural top-knot mesh (`Todo_Topknot` / `Todo_Bun_Mesh`, 672 triangles,
   375 vertices, own 256×256 WebP texture) parented to `Head`.
-- Wrapped each character in a single root node (`Yuji`, `Todo`, `Hanami`) rotated 180° around Y so
-  every character faces +Z.
+- Clash duel characters (`models/gojo.glb`, `models/sukuna.glb`): recoloured the albedo atlases to
+  suggest Satoru Gojo (white spiked hair, black blindfold, dark blue high-collar jacket) and Ryomen
+  Sukuna (pink-black hair, black markings, dark crimson-black jacket with an obi); bright prints were
+  toned down to near-black. Added small procedural rigid prop meshes parented to the rig
+  (`Gojo_Blindfold` and `Gojo_HairSpikes` on `Head`; `Sukuna_Obi`, `Sukuna_ObiCord` and
+  `Sukuna_ObiTails` on `Hips`), each with its own small unlit material. Both use `KHR_texture_transform`
+  for the tiled atlas strips, ship without vertex normals, and store no clips of their own — the duel
+  plays `models/animations.glb` on the same 69-joint skeleton.
+- Wrapped each character in a single root node (`Yuji`, `Todo`, `Hanami`, `Gojo`, `Sukuna`, …
+  the last two scaled ×1.08 and ×1.045) rotated 180° around Y so every character faces +Z. Root extras
+  on the duel models record `{ character, source, license: "CC0-1.0", scale }`.
 - Cleaned file metadata: `asset.copyright` names Broadside 2037, and `extensionsUsed` lists only the
   extensions actually present (`EXT_texture_webp`, `KHR_materials_unlit`).
 
@@ -66,6 +77,15 @@ Changes made for this kit:
 | `index.html`, `styles.css`, `viewer.js`                                       | JJK Stat Clash (this repository)                       | MIT (repository `LICENSE`) |
 | three.js r170 (`0.170.0`), bundled inside `viewer.js` — <https://threejs.org> | three.js authors                                       | MIT (notice below)         |
 | `screenshots/*.jpg`                                                           | Rendered from the CC0 models above in the preview page | CC0 1.0                    |
+
+## Clash duel cutscene (`src/cutscenes/clash-duel/`)
+
+The interactive Gojo vs Sukuna duel is original code in this repository (MIT). At runtime it loads
+`models/gojo.glb`, `models/sukuna.glb` and `models/animations.glb` (all CC0, above) and bundles
+three.js r170 (MIT, notice below). Kanji typography uses four open-source fonts fetched from Google
+Fonts at runtime under the SIL Open Font License 1.1: Dela Gothic One, Shippori Mincho B1, Yuji Syuku
+and Noto Sans JP. The Shibuya arena, props and effects are generated in code; no external textures or
+audio are used.
 
 ## Evaluated but not included
 
