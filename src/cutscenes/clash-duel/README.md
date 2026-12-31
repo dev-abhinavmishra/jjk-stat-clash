@@ -63,7 +63,7 @@ and hand-authored joint poses layered over the clips.
 | `ClashDuelGate.tsx` | In-game wrapper: lazy load, Skip button, keyboard skip, legacy fallback                                |
 | `guards.ts`         | `prefersReducedMotion`, `hasWebGL`, `duelSupported` (no three.js imports)                              |
 | `timeline.ts`       | Beats, root motion, clip tracks, custom poses, anchor queries                                          |
-| `camera.ts`         | 31 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                  |
+| `camera.ts`         | 35 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                  |
 | `actors.ts`         | GLB actor: toon ramp, rim shader, inverted-hull ink outline, clip/pose sampling                        |
 | `arena.ts`          | Code-built ruined Shibuya street: facades (canvas textures), far row, moon, signs, cars, shrine, seals |
 | `vfx.ts`            | Pooled effects: particles, slashes, decals, rings, beams (shader tubes), orbs, trails, lights          |
@@ -88,19 +88,23 @@ and hand-authored joint poses layered over the clips.
 
 - Low-poly arena built from `InstancedMesh` boxes/windows/debris (no external textures; facade
   textures are small canvases drawn at load). Effects are pooled; no post-processing pass.
-- Pixel ratio is capped (`min(devicePixelRatio, 1.75)`, scaled down on small viewports).
-- Frame guard samples average frame time; under ~40 fps it switches to `lite` (no grain/CA layers,
-  fewer speed lines, smaller pixel ratio **for the duel canvas only**). It never touches the game
-  resolution.
-- Paused/finished states stop the RAF loop; everything is disposed on `dispose()` (renderer, geometries,
+- Pixel ratio is capped at `min(devicePixelRatio, 1.6)` (duel canvas only).
+- Frame guard samples average frame time; under ~40 fps for ~1.1 s it switches to `lite` (no grain/CA
+  layers, fewer speed lines, pixel ratio 1.0 **for the duel canvas only**). The drop is one-way for
+  the rest of the run, so borderline devices do not oscillate. It never touches the game resolution.
+- Finished/disposed states stop the RAF loop; while paused, `tick` returns early without rendering
+  (resuming on `play()`). Everything is disposed on `dispose()` (renderer + context loss, geometries,
   materials, textures, DOM nodes, listeners).
 - Reduced motion or missing WebGL: `duelSupported()` is false, so the gate renders the legacy clash
-  animation and the preview route shows a blocked message. Any error while loading or rendering calls
-  `onError` → legacy fallback; the gate also has a 9 s watchdog so a stuck loader never freezes a clash.
+  animation and the preview route shows a blocked message. Any error while loading, rendering or on
+  `webglcontextlost` calls `onError` once → the gate disposes the duel and renders the legacy
+  animation; the gate also has a 9 s watchdog so a stuck loader never freezes a clash, and a late
+  mount after the watchdog is disposed instead of started. The gate is the single completion owner:
+  duel finish/skip and the legacy fallback's finish both go through one once-only callback.
 
 ## Debug API (preview only, `debug: true`)
 
-`window.__clashDuel.{seek(t), play(), pause(), skip(), state(), programs(), raw, ready}`.
+`ClashDuelDebugApi` is exported as a type for tools. `window.__clashDuel.{seek(t), play(), pause(), skip(), state(), programs(), raw, ready}`.
 `state()` returns `{ t, playing, done, lite, beat, fps }`; `programs()` returns shader programs
 that failed to link (empty array when all shaders compile).
 

@@ -1,17 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import '../cutscenes/clash-duel/styles.css';
 import { duelSupported, prefersReducedMotion } from '../cutscenes/clash-duel/guards';
-import type { ClashDuelHandle } from '../cutscenes/clash-duel';
+import type { ClashDuelDebugApi, ClashDuelHandle } from '../cutscenes/clash-duel';
 
 type Phase = 'idle' | 'loading' | 'playing' | 'done' | 'blocked' | 'error';
-
-interface DebugApi {
-  seek(t: number): void;
-  play(): void;
-  pause(): void;
-  skip(): void;
-  state(): { t: number; playing: boolean; done: boolean; lite: boolean; beat: string; fps: number };
-}
 
 const BEAT_LABELS: Record<string, string> = {
   faceoff: 'Face-off',
@@ -36,7 +28,6 @@ export default function ClashDuelPreview() {
   phaseRef.current = phase;
 
   useEffect(() => {
-    document.title = 'Clash Duel Preview — Gojo vs Sukuna';
     return () => {
       try {
         handleRef.current?.dispose();
@@ -98,7 +89,7 @@ export default function ClashDuelPreview() {
         handleRef.current = handle;
         setPhase('playing');
         if (opts?.seek !== undefined) {
-          const api = (window as unknown as { __clashDuel?: DebugApi }).__clashDuel;
+          const api = (window as unknown as { __clashDuel?: ClashDuelDebugApi }).__clashDuel;
           api?.seek(opts.seek);
           setBeat(BEAT_LABELS[api?.state().beat ?? ''] ?? '');
         } else if (opts?.autoplay !== false) {
@@ -147,7 +138,7 @@ export default function ClashDuelPreview() {
   };
 
   const replay = () => {
-    const api = (window as unknown as { __clashDuel?: DebugApi }).__clashDuel;
+    const api = (window as unknown as { __clashDuel?: ClashDuelDebugApi }).__clashDuel;
     if (handleRef.current && phaseRef.current === 'done') {
       setBeat('Face-off');
       setPhase('playing');
@@ -256,9 +247,6 @@ export default function ClashDuelPreview() {
           <div className="clash-preview-actions">
             <button type="button" className="cd-primary-btn" onClick={replay}>
               Play again
-            </button>
-            <button type="button" className="cd-ghost-btn" onClick={replay}>
-              Restart
             </button>
           </div>
           <div className="clash-preview-status">duration 26.4s · plays once · skippable</div>

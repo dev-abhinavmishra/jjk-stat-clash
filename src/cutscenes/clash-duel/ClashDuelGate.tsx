@@ -37,8 +37,9 @@ export function ClashDuelGate({
   onPhaseSwapRef.current = onPhaseSwap;
   phaseRef.current = phase;
 
-  const finishOnce = useCallback((reason: 'complete' | 'skip' | 'fallback' | 'error') => {
-    void reason;
+  // Single completion owner: duel finish/skip, fallback finish and every error
+  // path all funnel through here, so the parent's onComplete fires exactly once.
+  const finishOnce = useCallback((_reason: 'complete' | 'skip' | 'fallback' | 'error') => {
     if (completedRef.current) return;
     completedRef.current = true;
     onCompleteRef.current();
@@ -71,7 +72,7 @@ export function ClashDuelGate({
     const boot = async () => {
       try {
         const mod = await import('./index');
-        if (cancelled) return;
+        if (cancelled || phaseRef.current !== 'loading') return;
         const el = containerRef.current;
         if (!el) throw new Error('no-duel-container');
         const handle = await mod.mountClashDuel(el, {
@@ -90,11 +91,17 @@ export function ClashDuelGate({
             finishOnce(reason);
           },
           onError: () => {
-            if (!cancelled) startFallback();
+            if (!cancelled && phaseRef.current === 'playing') startFallback();
           },
         });
-        if (cancelled) {
-          handle.dispose();
+        // The watchdog may have switched to the legacy fallback while the chunk or
+        // models were still loading: never start an invisible duel on a detached node.
+        if (cancelled || phaseRef.current !== 'loading') {
+          try {
+            handle.dispose();
+          } catch {
+            /* ignore */
+          }
           return;
         }
         handleRef.current = handle;
@@ -143,7 +150,15 @@ export function ClashDuelGate({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [phase]);
 
-  if (phase === 'fallback') return <>{fallback}</>;
+  if (phase === 'fallback') {
+    // Route the legacy animation's own completion through finishOnce as well.
+    const fallbackEl = React.isValidElement(fallback)
+      ? React.cloneElement(fallback as React.ReactElement<{ onComplete?: () => void }>, {
+          onComplete: () => finishOnce('fallback'),
+        })
+      : fallback;
+    return <>{fallbackEl}</>;
+  }
   if (phase === 'done') return null;
 
   return (

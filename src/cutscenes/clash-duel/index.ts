@@ -8,10 +8,11 @@ import {
   ClashDuelUnsupportedError,
   type ClashDuelHandle,
   type ClashDuelOptions,
+  type ClashDuelDebugApi,
   type DoneReason,
 } from './duel';
 import { prefersReducedMotion, hasWebGL, duelSupported } from './guards';
 
 export { mountClashDuel, ClashDuelUnsupportedError, prefersReducedMotion, hasWebGL, duelSupported };
-export type { ClashDuelHandle, ClashDuelOptions, DoneReason };
+export type { ClashDuelHandle, ClashDuelOptions, ClashDuelDebugApi, DoneReason };
 export { DURATION, BEATS } from './timeline';

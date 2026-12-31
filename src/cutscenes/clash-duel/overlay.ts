@@ -476,8 +476,6 @@ export class DuelOverlay {
     const cy = s.y * h;
     const R = Math.min(w, h) * 0.55 * s.scale;
     const col = COLORS[s.color as FxColor];
-    const c = new DOMMatrix().scale(1, 0.62);
-    void c;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';

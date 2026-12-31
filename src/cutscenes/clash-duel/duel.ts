@@ -25,6 +25,14 @@ import { prefersReducedMotion, hasWebGL } from './guards';
 
 export type DoneReason = 'complete' | 'skip' | 'error';
 
+// Reused per-frame colours (avoid allocations in the render loop).
+const _gojoRim = new THREE.Color();
+const _gojoRimDomain = new THREE.Color(0xff8a7a);
+const _gojoRimPurple = new THREE.Color(0xc79bff);
+const _sukunaRim = new THREE.Color();
+const _sukunaRimDomain = new THREE.Color(0xff2a3a);
+const _sukunaRimPurple = new THREE.Color(0xb678ff);
+
 export interface ClashDuelOptions {
   /** Folder that holds gojo.glb, sukuna.glb and animations.glb. */
   assetBase?: string;
@@ -55,7 +63,7 @@ export class ClashDuelUnsupportedError extends Error {
   }
 }
 
-interface DebugApi {
+export interface ClashDuelDebugApi {
   seek(t: number): void;
   play(): void;
   pause(): void;
@@ -149,6 +157,7 @@ export async function mountClashDuel(
 
   let actors: { gojo: Actor; sukuna: Actor } | null = null;
   let disposed = false;
+  let failed = false;
   let raf = 0;
   let ready = false;
 
@@ -161,7 +170,6 @@ export async function mountClashDuel(
   let lite = quality === 'low';
   let frameEma = 1 / 60;
   let slowFor = 0;
-  let fastFor = 0;
   let lastBeat = '';
   let lastInvert = false;
   let fps = 60;
@@ -210,14 +218,14 @@ export async function mountClashDuel(
       scene.fog.density = 0.017 + 0.012 * dk;
     }
     // rim lights: blue for Gojo, crimson for Sukuna, flaring on their signature beats
-    const gRim = new THREE.Color(0x6fb6ff);
-    if (dk > 0.01) gRim.lerp(new THREE.Color(0xff8a7a), dk * 0.5);
-    if (pk > 0.01) gRim.lerp(new THREE.Color(0xc79bff), pk);
-    actors.gojo.setRim(gRim, 0.9 + 0.5 * pk + 0.25 * Math.sin(time * 3.1) * 0.5);
-    const sRim = new THREE.Color(0xff5a4a);
-    if (dk > 0.01) sRim.lerp(new THREE.Color(0xff2a3a), dk * 0.6);
-    if (pk > 0.01) sRim.lerp(new THREE.Color(0xb678ff), pk * 0.8);
-    actors.sukuna.setRim(sRim, 0.9 + 0.35 * dk + 0.3 * pk);
+    _gojoRim.setHex(0x6fb6ff);
+    if (dk > 0.01) _gojoRim.lerp(_gojoRimDomain, dk * 0.5);
+    if (pk > 0.01) _gojoRim.lerp(_gojoRimPurple, pk);
+    actors.gojo.setRim(_gojoRim, 0.9 + 0.5 * pk + 0.25 * Math.sin(time * 3.1) * 0.5);
+    _sukunaRim.setHex(0xff5a4a);
+    if (dk > 0.01) _sukunaRim.lerp(_sukunaRimDomain, dk * 0.6);
+    if (pk > 0.01) _sukunaRim.lerp(_sukunaRimPurple, pk * 0.8);
+    actors.sukuna.setRim(_sukunaRim, 0.9 + 0.35 * dk + 0.3 * pk);
     // ink outlines thicken in the domain / brawls for a hand-drawn feel
     const inkBoost =
       1 +
@@ -278,54 +286,72 @@ export async function mountClashDuel(
     }
   };
 
+  // Any runtime failure (shader/render exception, lost WebGL context) reports
+  // once through onError so the gate can dispose the duel and show the legacy
+  // clash animation instead of freezing on a blank canvas.
+  const fail = (err: unknown) => {
+    if (failed || disposed) return;
+    failed = true;
+    playing = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    try {
+      options.onError?.(err);
+    } catch {
+      /* callbacks must never break the show */
+    }
+  };
+  const onContextLost = (e: Event) => {
+    e.preventDefault();
+    fail(new Error('webgl-context-lost'));
+  };
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+
   const tick = (now: number) => {
-    if (disposed) return;
+    if (disposed || failed) return;
     raf = requestAnimationFrame(tick);
-    // Paused: keep the request idle so a paused duel costs no GPU time.
+    // Paused: skip all rendering work until play() is called again.
     if (!playing) {
       lastFrame = 0;
       return;
     }
-    const dtRaw = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
-    lastFrame = now;
-    const dt = Math.min(0.06, Math.max(0.0001, dtRaw));
-    clockTime += dt;
+    try {
+      const dtRaw = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
+      lastFrame = now;
+      const dt = Math.min(0.06, Math.max(0.0001, dtRaw));
+      clockTime += dt;
 
-    // ------------------------------------------------------- frame guard
-    if (playing && !document.hidden) {
-      frameEma = frameEma * 0.92 + Math.min(0.25, dtRaw) * 0.08;
-      const cur = 1 / Math.max(0.001, frameEma);
-      fps = fps * 0.9 + Math.min(240, 1 / Math.max(0.001, dtRaw)) * 0.1;
-      if (quality === 'auto' && !lite) {
-        if (cur < 40) slowFor += dtRaw;
-        else slowFor = Math.max(0, slowFor - dtRaw * 0.5);
-        if (slowFor > 1.1) {
-          // drop heavy effects + cap the duel canvas pixel ratio (never touches the game)
-          lite = true;
-          slowFor = 0;
-          pixelRatio = Math.min(pixelRatio, 1);
-          setSize();
+      // ------------------------------------------------------- frame guard
+      if (playing && !document.hidden) {
+        frameEma = frameEma * 0.92 + Math.min(0.25, dtRaw) * 0.08;
+        const cur = 1 / Math.max(0.001, frameEma);
+        fps = fps * 0.9 + Math.min(240, 1 / Math.max(0.001, dtRaw)) * 0.1;
+        // One-way drop: after a slow window the duel stays lite for this run, so
+        // borderline devices (heavy ~45 fps) never oscillate between modes.
+        if (quality === 'auto' && !lite) {
+          if (cur < 40) slowFor += dtRaw;
+          else slowFor = Math.max(0, slowFor - dtRaw * 0.5);
+          if (slowFor > 1.1) {
+            // drop heavy effects + cap the duel canvas pixel ratio (never touches the game)
+            lite = true;
+            slowFor = 0;
+            pixelRatio = Math.min(pixelRatio, 1);
+            setSize();
+          }
         }
-      } else if (quality === 'auto' && lite) {
-        if (cur > 56) fastFor += dtRaw;
-        else fastFor = 0;
-        if (fastFor > 3.5) {
-          lite = false;
-          fastFor = 0;
-          pixelRatio = maxDpr;
-          setSize();
-        }
-      }
-      if (T < DURATION) {
-        T = Math.min(DURATION, T + dt);
-        if (T >= DURATION) {
-          render(DURATION, clockTime);
-          finish('complete');
-          return;
+        if (T < DURATION) {
+          T = Math.min(DURATION, T + dt);
+          if (T >= DURATION) {
+            render(DURATION, clockTime);
+            finish('complete');
+            return;
+          }
         }
       }
+      render(T, clockTime);
+    } catch (err) {
+      fail(err);
     }
-    render(T, clockTime);
   };
 
   // ------------------------------------------------------------------ resize
@@ -400,10 +426,21 @@ export async function mountClashDuel(
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('keydown', onKey);
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
     ro?.disconnect();
-    overlay.dispose();
+    try {
+      actors?.gojo.dispose();
+      actors?.sukuna.dispose();
+      arena.dispose();
+      vfx.dispose();
+      overlay.dispose();
+      scene.clear();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    } catch {
+      /* best-effort cleanup */
+    }
     root.remove();
-    renderer.dispose();
     throw err;
   }
 
@@ -441,6 +478,7 @@ export async function mountClashDuel(
     ro?.disconnect();
     window.removeEventListener('resize', onResize);
     window.removeEventListener('keydown', onKey);
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
     try {
       actors?.gojo.dispose();
       actors?.sukuna.dispose();
@@ -449,17 +487,21 @@ export async function mountClashDuel(
       overlay.dispose();
       scene.clear();
       renderer.dispose();
+      renderer.forceContextLoss();
     } catch {
       /* best-effort cleanup */
     }
     root.remove();
     actors = null;
-    if (debugApi && (window as unknown as { __clashDuel?: DebugApi }).__clashDuel === debugApi) {
-      delete (window as unknown as { __clashDuel?: DebugApi }).__clashDuel;
+    if (
+      debugApi &&
+      (window as unknown as { __clashDuel?: ClashDuelDebugApi }).__clashDuel === debugApi
+    ) {
+      delete (window as unknown as { __clashDuel?: ClashDuelDebugApi }).__clashDuel;
     }
   };
 
-  const debugApi: DebugApi | null = options.debug
+  const debugApi: ClashDuelDebugApi | null = options.debug
     ? {
         seek(t: number) {
           T = Math.min(DURATION, Math.max(0, t));
@@ -499,7 +541,7 @@ export async function mountClashDuel(
     : null;
   if (debugApi) {
     debugApi.ready = true;
-    (window as unknown as { __clashDuel?: DebugApi }).__clashDuel = debugApi;
+    (window as unknown as { __clashDuel?: ClashDuelDebugApi }).__clashDuel = debugApi;
   }
 
   return {
