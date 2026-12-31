@@ -16,7 +16,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'Night forest duel. Yuji lands N Black Flashes on Hanami while Todo claps and swaps him into position with Boogie Woogie.',
     status: 'ready',
-    duration: '~8.0–12.0s · N = 1–5 hits',
+    duration: '~8.5–12.5s · N = 1–5 hits',
     load: () => import('./blackFlash/BlackFlashCutscene'),
     pickerLabel: 'Black Flashes',
     options: [1, 2, 3, 4, 5].map((n) => ({
@@ -33,7 +33,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'Opening stare-down before the first stat: two real 3D GLB sorcerers power up inside their auras as the moonlit shrine looms and the clash title lands.',
     status: 'ready',
-    duration: '~3.7s · skippable',
+    duration: '~5.0s · skippable',
     load: () => import('./faceoff/FaceoffCutscene'),
     pickerLabel: 'Matchup',
     options: [
@@ -50,7 +50,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'Three full phase cinematics with real 3D cast: an ofuda curtain slams shut over Todo with burning player names, cards snap-lock three draft slots as Yuji walks in, and a weighted roulette wheel drops the ball for the lottery.',
     status: 'ready',
-    duration: '~6.4–7.2s · skippable',
+    duration: '~6.4–7.6s · skippable',
     load: () => import('./phaseTransition/PhaseTransitionCutscene'),
     pickerLabel: 'Phase',
     options: [
@@ -100,7 +100,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'The drafted domain unfolds around its caster: hand seal, cursed energy charge, a bright release and a monumental landmark erupting behind the sorcerer.',
     status: 'ready',
-    duration: '~4.4s · skippable',
+    duration: '~5.0s · skippable',
     load: () => import('./domain/DomainExpansionCutscene'),
     pickerLabel: 'Domain',
     options: [
@@ -118,7 +118,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'Post-clash victory cutscene: the winning sorcerer rises on a moonlit dais with a blazing halo, fluttering banners and falling gold flakes as the victory kanji and nameplate land.',
     status: 'ready',
-    duration: '~3.8s · skippable',
+    duration: '~4.2s · skippable',
     load: () => import('./winner/WinnerRevealCutscene'),
     pickerLabel: 'Winner',
     options: [

@@ -111,21 +111,39 @@ export function unregisterCutsceneAudioClip(cue: CutsceneCueId): void {
 }
 
 function ensureContext(): AudioContext | null {
-  if (audioCtx) return audioCtx;
+  if (audioCtx) {
+    if (audioCtx.state === 'closed') audioCtx = null;
+    else return audioCtx;
+  }
   if (typeof window === 'undefined') return null;
   const Ctor =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
-  audioCtx = new Ctor();
+  try {
+    audioCtx = new Ctor();
+  } catch {
+    // Some browsers (or locked-down WebViews) throw when audio is unavailable.
+    // Sound is optional, so the cutscene must keep working without it.
+    audioCtx = null;
+  }
   return audioCtx;
+}
+
+function resumeContext(ctx: AudioContext): void {
+  if (ctx.state !== 'suspended') return;
+  try {
+    void ctx.resume().catch(() => {});
+  } catch {
+    // Ignore browsers that reject resume outside a user gesture.
+  }
 }
 
 /** Call from a click/tap handler so later cues can play on browsers with autoplay limits. */
 export function primeCutsceneAudio(): void {
   if (isCutsceneAudioMuted()) return;
   const ctx = ensureContext();
-  if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  if (ctx) resumeContext(ctx);
   // Warm the lazy synth chunk while we have the gesture.
   void loadSynth().catch(() => {});
 }
@@ -150,7 +168,7 @@ export function playCutsceneCue(cue: CutsceneCueId, options: PlayCueOptions = {}
 
   const ctx = ensureContext();
   if (!ctx) return false;
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  resumeContext(ctx);
 
   if (clip) {
     try {
@@ -177,8 +195,12 @@ export function playCutsceneCue(cue: CutsceneCueId, options: PlayCueOptions = {}
   // it is already primed this happens in the same microtask turn.
   void loadSynth()
     .then(({ scheduleCue }) => {
-      if (isCutsceneAudioMuted()) return;
-      scheduleCue(cue, ctx, ctx.destination, gain);
+      if (isCutsceneAudioMuted() || ctx.state === 'closed') return;
+      try {
+        scheduleCue(cue, ctx, ctx.destination, gain);
+      } catch {
+        // A cue must never break the cutscene or the match.
+      }
     })
     .catch(() => {});
   return true;

@@ -16,6 +16,8 @@ export interface CutsceneStageProps {
   duration: number;
   /** Called once when the cutscene ends, is skipped, or fails. */
   onClose: () => void;
+  /** Optional failure hook. Without it, a runtime failure closes immediately. */
+  onError?: () => void;
   /** Builds the managed engine. Called once when the overlay mounts. */
   createEngine: (ctx: {
     container: HTMLElement;
@@ -46,6 +48,7 @@ export function CutsceneStage({
   title,
   duration,
   onClose,
+  onError,
   createEngine,
   renderOverlay,
   canvasClassName,
@@ -58,22 +61,33 @@ export function CutsceneStage({
   const [overlay, setOverlay] = useState<CutsceneOverlayState>(DEFAULT_STATE);
   const [low, setLow] = useState<boolean>(() => isLowEndDevice());
   const [closing, setClosing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const closedRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
-  const errorTimerRef = useRef<number | null>(null);
   const finishRef = useRef<() => void>(() => {});
   const onCloseRef = useRef(onClose);
+  const onErrorRef = useRef(onError);
   onCloseRef.current = onClose;
+  onErrorRef.current = onError;
 
   const skip = () => {
     if (closedRef.current) return;
     closedRef.current = true;
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
     onCloseRef.current();
   };
+
+  // A failed scene must never show a broken frame or trap the player. Switch
+  // to the caller's fallback (or close) immediately, with no error screen.
+  const fail = () => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    if (onErrorRef.current) onErrorRef.current();
+    else onCloseRef.current();
+  };
+  const failRef = useRef(fail);
+  failRef.current = fail;
 
   const finishNaturally = () => {
     if (closedRef.current) return;
@@ -95,14 +109,14 @@ export function CutsceneStage({
         callbacks: {
           onState: (state) => setOverlay(state),
           onFinish: () => finishRef.current(),
+          onError: () => failRef.current(),
           onQuality: (q) => setLow(q),
         },
       });
       engine.start();
     } catch (err) {
       console.warn('Cutscene unavailable:', err);
-      setError('3D cutscene could not start on this device.');
-      errorTimerRef.current = window.setTimeout(() => finishRef.current(), 1500);
+      failRef.current();
     }
 
     // Safety watchdog: a cutscene must never hold the game hostage.
@@ -116,7 +130,6 @@ export function CutsceneStage({
     return () => {
       window.clearTimeout(watchdog);
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-      if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
       engine?.dispose();
     };
   }, [duration]);
@@ -134,7 +147,6 @@ export function CutsceneStage({
   }, []);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest?.('.cs-error')) return;
     event.preventDefault();
     skip();
   };
@@ -175,27 +187,14 @@ export function CutsceneStage({
         <span style={{ animationDuration: `${duration}s` }} />
       </div>
 
-      {!error && (
-        <div className="cs-skip-hint" aria-hidden="true">
-          <span>
-            <kbd className="cs-kbd">SPACE</kbd>
-            <kbd className="cs-kbd">ESC</kbd>
-            <kbd className="cs-kbd">CLICK</kbd>
-          </span>
-          <span className="cs-skip-label">SKIP</span>
-        </div>
-      )}
-
-      {error && (
-        <div className="cs-error" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="cs-error-kanji">黒閃</div>
-          <h2>3D cutscene unavailable</h2>
-          <p>{error} The game continues automatically.</p>
-          <button type="button" onClick={skip}>
-            Continue now
-          </button>
-        </div>
-      )}
+      <div className="cs-skip-hint" aria-hidden="true">
+        <span>
+          <kbd className="cs-kbd">SPACE</kbd>
+          <kbd className="cs-kbd">ESC</kbd>
+          <kbd className="cs-kbd">CLICK</kbd>
+        </span>
+        <span className="cs-skip-label">SKIP</span>
+      </div>
     </div>
   );
 }

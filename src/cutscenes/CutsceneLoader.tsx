@@ -72,22 +72,25 @@ export function CutsceneLoader({
       <Suspense
         fallback={
           <div
-            className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4 cursor-pointer"
+            className="fixed inset-0 z-[20000] flex flex-col items-center justify-center gap-4 cursor-pointer"
             role="dialog"
             aria-modal="true"
             aria-label={label}
+            data-testid="cutscene-loading"
             onPointerDown={(event) => {
               event.preventDefault();
               fallback();
             }}
           >
-            <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-            <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
-              {label}...
-            </p>
-            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-zinc-600">
-              Click · Space · Esc to continue
-            </p>
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-900/40 bg-zinc-950/90 px-6 py-5 shadow-[0_0_40px_rgba(220,38,38,0.2)]">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
+              <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-300">
+                {label}...
+              </p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-zinc-500">
+                Click · Space · Esc to continue
+              </p>
+            </div>
           </div>
         }
       >

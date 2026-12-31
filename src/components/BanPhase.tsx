@@ -167,6 +167,7 @@ export function BanPhase({
                   <span className={`w-2 h-2 rounded-full shrink-0 ${accent.bg}`} />
                   {onNameChange && !readOnly ? (
                     <input
+                      maxLength={24}
                       value={players[pIndex].playerName || ''}
                       onChange={(e) => onNameChange(pIndex, e.target.value)}
                       placeholder={`Player ${pIndex + 1}`}

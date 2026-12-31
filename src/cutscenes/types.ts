@@ -20,6 +20,8 @@ export interface CutsceneProps {
   onSwapBeat?: () => void;
   /** Called when the cutscene ends or the player skips it. */
   onClose: () => void;
+  /** Optional failure hook. Without it, a runtime failure calls onClose. */
+  onError?: () => void;
 }
 
 export type CutsceneLoader = () => Promise<{ default: ComponentType<CutsceneProps> }>;

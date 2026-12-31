@@ -22,8 +22,9 @@ export interface PhaseBeat {
 
 export const PHASE_DURATIONS: Record<PhaseVariant, number> = {
   seal: 6.4,
-  draft: 6.6,
-  lottery: 7.2,
+  // Longer title holds so the final phase cards stay readable at a glance.
+  draft: 6.9,
+  lottery: 7.6,
 };
 
 export const PHASE_BEATS: Record<PhaseVariant, readonly PhaseBeat[]> = {

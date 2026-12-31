@@ -41,7 +41,8 @@ import {
 } from '../core/fx';
 import './domainExpansion.css';
 
-const DURATION = 4.4;
+// 5.0s keeps the settled domain lockup on screen ~1.85s before the close fade.
+const DURATION = 5.0;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface DomainPreset {

@@ -11,7 +11,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
   const containerRef = useRef<HTMLDivElement>(null);
   const closedRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
-  const errorTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -22,7 +21,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
     total,
     showTitle: false,
   });
-  const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [low, setLow] = useState<boolean>(() => isLowEndDevice());
 
@@ -30,7 +28,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
     if (closedRef.current) return;
     closedRef.current = true;
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
     onCloseRef.current();
   };
 
@@ -56,14 +53,14 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
         hits: total,
         onState: (state) => setOverlay(state),
         onFinish: () => finishRef.current(),
+        onError: () => skip(),
         onQuality: (q) => setLow(q),
       });
       engine.start();
     } catch (err) {
       console.warn('Black Flash 3D cutscene unavailable:', err);
-      setError('3D cutscene could not start on this device.');
-      // Auto-continue: an error must never leave the clash blocked.
-      errorTimerRef.current = window.setTimeout(() => finishRef.current(), 1600);
+      // Close at once so the clash continues with its normal row animation.
+      skip();
     }
     // Safety watchdog: never hold the clash hostage if a frame or timer stalls.
     const watchdog = window.setTimeout(
@@ -73,7 +70,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
     return () => {
       window.clearTimeout(watchdog);
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-      if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
       engine?.dispose();
     };
   }, [total]);
@@ -91,7 +87,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
   }, []);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (error) return;
     event.preventDefault();
     skip();
   };
@@ -264,27 +259,13 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
         </div>
       )}
 
-      {/* Error panel */}
-      {error && (
-        <div className="bf-error" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="bf-error-kanji">黒閃</div>
-          <h2>3D cutscene unavailable</h2>
-          <p>{error} The clash will continue with the normal game animation.</p>
-          <button type="button" onClick={skip}>
-            Continue clash
-          </button>
-        </div>
-      )}
-
       {/* Skip hint */}
-      {!error && (
-        <div className="bf-skip" aria-hidden="true">
-          <span className="bf-skip-key">SPACE</span>
-          <span className="bf-skip-key">ESC</span>
-          <span className="bf-skip-key">CLICK</span>
-          <span className="bf-skip-label">SKIP</span>
-        </div>
-      )}
+      <div className="bf-skip" aria-hidden="true">
+        <span className="bf-skip-key">SPACE</span>
+        <span className="bf-skip-key">ESC</span>
+        <span className="bf-skip-key">CLICK</span>
+        <span className="bf-skip-label">SKIP</span>
+      </div>
     </div>
   );
 }

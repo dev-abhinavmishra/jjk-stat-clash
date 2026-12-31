@@ -30,6 +30,48 @@ function LoadProbe({ onLoad }: { onLoad: () => void }) {
 }
 
 /**
+ * Shown while the lazy transition chunk loads. The backdrop stays transparent
+ * (no black frame); a small hint fades in only if the wait is noticeable and
+ * a tap / Space / Esc jumps straight to the classic overlay.
+ */
+function PhaseLoadingFallback({ onSkip }: { onSkip: () => void }) {
+  const [showHint, setShowHint] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowHint(true), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Space' || event.key === ' ' || event.key === 'Escape') {
+        event.preventDefault();
+        onSkip();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [onSkip]);
+  return (
+    <div
+      className="fixed inset-0 z-[100] cursor-pointer"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading phase transition"
+      data-testid="phase-loading"
+      onPointerDown={(event) => {
+        event.preventDefault();
+        onSkip();
+      }}
+    >
+      {showHint && (
+        <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-red-900/40 bg-zinc-950/90 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-300">
+          Loading transition · Tap to continue
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Phase transition wrapper.
  *
  * - Normal devices: plays the lazy 3D cutscene (click / Space / Esc skips it).
@@ -68,6 +110,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   finishRef.current = finish;
 
   const markLoaded = useCallback(() => setLoaded(true), []);
+  const fallbackNow = useCallback(() => setFallback(true), []);
 
   // Safety net for the phase swap: the cutscene fires `onSwapBeat` at its own
   // impact beat (after it has actually loaded); this timer only covers a scene
@@ -97,8 +140,8 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   }
 
   return (
-    <CutsceneBoundary onError={() => setFallback(true)}>
-      <Suspense fallback={<div className="fixed inset-0 z-[100] bg-black" aria-hidden="true" />}>
+    <CutsceneBoundary onError={fallbackNow}>
+      <Suspense fallback={<PhaseLoadingFallback onSkip={fallbackNow} />}>
         <LoadProbe onLoad={markLoaded} />
         <PhaseTransitionCutscene
           onSwapBeat={callSwap}
@@ -109,6 +152,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
           subtitle={`${bottomPhase} // ${topEnglish}`}
           names={names}
           onClose={() => finishRef.current()}
+          onError={fallbackNow}
         />
       </Suspense>
     </CutsceneBoundary>

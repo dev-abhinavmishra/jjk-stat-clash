@@ -289,16 +289,19 @@
 
 .wr-winner-name {
   max-width: 92vw;
-  font-size: clamp(30px, 6.2vw, 84px);
+  font-size: clamp(28px, 6.2vw, 84px);
   font-weight: 900;
   font-style: italic;
-  line-height: 0.95;
+  line-height: 1.04;
   letter-spacing: -0.015em;
   text-transform: uppercase;
   color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wrap long or double names instead of cutting them with an ellipsis. */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   text-shadow:
     5px 5px 0 var(--wr-primary),
     -2px -2px 0 #050207,
@@ -356,6 +359,16 @@
   .wr-winner {
     bottom: 5%;
     padding: 20px 3vw 12px;
+  }
+  .wr-winner-name {
+    font-size: clamp(24px, 6.8vw, 36px);
+  }
+  .wr-slam-sub,
+  .wr-winner-score {
+    font-size: 9px;
+  }
+  .wr-crest-sub {
+    font-size: 8px;
   }
 }
 

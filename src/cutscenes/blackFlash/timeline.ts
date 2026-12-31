@@ -74,7 +74,8 @@ export function buildBlackFlashTimeline(rawHits: number): BlackFlashTimeline {
   }
 
   const outroStart = cursor;
-  const duration = outroStart + 2.5;
+  // 3.0s outro: the title card appears 0.78s in and holds ~2.2s.
+  const duration = outroStart + 3.0;
 
   return { hits, introEnd, attackStart, attackEnd, events, outroStart, duration };
 }

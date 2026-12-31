@@ -35,7 +35,8 @@ import {
 } from '../core/fx';
 import './winnerReveal.css';
 
-const DURATION = 3.8;
+// 4.2s gives the winner name and scoreline a longer hold to read.
+const DURATION = 4.2;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface WinnerPreset {

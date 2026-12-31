@@ -199,7 +199,7 @@ export default function LocalDraft() {
 
   const handleNameChange = (playerIndex: number, name: string) => {
     const newPlayers = [...players];
-    newPlayers[playerIndex] = { ...newPlayers[playerIndex], playerName: name };
+    newPlayers[playerIndex] = { ...newPlayers[playerIndex], playerName: name.slice(0, 24) };
     setPlayers(newPlayers);
   };
 

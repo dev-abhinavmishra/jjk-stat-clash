@@ -585,6 +585,7 @@ export function PlayerCard({
         <div className="flex flex-col">
           <input
             type="text"
+            maxLength={24}
             placeholder={`Player ${playerNum}`}
             value={draft.playerName || ''}
             onChange={(e) => onNameChange(e.target.value)}

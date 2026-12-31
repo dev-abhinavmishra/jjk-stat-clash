@@ -47,6 +47,7 @@ export default function PhaseTransitionCutscene({
   names,
   onSwapBeat,
   onClose,
+  onError,
 }: CutsceneProps) {
   const key: PhaseVariant = variant === 'draft' || variant === 'lottery' ? variant : 'seal';
   const preset = PHASE_PRESETS[key];
@@ -70,6 +71,7 @@ export default function PhaseTransitionCutscene({
       title="PHASE TRANSITION"
       duration={timing.duration}
       onClose={onClose}
+      onError={onError}
       rootClassName={() => `ph-root ph-root-${key}`}
       canvasClassName={(state) => (state.phase === 'impact' && key === 'seal' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>

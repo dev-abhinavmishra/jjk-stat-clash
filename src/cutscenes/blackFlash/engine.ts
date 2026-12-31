@@ -456,6 +456,8 @@ export interface BlackFlashEngineOptions {
   hits: number;
   onState: (state: BlackFlashOverlayState) => void;
   onFinish: () => void;
+  /** Optional failure hook (WebGL loss or a frame error). */
+  onError?: () => void;
   /** Called when the frame guard drops the cutscene to low quality. */
   onQuality?: (low: boolean) => void;
 }
@@ -474,6 +476,7 @@ export class BlackFlashEngine {
   private readonly total: number;
   private readonly onState: (state: BlackFlashOverlayState) => void;
   private readonly onFinish: () => void;
+  private readonly onError?: () => void;
   private readonly onQuality?: (low: boolean) => void;
   private readonly resizeObserver: ResizeObserver | null = null;
 
@@ -488,6 +491,7 @@ export class BlackFlashEngine {
   private raf = 0;
   private running = false;
   private disposed = false;
+  private failed = false;
   private lastStateKey = '';
   private readonly impactPoint = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
@@ -496,6 +500,7 @@ export class BlackFlashEngine {
     this.container = options.container;
     this.onState = options.onState;
     this.onFinish = options.onFinish;
+    this.onError = options.onError;
     this.onQuality = options.onQuality;
     this.total = clampHits(options.hits);
     this.timeline = buildBlackFlashTimeline(this.total);
@@ -515,6 +520,7 @@ export class BlackFlashEngine {
     this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, false);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 120);
@@ -576,7 +582,7 @@ export class BlackFlashEngine {
   }
 
   start(): void {
-    if (this.running || this.disposed) return;
+    if (this.running || this.disposed || this.failed) return;
     this.running = true;
     this.lastTs = performance.now();
     if (this.lowQuality) {
@@ -585,14 +591,31 @@ export class BlackFlashEngine {
     }
     try {
       this.update(0);
-      this.safeRender();
+      if (!this.safeRender()) {
+        this.fail();
+        return;
+      }
     } catch (error) {
       console.warn('Black Flash cutscene failed to start:', error);
-      this.running = false;
-      this.onFinish();
+      this.fail();
       return;
     }
     this.raf = requestAnimationFrame(this.loop);
+  }
+
+  private onContextLost = (event: Event): void => {
+    event.preventDefault();
+    console.warn('Black Flash WebGL context lost; continuing without 3D.');
+    this.fail();
+  };
+
+  private fail(): void {
+    if (this.failed || this.disposed) return;
+    this.failed = true;
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    if (this.onError) this.onError();
+    else this.onFinish();
   }
 
   dispose(): void {
@@ -600,6 +623,7 @@ export class BlackFlashEngine {
     this.disposed = true;
     this.running = false;
     cancelAnimationFrame(this.raf);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost, false);
     this.resizeObserver?.disconnect();
 
     const disposeMaterial = (m: THREE.Material) => {
@@ -661,18 +685,22 @@ export class BlackFlashEngine {
     if (!this.lowQuality && fps < 40) this.dropQuality();
   }
 
-  private safeRender(): void {
+  private safeRender(): boolean {
     try {
       this.renderer.render(this.scene, this.camera);
+      return true;
     } catch (error) {
       console.warn('Black Flash cutscene render failed:', error);
+      return false;
     }
   }
 
   private loop = (now: number): void => {
     if (!this.running || this.disposed) return;
     const rawDt = (now - this.lastTs) / 1000;
-    const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
+    // Keep the timeline in real time on slow devices (up to 5 fps) so the
+    // watchdog never cuts off the final title beat early.
+    const dt = Math.min(0.2, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
     const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
     this.elapsed += dt;
@@ -683,16 +711,21 @@ export class BlackFlashEngine {
         this.elapsed = this.timeline.duration;
         this.running = false;
         this.update(this.elapsed, dt);
-        this.safeRender();
+        if (!this.safeRender()) {
+          this.fail();
+          return;
+        }
         this.onFinish();
         return;
       }
       this.update(this.elapsed, dt);
-      this.safeRender();
+      if (!this.safeRender()) {
+        this.fail();
+        return;
+      }
     } catch (error) {
       console.warn('Black Flash cutscene stopped:', error);
-      this.running = false;
-      this.onFinish();
+      this.fail();
       return;
     }
     this.raf = requestAnimationFrame(this.loop);

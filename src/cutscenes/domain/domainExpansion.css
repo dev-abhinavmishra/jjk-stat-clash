@@ -167,14 +167,16 @@
 }
 
 .dm-slam-name {
+  max-width: 94vw;
   margin-top: clamp(6px, 1.1vw, 14px);
   font-size: clamp(22px, 4.6vw, 62px);
   font-weight: 900;
   font-style: italic;
-  line-height: 0.98;
+  line-height: 1.02;
   letter-spacing: -0.01em;
   text-transform: uppercase;
   color: #fff;
+  overflow-wrap: anywhere;
   text-shadow:
     4px 4px 0 var(--dm-primary),
     0 2px 0 #050207,
@@ -290,10 +292,11 @@
   font-size: clamp(18px, 2.9vw, 42px);
   font-weight: 900;
   font-style: italic;
-  line-height: 0.98;
+  line-height: 1.02;
   letter-spacing: -0.01em;
   text-transform: uppercase;
   color: #fff;
+  overflow-wrap: anywhere;
   text-shadow:
     3px 3px 0 var(--dm-primary),
     0 2px 0 #050207,
@@ -340,21 +343,49 @@
   }
   .dm-charge-label,
   .dm-slam-sub {
-    letter-spacing: 0.2em;
+    letter-spacing: 0.16em;
+    font-size: 9px;
+  }
+  .dm-slam-kanji {
+    /* Five-kanji domains (Chimera Shadow Garden) must fit a 360px screen. */
+    font-size: clamp(46px, 12.5vw, 140px);
+  }
+  .dm-slam-name {
+    font-size: clamp(20px, 5.6vw, 30px);
   }
   .dm-lockup {
-    padding: 20px 3vw 12px;
-    gap: 10px;
+    /* Stack the lockup on phones so the kicker and caster never run off-screen. */
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 3vw 12px;
     bottom: 5%;
   }
+  .dm-lockup-kanji {
+    font-size: clamp(34px, 9.5vw, 52px);
+    padding-right: 0;
+    border-right: 0;
+  }
+  .dm-lockup-body {
+    align-items: center;
+    text-align: center;
+  }
   .dm-lockup-kicker {
-    letter-spacing: 0.16em;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    white-space: normal;
+    text-align: center;
   }
   .dm-lockup-caster {
-    letter-spacing: 0.14em;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    white-space: normal;
+    text-align: center;
   }
   .dm-lockup-name {
-    font-size: clamp(16px, 4.4vw, 22px);
+    font-size: clamp(18px, 5.2vw, 24px);
+    max-width: 92vw;
+    text-align: center;
   }
 }
 

@@ -11,6 +11,8 @@ export interface CutsceneOverlayState {
 export interface CutsceneEngineCallbacks {
   onState: (state: CutsceneOverlayState) => void;
   onFinish: () => void;
+  /** Optional failure hook (WebGL loss or a frame error). */
+  onError?: () => void;
   onQuality?: (low: boolean) => void;
 }
 
@@ -62,6 +64,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   private raf = 0;
   private running = false;
   private disposed = false;
+  private failed = false;
   private elapsed = 0;
   private wallElapsed = 0;
   private lastTs = 0;
@@ -94,6 +97,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     canvas.style.height = '100%';
     canvas.style.display = 'block';
     this.container.appendChild(canvas);
+    canvas.addEventListener('webglcontextlost', this.onContextLost, false);
 
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 140);
     this.camera.position.set(0, 1.6, 9);
@@ -115,7 +119,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   }
 
   start(): void {
-    if (this.running || this.disposed) return;
+    if (this.running || this.disposed || this.failed) return;
     this.running = true;
     this.lastTs = performance.now();
     if (this.lowQuality) {
@@ -124,14 +128,31 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     }
     try {
       this.hooks.update(0, 0, this.lowQuality);
-      this.safeRender();
+      if (!this.safeRender()) {
+        this.fail();
+        return;
+      }
     } catch (error) {
       console.warn('Cutscene start failed:', error);
-      this.running = false;
-      this.callbacks.onFinish();
+      this.fail();
       return;
     }
     this.raf = requestAnimationFrame(this.loop);
+  }
+
+  private onContextLost = (event: Event): void => {
+    event.preventDefault();
+    console.warn('Cutscene WebGL context lost; continuing without 3D.');
+    this.fail();
+  };
+
+  private fail(): void {
+    if (this.failed || this.disposed) return;
+    this.failed = true;
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    if (this.callbacks.onError) this.callbacks.onError();
+    else this.callbacks.onFinish();
   }
 
   dispose(): void {
@@ -139,6 +160,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.disposed = true;
     this.running = false;
     cancelAnimationFrame(this.raf);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost, false);
     this.resizeObserver?.disconnect();
 
     const disposeMaterial = (m: THREE.Material) => {
@@ -181,11 +203,13 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.camera.updateProjectionMatrix();
   }
 
-  private safeRender(): void {
+  private safeRender(): boolean {
     try {
       this.renderer.render(this.scene, this.camera);
+      return true;
     } catch (error) {
       console.warn('Cutscene render failed:', error);
+      return false;
     }
   }
 
@@ -233,7 +257,10 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   private loop = (now: number): void => {
     if (!this.running || this.disposed) return;
     const rawDt = (now - this.lastTs) / 1000;
-    const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
+    // Keep the timeline in real time even on slow devices (up to 5 fps).
+    // Capping at 50 ms made 10 fps devices run the scene at half speed, so the
+    // safety watchdog could close a cutscene before its final title beat.
+    const dt = Math.min(0.2, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
     // Ignore giant gaps (background tab); count every other real frame.
     const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
@@ -245,16 +272,21 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
         this.elapsed = this.duration;
         this.running = false;
         this.hooks.update(this.elapsed, dt, this.lowQuality);
-        this.safeRender();
+        if (!this.safeRender()) {
+          this.fail();
+          return;
+        }
         this.callbacks.onFinish();
         return;
       }
       this.hooks.update(this.elapsed, dt, this.lowQuality);
-      this.safeRender();
+      if (!this.safeRender()) {
+        this.fail();
+        return;
+      }
     } catch (error) {
       console.warn('Cutscene stopped after an error:', error);
-      this.running = false;
-      this.callbacks.onFinish();
+      this.fail();
       return;
     }
     this.raf = requestAnimationFrame(this.loop);

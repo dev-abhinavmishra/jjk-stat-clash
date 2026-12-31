@@ -4,6 +4,7 @@ import {
   getCutsceneAudioSettings,
   isCutsceneAudioMuted,
   playCutsceneCue,
+  primeCutsceneAudio,
   registerCutsceneAudioClip,
   setCutsceneAudioSettings,
   unregisterCutsceneAudioClip,
@@ -153,5 +154,35 @@ describe('synthesized cutscene cues', () => {
     expect(playCutsceneCue('hit')).toBe(false);
     expect(() => unregisterCutsceneAudioClip('hit')).not.toThrow();
     expect(playCutsceneCue('hit')).toBe(false);
+  });
+
+  it('stays silent when AudioContext construction or resume throws', () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    try {
+      setCutsceneAudioSettings({ muted: false, volume: 0.6 });
+      (globalThis as { window?: unknown }).window = {
+        AudioContext: class {
+          constructor() {
+            throw new Error('AudioContext unavailable');
+          }
+        },
+      };
+      expect(() => primeCutsceneAudio()).not.toThrow();
+      expect(playCutsceneCue('hit')).toBe(false);
+
+      (globalThis as { window?: unknown }).window = {
+        AudioContext: class {
+          state = 'suspended';
+          resume() {
+            throw new Error('resume unavailable');
+          }
+        },
+      };
+      expect(() => primeCutsceneAudio()).not.toThrow();
+      expect(() => playCutsceneCue('hit')).not.toThrow();
+    } finally {
+      (globalThis as { window?: unknown }).window = originalWindow;
+      setCutsceneAudioSettings({ muted: false, volume: 0.6 });
+    }
   });
 });

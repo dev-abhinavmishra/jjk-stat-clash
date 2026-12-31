@@ -41,7 +41,13 @@ import {
 } from '../core/fx';
 import './faceoff.css';
 
-const DURATION = 3.7;
+// Pacing: each intro shot holds ~0.9s and the clash title holds ~1.25s
+// (plus the 0.4s close fade) so both names and VS stay readable.
+const T_P1 = 1.25;
+const T_P2 = 2.15;
+const T_DUEL = 3.05;
+const T_CLASH = 3.75;
+const DURATION = 5.0;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface FaceoffPreset {
@@ -351,18 +357,20 @@ function setupFaceoff(
     glbA?.update(dt);
     glbB?.update(dt);
     if (glbA) {
-      if (t < 1.1) glbA.play('idle', { loop: true, fade: 0.14 });
-      else if (t < 1.16) glbA.play('fighting_idle', { loop: true, fade: 0.12 });
-      else if (t < 1.82) glbA.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
-      else if (t < 3.33) glbA.play('fighting_idle', { loop: true, fade: 0.16 });
-      else if (t < 3.575) glbA.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
+      if (t < T_P1) glbA.play('idle', { loop: true, fade: 0.14 });
+      else if (t < T_P1 + 0.06) glbA.play('fighting_idle', { loop: true, fade: 0.12 });
+      else if (t < T_P2) glbA.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
+      else if (t < T_CLASH + 0.45) glbA.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < T_CLASH + 0.8)
+        glbA.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
       else glbA.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
     }
     if (glbB) {
-      if (t < 1.88) glbB.play('idle', { loop: true, fade: 0.14 });
-      else if (t < 2.52) glbB.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
-      else if (t < 3.33) glbB.play('fighting_idle', { loop: true, fade: 0.16 });
-      else if (t < 3.575) glbB.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
+      if (t < T_P1 + 0.06) glbB.play('idle', { loop: true, fade: 0.14 });
+      else if (t < T_P2) glbB.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
+      else if (t < T_CLASH + 0.45) glbB.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < T_CLASH + 0.8)
+        glbB.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
       else glbB.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
     }
     // Low quality (device tier or frame-guard drop): half the aura embers,
@@ -403,26 +411,26 @@ function setupFaceoff(
     let auraAO = 0.26 + Math.sin(t * 3.4) * 0.05;
     let auraBO = 0.26 + Math.sin(t * 3.1 + 1.2) * 0.05;
 
-    if (t < 1.1) {
+    if (t < T_P1) {
       // Wide stare-down, slow push through the moonlit shrine gate.
       phase = 'intro';
       shot = 'wide';
       step = 0;
-      const u = smooth(t / 1.1);
+      const u = smooth(t / T_P1);
       camPos.lerpVectors(v3(0, 0.68, 9.2), v3(0, 1.46, 7.5), u);
       camTarget.set(0, 1.45, -0.1);
       fov = 40 - u * 2.5;
       shake = 0.008;
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      poseA(lerpPose(idleA, guardA, smooth(t / 0.7)));
-      poseB(lerpPose(idleB, guardB, smooth(t / 0.7)));
-    } else if (t < 1.82) {
+      poseA(lerpPose(idleA, guardA, smooth(t / 0.75)));
+      poseB(lerpPose(idleB, guardB, smooth(t / 0.75)));
+    } else if (t < T_P2) {
       // Snap punch-in on fighter A.
       phase = 'p1';
       shot = 'p1';
       step = 1;
-      const u = clamp01((t - 1.1) / 0.72);
+      const u = clamp01((t - T_P1) / (T_P2 - T_P1));
       const zoom = easeOutCubic(u);
       camPos.set(AX + 1.36 - zoom * 0.14, 1.54, AZ + 4.15 - zoom * 0.72);
       camTarget.set(AX + 0.02, topA * 0.73, AZ);
@@ -431,19 +439,19 @@ function setupFaceoff(
       roll = -0.02 + zoom * 0.015;
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      const power = lerpPose(guardA, POSE_POWER, smooth(clamp01((t - 1.16) / 0.3)));
+      const power = lerpPose(guardA, POSE_POWER, smooth(clamp01((t - (T_P1 + 0.06)) / 0.36)));
       poseA(clamped(power, t, 1.3));
       poseB(guardB);
-      auraAO = 0.38 + smooth(clamp01((t - 1.16) / 0.34)) * 0.4 + Math.sin(t * 14) * 0.04;
-      orbA.visible = t > 1.3;
+      auraAO = 0.38 + smooth(clamp01((t - (T_P1 + 0.06)) / 0.4)) * 0.4 + Math.sin(t * 14) * 0.04;
+      orbA.visible = t > T_P1 + 0.2;
       if (orbA.visible) orbA.scale.setScalar(0.75 + Math.sin(t * 24) * 0.16 + u * 0.35);
-      glowA.intensity = 14 + smooth(clamp01((t - 1.16) / 0.34)) * 16;
-    } else if (t < 2.52) {
+      glowA.intensity = 14 + smooth(clamp01((t - (T_P1 + 0.06)) / 0.4)) * 16;
+    } else if (t < T_DUEL) {
       // Snap punch-in on fighter B.
       phase = 'p2';
       shot = 'p2';
       step = 2;
-      const u = clamp01((t - 1.82) / 0.7);
+      const u = clamp01((t - T_P2) / (T_DUEL - T_P2));
       const zoom = easeOutCubic(u);
       camPos.set(BX - 1.34 + zoom * 0.14, 1.6, BZ + 4.2 - zoom * 0.72);
       camTarget.set(BX - 0.02, topB * 0.73, BZ);
@@ -453,19 +461,20 @@ function setupFaceoff(
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
       poseA(guardA);
-      const power = lerpPose(guardB, POSE_POWER, smooth(clamp01((t - 1.88) / 0.3)));
+      const power = lerpPose(guardB, POSE_POWER, smooth(clamp01((t - (T_P2 + 0.06)) / 0.36)));
       poseB(clamped(power, t + 0.5, 1.3));
-      auraBO = 0.38 + smooth(clamp01((t - 1.88) / 0.34)) * 0.4 + Math.sin(t * 14 + 1) * 0.04;
-      orbB.visible = t > 2.0;
+      auraBO =
+        0.38 + smooth(clamp01((t - (T_P2 + 0.06)) / 0.4)) * 0.4 + Math.sin(t * 14 + 1) * 0.04;
+      orbB.visible = t > T_P2 + 0.18;
       if (orbB.visible) orbB.scale.setScalar(0.75 + Math.sin(t * 24 + 1) * 0.16 + u * 0.35);
-      glowB.intensity = 14 + smooth(clamp01((t - 1.88) / 0.34)) * 16;
-    } else if (t < 3.12) {
+      glowB.intensity = 14 + smooth(clamp01((t - (T_P2 + 0.06)) / 0.4)) * 16;
+    } else if (t < T_CLASH) {
       // Both coil; camera pulls wide for the clash.
       phase = 'duel';
       shot = 'wide';
       step = 3;
       showTitle = true;
-      const u = smooth((t - 2.52) / 0.6);
+      const u = smooth((t - T_DUEL) / (T_CLASH - T_DUEL));
       camPos.lerpVectors(v3(0, 1.32, 6.8), v3(-0.15, 1.38, 5.9), u);
       camTarget.set(0, 1.44, 0.05);
       fov = 37;
@@ -489,7 +498,7 @@ function setupFaceoff(
       shot = 'impact';
       step = 4;
       showTitle = true;
-      const u = clamp01((t - 3.12) / 0.58);
+      const u = clamp01((t - T_CLASH) / (DURATION - T_CLASH));
       const dash = smooth(clamp01(u / 0.36));
       const hit = clamp01((u - 0.36) / 0.64);
       const ax = AX + (Math.abs(AX) - 0.2) * dash;

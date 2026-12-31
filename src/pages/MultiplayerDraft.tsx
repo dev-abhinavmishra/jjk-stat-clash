@@ -204,7 +204,7 @@ export default function MultiplayerDraft() {
   };
 
   const handleNameChange = (name: string) => {
-    socket.send(JSON.stringify({ type: 'updateName', name }));
+    socket.send(JSON.stringify({ type: 'updateName', name: name.slice(0, 24) }));
   };
 
   const handleGambleRoll = (stat: string, isLucky: boolean) => {

@@ -9,6 +9,12 @@ const SEAL_IMPACT = beatStep('seal', 'impact');
 const SEAL_BURN = beatStep('seal', 'burn');
 const SEAL_HOLD = beatStep('seal', 'hold');
 
+/** Shrink very long player names so the vertical column stays on screen. */
+function sealNameStyle(name: string): React.CSSProperties | undefined {
+  if (name.length <= 18) return undefined;
+  return { fontSize: 'clamp(10px, 1.3vw, 18px)' };
+}
+
 /** Barrier: ofuda curtain slams shut, seal columns, then the barrier title. */
 export function SealOverlay({
   step,
@@ -43,12 +49,16 @@ export function SealOverlay({
         <div className="ph-name-cols">
           <div className="ph-name-col ph-name-col-left">
             <span className="ph-name-seal">封</span>
-            <span className="ph-name-text">{players[0]}</span>
+            <span className="ph-name-text" style={sealNameStyle(players[0])}>
+              {players[0]}
+            </span>
             <span className="ph-name-rule" />
           </div>
           <div className="ph-name-col ph-name-col-right">
             <span className="ph-name-seal">封</span>
-            <span className="ph-name-text">{players[1]}</span>
+            <span className="ph-name-text" style={sealNameStyle(players[1])}>
+              {players[1]}
+            </span>
             <span className="ph-name-rule" />
           </div>
         </div>

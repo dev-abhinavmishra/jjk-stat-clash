@@ -42,7 +42,7 @@
 .ph-eyebrow-chip {
   padding: 4px 13px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(8px, 0.9vw, 11px);
+  font-size: clamp(9px, 0.9vw, 11px);
   font-weight: 700;
   letter-spacing: 0.32em;
   color: #fff;
@@ -56,8 +56,8 @@
   border-radius: 2px;
   background: rgba(4, 3, 8, 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(8px, 0.95vw, 11px);
-  letter-spacing: 0.3em;
+  font-size: clamp(9px, 0.95vw, 11px);
+  letter-spacing: 0.26em;
   color: rgba(255, 255, 255, 0.9);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
 }
@@ -71,8 +71,8 @@
   padding: 5px 14px;
   background: rgba(4, 3, 8, 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(8px, 0.9vw, 10px);
-  letter-spacing: 0.34em;
+  font-size: clamp(9px, 0.9vw, 10px);
+  letter-spacing: 0.28em;
   color: rgba(255, 255, 255, 0.78);
   white-space: nowrap;
   animation: ph-blink 0.24s steps(2, end) infinite;
@@ -160,9 +160,9 @@
   align-items: center;
   gap: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(8px, 1vw, 12px);
+  font-size: clamp(9px, 1vw, 12px);
   font-weight: 700;
-  letter-spacing: 0.4em;
+  letter-spacing: 0.32em;
   color: #f7efe2;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
   white-space: nowrap;
@@ -404,7 +404,6 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-height: 58vh;
   animation:
     ph-name-burn 0.55s ease-out both,
     ph-name-flicker 1.15s 0.55s ease-in-out infinite alternate;
@@ -442,9 +441,10 @@
     0 0 34px var(--ph-primary),
     2px 2px 0 #120508;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-height: 42vh;
+  /* Never shorten a player's name: let a long name use the full height. */
+  overflow: visible;
+  text-overflow: clip;
+  max-height: none;
 }
 
 .ph-name-rule {
@@ -490,9 +490,9 @@
   background: rgba(5, 3, 8, 0.74);
   color: var(--ph-accent);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(8px, 0.9vw, 11px);
+  font-size: clamp(9px, 0.9vw, 11px);
   font-weight: 700;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.26em;
   transform: skewX(-8deg);
   box-shadow: 0 0 22px color-mix(in srgb, var(--ph-primary) 45%, transparent);
 }
@@ -599,7 +599,7 @@
 .ph-draft-slot-en {
   margin-top: 9px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(7px, 0.78vw, 10px);
+  font-size: clamp(8px, 0.78vw, 10px);
   font-weight: 700;
   letter-spacing: 0.26em;
   color: #dbe5ff;
@@ -671,17 +671,20 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  max-width: calc(100vw - 24px);
-  padding: 6px 16px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 14px;
   border: 1px solid rgba(122, 152, 255, 0.45);
   background: rgba(4, 7, 18, 0.72);
   color: #eaf0ff;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(9px, 1vw, 12px);
+  font-size: clamp(10px, 1vw, 12px);
   font-weight: 700;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
   transform: translateX(-50%) skewX(-8deg);
   animation: ph-ticker-in 0.32s ease-out both;
 }
@@ -701,8 +704,8 @@
 .ph-lottery-ticker > span,
 .ph-lottery-names > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .ph-draft-ticker > span:not(.ph-draft-ticker-vs),
@@ -732,17 +735,20 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: calc(100vw - 24px);
-  padding: 6px 16px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 14px;
   border: 1px solid color-mix(in srgb, var(--ph-primary) 65%, transparent);
   background: rgba(10, 6, 4, 0.72);
   color: #fff3d6;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(9px, 1vw, 12px);
+  font-size: clamp(10px, 1vw, 12px);
   font-weight: 700;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
   transform: translateX(-50%) skewX(-8deg);
   animation: ph-ticker-in 0.32s ease-out both;
 }
@@ -781,12 +787,16 @@
   padding: 4px 12px;
   background: rgba(8, 5, 4, 0.6);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(9px, 1vw, 14px);
+  font-size: clamp(10px, 1vw, 14px);
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.2em;
   color: #ffe3ad;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
-  white-space: nowrap;
+  white-space: normal;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
+  text-align: center;
 }
 
 .ph-lottery-vs {
@@ -796,6 +806,17 @@
 @media (max-width: 720px) {
   .ph-title-block {
     padding: 0 2vw;
+  }
+  .ph-lottery-ticker-label,
+  .ph-lottery-ticker-dot {
+    display: none;
+  }
+  .ph-name-cols {
+    padding: 0 2.4vw;
+  }
+  .ph-name-text {
+    font-size: 14px;
+    letter-spacing: 0.18em;
   }
   .ph-draft-title {
     padding-left: 4vw;
