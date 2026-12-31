@@ -1,0 +1,517 @@
+// Clash Duel engine: wires the arena, actors, VFX, camera, 2D overlay and
+// guards together behind a tiny mount/play/skip/dispose/onDone contract.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  DURATION,
+  BEATS,
+  GOJO_ROOT,
+  GOJO_CLIPS,
+  GOJO_POSES,
+  SUKUNA_ROOT,
+  SUKUNA_CLIPS,
+  SUKUNA_POSES,
+  beatAt,
+} from './timeline';
+import type { ActorConfig } from './actors';
+import { Actor } from './actors';
+import { createArena, type Arena } from './arena';
+import { Vfx } from './vfx';
+import { DuelOverlay } from './overlay';
+import { evalCamera } from './camera';
+import { INVERTS } from './fxEvents';
+import { loadDuelFonts } from './fonts';
+import { prefersReducedMotion, hasWebGL } from './guards';
+
+export type DoneReason = 'complete' | 'skip' | 'error';
+
+export interface ClashDuelOptions {
+  /** Folder that holds gojo.glb, sukuna.glb and animations.glb. */
+  assetBase?: string;
+  /** Quality: auto = frame guard may drop heavy effects; high = no drop; low = start lite. */
+  quality?: 'auto' | 'high' | 'low';
+  /** Exposes window.__clashDuel for debugging and automated checks. */
+  debug?: boolean;
+  onDone?: (reason: DoneReason) => void;
+  onError?: (err: unknown) => void;
+  onBeat?: (id: string, label: string) => void;
+  /** Space / Enter / Escape triggers skip when true (preview + in-game overlay). */
+  keys?: boolean;
+}
+
+export interface ClashDuelHandle {
+  play(): void;
+  pause(): void;
+  skip(): void;
+  dispose(): void;
+  readonly done: boolean;
+  readonly duration: number;
+}
+
+export class ClashDuelUnsupportedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ClashDuelUnsupportedError';
+  }
+}
+
+interface DebugApi {
+  seek(t: number): void;
+  play(): void;
+  pause(): void;
+  skip(): void;
+  state(): { t: number; playing: boolean; done: boolean; lite: boolean; beat: string; fps: number };
+  programs(): unknown[];
+  raw?: { renderer: unknown; scene: unknown; camera: unknown; gojo: unknown; sukuna: unknown };
+  ready: boolean;
+}
+
+const GOJO_CFG: Omit<ActorConfig, 'rootKeys' | 'clips' | 'poses'> = {
+  id: 'gojo',
+  file: 'gojo.glb',
+  rimColor: 0x6fb6ff,
+  inkColor: 0x06070c,
+  outline: 0.016,
+};
+const SUKUNA_CFG: Omit<ActorConfig, 'rootKeys' | 'clips' | 'poses'> = {
+  id: 'sukuna',
+  file: 'sukuna.glb',
+  rimColor: 0xff5a4a,
+  inkColor: 0x06070c,
+  outline: 0.016,
+};
+
+export async function mountClashDuel(
+  container: HTMLElement,
+  options: ClashDuelOptions = {}
+): Promise<ClashDuelHandle> {
+  if (prefersReducedMotion()) throw new ClashDuelUnsupportedError('reduced-motion');
+  if (!hasWebGL()) throw new ClashDuelUnsupportedError('no-webgl');
+
+  const assetBase = (options.assetBase ?? '/cutscene-assets/models').replace(/\/+$/, '');
+  const quality = options.quality ?? 'auto';
+
+  // ------------------------------------------------------------ renderer + DOM
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+    stencil: false,
+    depth: true,
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setClearColor(0x05060c, 1);
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.6);
+  let pixelRatio = maxDpr;
+
+  const root = document.createElement('div');
+  root.className = 'clash-duel-root';
+  const stage = document.createElement('div');
+  stage.className = 'cd-stage';
+  renderer.domElement.className = 'cd-gl';
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  stage.appendChild(renderer.domElement);
+  const overlay = new DuelOverlay();
+  root.appendChild(stage);
+  root.appendChild(overlay.root);
+  container.appendChild(root);
+
+  const setSize = () => {
+    const w = Math.max(320, root.clientWidth || container.clientWidth || window.innerWidth);
+    const h = Math.max(200, root.clientHeight || container.clientHeight || window.innerHeight);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(w, h, false);
+    overlay.resize(w, h, pixelRatio);
+    return { w, h };
+  };
+
+  // ------------------------------------------------------------------- scene
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x120e22, 0.02);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.12, 240);
+
+  const hemi = new THREE.HemisphereLight(0xd4e2ff, 0x4a3d5c, 1.45);
+  const keyLight = new THREE.DirectionalLight(0xfff2e0, 2.7);
+  keyLight.position.set(2.2, 6.2, 8.5);
+  const fillBlue = new THREE.DirectionalLight(0x6fa0ff, 1.0);
+  fillBlue.position.set(-6, 3.0, 5.0);
+  const fillRed = new THREE.DirectionalLight(0xff7a66, 0.65);
+  fillRed.position.set(6, 2.2, -3.0);
+  scene.add(hemi, keyLight, fillBlue, fillRed);
+
+  let gojoDbg: Actor | null = null;
+  let sukunaDbg: Actor | null = null;
+  const arena: Arena = createArena();
+  scene.add(arena.group);
+  const vfx = new Vfx();
+  scene.add(vfx.group);
+
+  let actors: { gojo: Actor; sukuna: Actor } | null = null;
+  let disposed = false;
+  let raf = 0;
+  let ready = false;
+
+  // ------------------------------------------------------------------- state
+  let T = 0;
+  let playing = false;
+  let done = false;
+  let lastFrame = 0;
+  let clockTime = 0;
+  let lite = quality === 'low';
+  let frameEma = 1 / 60;
+  let slowFor = 0;
+  let fastFor = 0;
+  let lastBeat = '';
+  let lastInvert = false;
+  let fps = 60;
+
+  const applyRuntime = (T: number, time: number) => {
+    if (!actors) return;
+    actors.gojo.sample(T);
+    actors.sukuna.sample(T);
+    actors.gojo.updateAnchors();
+    actors.sukuna.updateAnchors();
+    // subtle face acting: Sukuna scowls through the fight
+    actors.sukuna.setMorph('angry', T > 3.5 && T < 25 ? 0.55 : 0.1);
+    actors.gojo.setMorph('angry', T > 8.8 && T < 22.4 ? 0.35 : 0);
+
+    arena.update(T, time);
+    const mood = (arena as Arena & { mood: { domain: number; red: number; purple: number } })
+      .mood ?? { domain: 0, red: 0, purple: 0 };
+
+    // lights + fog grade with the domain / blast moods
+    const dk = mood.domain;
+    const pk = mood.purple;
+    hemi.color.setRGB(
+      0.83 - 0.45 * dk + 0.1 * pk,
+      0.89 - 0.7 * dk + 0.1 * pk,
+      1.0 - 0.82 * dk + 0.16 * pk
+    );
+    hemi.groundColor.setRGB(
+      0.29 - 0.14 * dk + 0.08 * pk,
+      0.24 - 0.18 * dk + 0.04 * pk,
+      0.36 - 0.2 * dk + 0.16 * pk
+    );
+    keyLight.color.setRGB(
+      1.0 - 0.1 * dk + 0.1 * pk,
+      0.95 - 0.38 * dk + 0.05 * pk,
+      0.88 - 0.44 * dk + 0.15 * pk
+    );
+    keyLight.intensity = 2.7 + 0.35 * pk - 0.3 * dk + 0.5 * mood.red;
+    fillBlue.intensity = 1.0 * (1 - 0.6 * dk) + 0.5 * pk;
+    fillRed.intensity = 0.65 + 0.9 * dk + 0.5 * mood.red + 0.6 * pk;
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.setRGB(
+        0.07 + 0.12 * dk + 0.1 * pk,
+        0.055 - 0.03 * dk + 0.02 * pk,
+        0.13 - 0.09 * dk + 0.16 * pk
+      );
+      scene.fog.density = 0.017 + 0.012 * dk;
+    }
+    // rim lights: blue for Gojo, crimson for Sukuna, flaring on their signature beats
+    const gRim = new THREE.Color(0x6fb6ff);
+    if (dk > 0.01) gRim.lerp(new THREE.Color(0xff8a7a), dk * 0.5);
+    if (pk > 0.01) gRim.lerp(new THREE.Color(0xc79bff), pk);
+    actors.gojo.setRim(gRim, 0.9 + 0.5 * pk + 0.25 * Math.sin(time * 3.1) * 0.5);
+    const sRim = new THREE.Color(0xff5a4a);
+    if (dk > 0.01) sRim.lerp(new THREE.Color(0xff2a3a), dk * 0.6);
+    if (pk > 0.01) sRim.lerp(new THREE.Color(0xb678ff), pk * 0.8);
+    actors.sukuna.setRim(sRim, 0.9 + 0.35 * dk + 0.3 * pk);
+    // ink outlines thicken in the domain / brawls for a hand-drawn feel
+    const inkBoost =
+      1 +
+      0.35 * dk +
+      0.25 * (T > 7.8 && T < 11.2 ? 1 : 0) +
+      0.18 * Math.sin(clockTime * 14) * (T > 7.8 && T < 11.2 ? 1 : 0);
+    actors.gojo.setInkBoost(inkBoost);
+    actors.sukuna.setInkBoost(inkBoost);
+    actors.gojo.setInkTime(time);
+    actors.sukuna.setInkTime(time);
+
+    // camera
+    const cam = evalCamera(T);
+    camera.position.set(cam.px, cam.py, cam.pz);
+    camera.lookAt(cam.lx, cam.ly, cam.lz);
+    if (cam.roll) camera.rotateZ(cam.roll);
+    if (Math.abs(camera.fov - cam.fov) > 0.001) {
+      camera.fov = cam.fov;
+      camera.updateProjectionMatrix();
+    }
+
+    // vfx (needs the updated projection + camera orientation)
+    vfx.update(T, time, camera, renderer.domElement.height / pixelRatio, actors);
+  };
+
+  const render = (T: number, time: number) => {
+    applyRuntime(T, time);
+    overlay.setHeavy(!lite || quality === 'high');
+    const inv = INVERTS.some((v) => T >= v.t && T <= v.t + v.d);
+    overlay.update(T, time, inv);
+    if (inv !== lastInvert) {
+      lastInvert = inv;
+      stage.classList.toggle('cd-inverted', inv);
+    }
+    renderer.render(scene, camera);
+    // beat callbacks
+    const b = beatAt(T);
+    if (b.id !== lastBeat) {
+      lastBeat = b.id;
+      try {
+        options.onBeat?.(b.id, b.label);
+      } catch {
+        /* callbacks must never break the show */
+      }
+    }
+  };
+
+  const finish = (reason: DoneReason) => {
+    if (done) return;
+    done = true;
+    playing = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    try {
+      options.onDone?.(reason);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const tick = (now: number) => {
+    if (disposed) return;
+    raf = requestAnimationFrame(tick);
+    // Paused: keep the request idle so a paused duel costs no GPU time.
+    if (!playing) {
+      lastFrame = 0;
+      return;
+    }
+    const dtRaw = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
+    lastFrame = now;
+    const dt = Math.min(0.06, Math.max(0.0001, dtRaw));
+    clockTime += dt;
+
+    // ------------------------------------------------------- frame guard
+    if (playing && !document.hidden) {
+      frameEma = frameEma * 0.92 + Math.min(0.25, dtRaw) * 0.08;
+      const cur = 1 / Math.max(0.001, frameEma);
+      fps = fps * 0.9 + Math.min(240, 1 / Math.max(0.001, dtRaw)) * 0.1;
+      if (quality === 'auto' && !lite) {
+        if (cur < 40) slowFor += dtRaw;
+        else slowFor = Math.max(0, slowFor - dtRaw * 0.5);
+        if (slowFor > 1.1) {
+          // drop heavy effects + cap the duel canvas pixel ratio (never touches the game)
+          lite = true;
+          slowFor = 0;
+          pixelRatio = Math.min(pixelRatio, 1);
+          setSize();
+        }
+      } else if (quality === 'auto' && lite) {
+        if (cur > 56) fastFor += dtRaw;
+        else fastFor = 0;
+        if (fastFor > 3.5) {
+          lite = false;
+          fastFor = 0;
+          pixelRatio = maxDpr;
+          setSize();
+        }
+      }
+      if (T < DURATION) {
+        T = Math.min(DURATION, T + dt);
+        if (T >= DURATION) {
+          render(DURATION, clockTime);
+          finish('complete');
+          return;
+        }
+      }
+    }
+    render(T, clockTime);
+  };
+
+  // ------------------------------------------------------------------ resize
+  let ro: ResizeObserver | null = null;
+  const onResize = () => {
+    if (disposed) return;
+    const { w, h } = setSize();
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(onResize);
+    ro.observe(root);
+  }
+  window.addEventListener('resize', onResize);
+
+  // --------------------------------------------------------------- keyboard
+  const onKey = (e: KeyboardEvent) => {
+    if (!options.keys || done) return;
+    if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      skip();
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
+  // ------------------------------------------------------------- load assets
+  try {
+    const loader = new GLTFLoader();
+    const [animGltf, gojoGltf, sukunaGltf] = await Promise.all([
+      loader.loadAsync(`${assetBase}/animations.glb`),
+      loader.loadAsync(`${assetBase}/gojo.glb`),
+      loader.loadAsync(`${assetBase}/sukuna.glb`),
+      loadDuelFonts(),
+    ]);
+    if (disposed) {
+      renderer.dispose();
+      throw new ClashDuelUnsupportedError('disposed');
+    }
+    const anims = animGltf.animations;
+    const gojo = new Actor(gojoGltf, anims, {
+      ...GOJO_CFG,
+      rootKeys: GOJO_ROOT,
+      clips: GOJO_CLIPS,
+      poses: GOJO_POSES,
+    });
+    const sukuna = new Actor(sukunaGltf, anims, {
+      ...SUKUNA_CFG,
+      rootKeys: SUKUNA_ROOT,
+      clips: SUKUNA_CLIPS,
+      poses: SUKUNA_POSES,
+    });
+    gojoDbg = gojo;
+    sukunaDbg = sukuna;
+    scene.add(gojo.holder, sukuna.holder);
+    actors = { gojo, sukuna };
+
+    setSize();
+    const { w, h } = {
+      w: root.clientWidth || window.innerWidth,
+      h: root.clientHeight || window.innerHeight,
+    };
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    render(0, 0); // poster frame
+    ready = true;
+    lastFrame = 0;
+    if (!raf) raf = requestAnimationFrame(tick);
+  } catch (err) {
+    // clean up partial state and bubble the failure so the caller can fall back
+    disposed = true;
+    cancelAnimationFrame(raf);
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('keydown', onKey);
+    ro?.disconnect();
+    overlay.dispose();
+    root.remove();
+    renderer.dispose();
+    throw err;
+  }
+
+  const play = () => {
+    if (disposed) return;
+    if (done) {
+      // replay from the top
+      done = false;
+      T = 0;
+      lastBeat = '';
+      lastInvert = false;
+      stage.classList.remove('cd-inverted');
+    }
+    if (!playing) {
+      playing = true;
+      lastFrame = 0;
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+  };
+
+  const pause = () => {
+    playing = false;
+  };
+
+  const skip = () => {
+    if (done) return;
+    finish('skip');
+  };
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    ro?.disconnect();
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('keydown', onKey);
+    try {
+      actors?.gojo.dispose();
+      actors?.sukuna.dispose();
+      arena.dispose();
+      vfx.dispose();
+      overlay.dispose();
+      scene.clear();
+      renderer.dispose();
+    } catch {
+      /* best-effort cleanup */
+    }
+    root.remove();
+    actors = null;
+    if (debugApi && (window as unknown as { __clashDuel?: DebugApi }).__clashDuel === debugApi) {
+      delete (window as unknown as { __clashDuel?: DebugApi }).__clashDuel;
+    }
+  };
+
+  const debugApi: DebugApi | null = options.debug
+    ? {
+        seek(t: number) {
+          T = Math.min(DURATION, Math.max(0, t));
+          playing = false;
+          lastBeat = '';
+          render(T, T);
+        },
+        play,
+        pause,
+        skip,
+        state: () => ({ t: T, playing, done, lite, beat: beatAt(T).id, fps }),
+        programs: () => {
+          const gl = renderer.getContext();
+          const list = (renderer.info.programs ?? []) as unknown as Array<{
+            program: WebGLProgram;
+            vertexShader: WebGLShader;
+            fragmentShader: WebGLShader;
+            cacheKey: string;
+          }>;
+          const bad: unknown[] = [];
+          for (const pr of list) {
+            if (gl.getProgramParameter(pr.program, gl.LINK_STATUS)) continue;
+            bad.push({
+              key: String(pr.cacheKey).slice(0, 80),
+              vsOk: gl.getShaderParameter(pr.vertexShader, gl.COMPILE_STATUS),
+              fsOk: gl.getShaderParameter(pr.fragmentShader, gl.COMPILE_STATUS),
+              vs: gl.getShaderInfoLog(pr.vertexShader),
+              fs: gl.getShaderInfoLog(pr.fragmentShader),
+              prog: gl.getProgramInfoLog(pr.program),
+            });
+          }
+          return bad;
+        },
+        raw: { renderer, scene, camera, gojo: gojoDbg, sukuna: sukunaDbg },
+        ready,
+      }
+    : null;
+  if (debugApi) {
+    debugApi.ready = true;
+    (window as unknown as { __clashDuel?: DebugApi }).__clashDuel = debugApi;
+  }
+
+  return {
+    play,
+    pause,
+    skip,
+    dispose,
+    get done() {
+      return done;
+    },
+    duration: DURATION,
+  };
+}
+
+export { DURATION, BEATS };

@@ -23,25 +23,27 @@ More screenshots (including the in-browser self-test result) are in [`screenshot
 
 ## 1. Contents & sizes
 
-| File                                    | Size                   | What it is                                                                                                      |
-| --------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `models/yuji.glb`                       | 1,901,424 B (1.81 MiB) | Yuji Itadori lookalike — 9,790 tris, 69 joints, 17 morphs, 2 materials, 2 WebP textures                         |
-| `models/todo.glb`                       | 1,820,940 B (1.74 MiB) | Aoi Todo lookalike — 9,773 tris (9,101 body + 672 top-knot), 69 joints, 17 morphs, 4 materials, 3 WebP textures |
-| `models/hanami.glb`                     | 2,011,320 B (1.92 MiB) | Hanami lookalike — 10,162 tris, 69 joints, 17 morphs, 2 materials, 2 WebP textures                              |
-| `models/animations.glb`                 | 1,222,168 B (1.17 MiB) | 51 animation clips on the shared skeleton; no meshes, skins or textures                                         |
-| `index.html`, `styles.css`              | 6.7 KB + 27 KB         | Preview page markup and styles                                                                                  |
-| `viewer.js`                             | 623 KB                 | Preview code, with three.js r170 bundled in (no network/CDN requests)                                           |
-| `screenshots/*.jpg`                     | 383 KB total           | 7 evidence screenshots rendered from these assets                                                               |
-| `README.md`, `CREDITS.md` (+ root copy) | ~47 KB                 | This guide and credits                                                                                          |
+| File                                    | Size                   | What it is                                                                                                        |
+| --------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `models/yuji.glb`                       | 1,901,424 B (1.81 MiB) | Yuji Itadori lookalike — 9,790 tris, 69 joints, 17 morphs, 2 materials, 2 WebP textures                           |
+| `models/todo.glb`                       | 1,820,940 B (1.74 MiB) | Aoi Todo lookalike — 9,773 tris (9,101 body + 672 top-knot), 69 joints, 17 morphs, 4 materials, 3 WebP textures   |
+| `models/hanami.glb`                     | 2,011,320 B (1.92 MiB) | Hanami lookalike — 10,162 tris, 69 joints, 17 morphs, 2 materials, 2 WebP textures                                |
+| `models/gojo.glb`                       | 2,066,544 B (1.97 MiB) | Satoru Gojo lookalike (clash duel) — 10,907 tris, 69 joints, 17 morphs, 5 materials, 2 WebP textures, head props  |
+| `models/sukuna.glb`                     | 2,088,204 B (1.99 MiB) | Ryomen Sukuna lookalike (clash duel) — 10,799 tris, 69 joints, 17 morphs, 6 materials, 2 WebP textures, obi props |
+| `models/animations.glb`                 | 1,222,168 B (1.17 MiB) | 51 animation clips on the shared skeleton; no meshes, skins or textures                                           |
+| `index.html`, `styles.css`              | 6.7 KB + 27 KB         | Preview page markup and styles                                                                                    |
+| `viewer.js`                             | 623 KB                 | Preview code, with three.js r170 bundled in (no network/CDN requests)                                             |
+| `screenshots/*.jpg`                     | 383 KB total           | 7 evidence screenshots rendered from these assets                                                                 |
+| `README.md`, `CREDITS.md` (+ root copy) | ~47 KB                 | This guide and credits                                                                                            |
 
-**Models total: 6,955,852 bytes = 6.63 MiB.** Whole folder: ~8.0 MB. No Draco, Meshopt or KTX2
+**Models total (all five characters + motion): 11,110,600 bytes = 10.60 MiB.** The three original kit characters + motion are 6.63 MiB; the two clash-duel characters add 3.96 MiB. Whole folder: ~12 MB. No Draco, Meshopt or KTX2
 compression and **no decoder files** are required. Nothing external is fetched at runtime.
 
 Per-character loading (for cutscene prefetching):
 
-- any one character: **1.74 – 1.92 MB**
+- any one character: **1.74 – 2.09 MB** (duel characters Gojo / Sukuna: 1.97 / 1.99 MB)
 - shared motion library: **1.17 MB** (load once, reuse for every character)
-- all three + motion: **6.63 MB**
+- all three kit characters + motion: **6.63 MB**; all five characters + motion: **10.60 MB**
 
 ## 2. Licenses
 
@@ -140,8 +142,24 @@ it, and note that switching a finished one-shot to `LoopRepeat` requires `action
   (1.0 / 1.10 / 1.16). Hips sit at y ≈ 0.90 / 0.99 / 1.05 (Yuji / Todo / Hanami) in the idle clips.
   Feet stand on y = 0: Yuji's and Hanami's bind-pose meshes start at y ≈ 0, while Todo's bind-pose
   mesh dips to y ≈ −0.07 (shoe sole) — raise Todo's root by a few cm if you need strict floor contact.
-- Rest pose is a **T-pose** with identity rotations; all three characters share the exact same
-  skeleton and node names, so one clip plays on all three.
+- Rest pose is a **T-pose** with identity rotations; all characters share the exact same
+  skeleton and node names, so one clip plays on all of them.
+
+**Clash duel characters — `models/gojo.glb`, `models/sukuna.glb` (added on branch `assets/clash-duel-gojo-sukuna`):**
+
+- Roots **`Gojo`** (×1.08) and **`Sukuna`** (×1.045); same 69-joint skeleton, 17 morphs, 2 WebP textures
+  each, same orientation rules (face +Z, left = +X, T-pose rest). Root extras: `{ character, source,
+license: "CC0-1.0", scale }`.
+- Extra rigid prop meshes (no morph targets, follow the skeleton): Gojo — `Gojo_Blindfold` and
+  `Gojo_HairSpikes` parented to `Head` (materials `Gojo_Blindfold`, `Gojo_Hair`); Sukuna —
+  `Sukuna_Obi`, `Sukuna_ObiCord`, `Sukuna_ObiTails` parented to `Hips` (materials `Sukuna_Obi`,
+  `Sukuna_ObiCord`). Body materials: `Gojo_Mat1/2/1_Blend` and `Sukuna_Mat1/2/1_Blend`.
+- Extensions used: `EXT_texture_webp`, `KHR_materials_unlit`, `KHR_texture_transform`. They store **no
+  animation clips** — play clips from `models/animations.glb` on them.
+- **No vertex normals** are stored on these two GLBs (the source pack omits them): call
+  `computeVertexNormals()` after load, or use your own shader. The duel replaces the unlit materials
+  with toon + rim + inverted-hull outline shaders.
+- Sukuna is a two-arm model; the four-arm silhouette is not included in this round.
 
 **69 joints:** `Hips, Spine, Spine1, Spine2, Neck, Head, HeadTop_End, LeftEye, RightEye,`
 `LeftShoulder, LeftArm, LeftForeArm, LeftHand, LeftHand_Gun, LeftHand{Thumb,Index,Middle,Ring,Pinky}{1..4},`
@@ -320,8 +338,9 @@ rig (Yuji); multiply by 1.10 for Todo and 1.16 for Hanami.
 
 ### Quick checklist for the cutscene engine
 
-1. Load from `/cutscene-assets/models/{yuji,todo,hanami,animations}.glb`; any one character can load
-   without the other two (1.74–1.92 MB + 1.17 MB shared clips).
+1. Load from `/cutscene-assets/models/{yuji,todo,hanami,animations}.glb` (kit) or
+   `/cutscene-assets/models/{gojo,sukuna,animations}.glb` (clash duel); any one character can load
+   without the others (1.74–2.09 MB + 1.17 MB shared clips).
 2. `GLTFLoader` from three.js r170; **requires `EXT_texture_webp`**, needs **no decoder files**, and
    the materials are **unlit** (swap to `MeshStandardMaterial` if you want scene lighting).
 3. `animations.glb` is a clip library only: create one `AnimationMixer` per character and play
@@ -337,6 +356,9 @@ rig (Yuji); multiply by 1.10 for Todo and 1.16 for Hanami.
    is baked into `Hips.position` (see the moving clips list); distances in this guide are for Yuji and
    scale with the root (×1.10 Todo, ×1.16 Hanami).
 8. No weapons are included; attach props to `RightHand` / `LeftHand` (character's left = +X).
+9. Gojo / Sukuna (clash duel) are drop-in rig-compatible: same skeleton, clips and morph names; note
+   the missing normals and the extra rigid prop meshes listed above. The duel itself lives in
+   `src/cutscenes/clash-duel/` (see its `README.md`).
 
 ## 5. Preview page
 
@@ -430,3 +452,7 @@ Run on the branch that adds this kit (Node install via `npm ci`):
 4. Cleaned GLB metadata (`asset.copyright`, unused `extensionsUsed` entries), built this preview with
    three.js r170 and esbuild (bundled into `viewer.js`), then verified with the in-page self-test,
    scripted interaction checks and the screenshots above.
+5. Clash duel additions: downloaded Broadside CC0 avatars #1444 "Feiddy" (Gojo) and #6878 "Bilge"
+   (Sukuna), applied hue-selective albedo recolours, added procedural blindfold/hair-spike (Gojo) and
+   obi/cord/tail (Sukuna) prop meshes parented to `Head` / `Hips`, set root scale 1.08 / 1.045, kept
+   the 1024-px WebP atlas textures, and wrote `gojo.glb` / `sukuna.glb`.
