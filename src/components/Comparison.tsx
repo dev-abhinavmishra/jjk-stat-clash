@@ -1,6 +1,13 @@
 import React, { Suspense, useState, useEffect, useMemo, useRef, lazy } from 'react';
-import { characters, statLabels, statsList, pairings, Pairing } from '../data/characters';
+import { characters, statLabels, statsList, pairings } from '../data/characters';
 import { DraftSelection } from './PlayerCard';
+import { generateBlackFlashes, getStatValue, hasHeavenlyRestriction } from '../utils/clashEngine';
+import {
+  buildAchievementContext,
+  buildMatchRecord,
+  getActivePairingIds,
+  playerDisplayName,
+} from '../utils/matchSummary';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Swords, Zap, Share2, Check, Sparkles } from 'lucide-react';
 import { ClashRow } from './ClashRow';
@@ -102,6 +109,8 @@ interface ComparisonProps {
   onReset: (winners: number[], finalScores: number[]) => void;
   isMultiplayer?: boolean;
   onPlayAgain?: () => void;
+  localPlayerIndex?: number;
+  playerNames?: string[];
 }
 
 export function Comparison({
@@ -111,7 +120,18 @@ export function Comparison({
   onReset,
   isMultiplayer = false,
   onPlayAgain,
+  localPlayerIndex,
+  playerNames,
 }: ComparisonProps) {
+  const namedPlayers = useMemo(
+    () =>
+      players.map((player, index) =>
+        playerNames?.[index] ? { ...player, playerName: playerNames[index] } : player
+      ),
+    [players, playerNames]
+  );
+  const matchEffectsRan = useRef(false);
+  const leaderboardReported = useRef(false);
   const [currentStatIndex, setCurrentStatIndex] = useState(-1);
   const [scores, setScores] = useState<number[]>(new Array(players.length).fill(0));
   const [isFinished, setIsFinished] = useState(false);
@@ -135,14 +155,17 @@ export function Comparison({
 
   const handleShare = () => {
     const winners = getWinners();
-    const winnerNames = winners.map((i) => players[i].playerName || `Player ${i + 1}`).join(' & ');
+    const winnerNames = winners
+      .map((i) => playerDisplayName(players[i], i, playerNames))
+      .join(' & ');
 
     // Find best synergy for winner
     const winnerIndex = winners[0];
-    const activePairings = pairings.filter((pairing) =>
-      pairing.entities.every((id) => Object.values(players[winnerIndex]).includes(id))
-    );
-    const bestSynergy = activePairings.length > 0 ? activePairings[0].name : 'No special synergy';
+    const activePairingIds = getActivePairingIds(players[winnerIndex]);
+    const bestSynergy =
+      activePairingIds.length > 0
+        ? pairings.find((p) => p.id === activePairingIds[0])?.name || 'No special synergy'
+        : 'No special synergy';
 
     const shareText = `I just won a JJK Stat Clash match! 🏆
     
@@ -170,335 +193,108 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
-  // Check achievements when the match finishes
+  // Resolve achievements and local match records once per finished clash.
+  // Online and bot modes only resolve the local player; Local hot-seat resolves
+  // every local player with that player's own draft and stats.
   useEffect(() => {
-    if (isFinished) {
-      const unlocked = getUnlockedAchievements();
-      const totalBlackFlashes = blackFlashes.flat().filter(Boolean).length;
-      const activePairingIds = pairings
-        .filter((p) =>
-          p.entities.every((id) => players.some((pl) => Object.values(pl).includes(id)))
-        )
-        .map((p) => p.id);
-      // bindingVow is optional — a complete draft doesn't require it, so
-      // Perfectionist shouldn't either.
-      const allSlotsFilled = players.every((pl) =>
-        statsList.every((s) => s === 'bindingVow' || pl[s] !== null)
-      );
+    if (!isFinished) {
+      matchEffectsRan.current = false;
+      return;
+    }
+    if (matchEffectsRan.current) return;
+    matchEffectsRan.current = true;
 
-      const winners = getWinners();
-      const sortedScores = [...scores].sort((a, b) => b - a);
-      const topMargin = sortedScores.length > 1 ? sortedScores[0] - sortedScores[1] : 0;
+    const scopedIndices =
+      localPlayerIndex != null
+        ? localPlayerIndex >= 0 && localPlayerIndex < players.length
+          ? [localPlayerIndex]
+          : []
+        : players.map((_, index) => index);
 
-      // Save match record
-      players.forEach((p, i) => {
-        addMatchRecord({
-          date: new Date().toISOString(),
+    const unlocked = getUnlockedAchievements();
+    const winners = getWinners();
+    const date = new Date().toISOString();
+
+    // Save match record for the scoped player(s), with each record's own score,
+    // opponent score, names and pairings.
+    for (const playerIdx of scopedIndices) {
+      addMatchRecord(
+        buildMatchRecord({
+          date,
           mode: isMultiplayer ? 'multiplayer' : 'local',
-          playerCount: players.length,
-          won: winners.includes(i),
-          playerName: p.playerName || `Player ${i + 1}`,
-          score: scores[i] || 0,
-          opponentScore: scores[i === 0 ? 1 : 0] || 0,
-          pairingsUsed: activePairingIds,
-        });
-      });
-
-      for (let playerIdx = 0; playerIdx < players.length; playerIdx++) {
-        const ctx: AchievementContext = {
-          hasWon: winners.includes(playerIdx),
-          roundWins: [...roundWins],
-          totalWins: winners.length,
-          totalMatches: 1,
           playerIndex: playerIdx,
-          activePairings: activePairingIds,
-          blackFlashCount: totalBlackFlashes,
-          playerBlackFlashes: blackFlashes.reduce((n, row) => n + (row[playerIdx] ? 1 : 0), 0),
-          statRoundsWon: clashRounds.filter(
-            (r) => r.winners.length === 1 && r.winners[0] === playerIdx
-          ).length,
-          statRoundsLost: clashRounds.filter(
-            (r) => r.winners.length === 1 && r.winners[0] !== playerIdx
-          ).length,
-          winMargin: winners.includes(playerIdx) ? topMargin : 0,
-          allSlotsFilled,
-        };
-        for (const a of achievements) {
-          if (!unlocked.includes(a.id) && a.check(ctx)) {
-            if (unlockAchievement(a.id)) {
-              setNewAchievement(a.name);
-              setTimeout(() => setNewAchievement(null), 4000);
-            }
+          players,
+          playerNames,
+          scores,
+          winners,
+        })
+      );
+    }
+
+    for (const playerIdx of scopedIndices) {
+      const ctx: AchievementContext = buildAchievementContext({
+        playerIndex: playerIdx,
+        players,
+        winners,
+        roundWins,
+        blackFlashes,
+        clashRounds,
+        scores,
+      });
+      for (const a of achievements) {
+        if (!unlocked.includes(a.id) && a.check(ctx)) {
+          if (unlockAchievement(a.id)) {
+            setNewAchievement(a.name);
+            setTimeout(() => setNewAchievement(null), 4000);
           }
         }
       }
     }
   }, [isFinished]);
 
-  // Record match results to leaderboard when comparison finishes (only for multiplayer)
+  // Record the local player's result to the leaderboard once per multiplayer
+  // match. Opponent results are written by the opponent's own browser.
   useEffect(() => {
-    if (isFinished && isMultiplayer) {
-      const winners = getWinners();
+    if (!isFinished || !isMultiplayer || localPlayerIndex == null) return;
+    if (localPlayerIndex < 0 || localPlayerIndex >= players.length) return;
+    if (leaderboardReported.current) return;
+    leaderboardReported.current = true;
 
-      players.forEach((player, index) => {
-        const playerName = player.playerName || `Player ${index + 1}`;
-        const PLAYER_UUID_KEY = 'jjk-player-uuid';
-        let playerUuid = localStorage.getItem(PLAYER_UUID_KEY);
-        if (!playerUuid) {
-          try {
-            playerUuid = crypto.randomUUID();
-          } catch {
-            playerUuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-              const r = (Math.random() * 16) | 0;
-              return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-            });
-          }
-          localStorage.setItem(PLAYER_UUID_KEY, playerUuid);
-        }
-        const playerId = `${playerName}-${playerUuid}`;
-        const won = winners.includes(index);
-
-        // Calculate best synergy combo
-        const activePairings = pairings.filter((pairing) =>
-          pairing.entities.every((id) => Object.values(player).includes(id))
-        );
-        const bestSynergy = activePairings.length > 0 ? activePairings[0].name : '';
-
-        // Initialize player and record result
-        initializePlayer(playerId, playerName)
-          .then(() => {
-            recordMatchResult(playerId, playerName, won, bestSynergy);
-          })
-          .catch((err) => {
-            console.error('Failed to record match result:', err);
-          });
-      });
+    const winners = getWinners();
+    const playerName = playerDisplayName(players[localPlayerIndex], localPlayerIndex, playerNames);
+    const PLAYER_UUID_KEY = 'jjk-player-uuid';
+    let playerUuid = localStorage.getItem(PLAYER_UUID_KEY);
+    if (!playerUuid) {
+      try {
+        playerUuid = crypto.randomUUID();
+      } catch {
+        playerUuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        });
+      }
+      localStorage.setItem(PLAYER_UUID_KEY, playerUuid);
     }
-  }, [isFinished, players, isMultiplayer]);
+    const playerId = `${playerName}-${playerUuid}`;
+    const won = winners.length === 1 && winners[0] === localPlayerIndex;
+    const activePairingIds = getActivePairingIds(players[localPlayerIndex]);
+    const bestSynergy =
+      activePairingIds.length > 0
+        ? pairings.find((p) => p.id === activePairingIds[0])?.name || ''
+        : '';
+
+    initializePlayer(playerId, playerName)
+      .then(() => {
+        recordMatchResult(playerId, playerName, won, bestSynergy);
+      })
+      .catch((err) => {
+        console.error('Failed to record match result:', err);
+      });
+  }, [isFinished, isMultiplayer, localPlayerIndex, players, playerNames]);
 
   useEffect(() => {
-    // Generate a deterministic seed based on draft picks and round count
-    let seedStr = players.map((p) => Object.values(p).join('')).join('') + roundWins.join('-');
-    let seed = 0;
-    for (let i = 0; i < seedStr.length; i++) {
-      seed = (seed << 5) - seed + seedStr.charCodeAt(i);
-      seed |= 0;
-    }
-    const seededRandom = () => {
-      let t = (seed += 0x6d2b79f5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-
-    const flashes = statsList.map(() => players.map(() => false));
-
-    players.forEach((player, playerIndex) => {
-      const hasBlackFlashAbility = Object.values(player).includes('black-flash');
-
-      // Scale base chance by body stat of the drafted Body character
-      const char = characters.find((c) => c.id === player.body);
-      const bodyStat = (char as any)?.stats?.body || 50;
-
-      statsList.forEach((stat, statIndex) => {
-        // Black Flash is essentially for physical strikes (Strength/Body)
-        const isPhysical = ['strength', 'body', 'speed'].includes(stat);
-
-        let chance = hasBlackFlashAbility ? 0.08 : 0.015;
-        if (isPhysical) {
-          // Boost chance for physical slots based on body mastery
-          chance += bodyStat / 1000;
-        } else {
-          // Significantly lower chance for non-physical categories
-          chance *= 0.2;
-        }
-
-        if (seededRandom() < chance) {
-          flashes[statIndex][playerIndex] = true;
-        }
-      });
-
-      // Pity system for Black Flash ability holders — scoped to this player
-      if (hasBlackFlashAbility && !flashes.some((row) => row[playerIndex])) {
-        const physicalStats = statsList.filter((s) => ['strength', 'body', 'speed'].includes(s));
-        const randomStat = physicalStats[Math.floor(seededRandom() * physicalStats.length)];
-        const targetIndex = statsList.indexOf(randomStat);
-        if (targetIndex !== -1) flashes[targetIndex][playerIndex] = true;
-      }
-    });
-
-    setBlackFlashes(flashes);
-  }, [players]);
-
-  const hasHeavenlyRestriction = (draft: DraftSelection) => {
-    return (
-      ['toji', 'maki'].includes(draft.body as string) ||
-      Object.values(draft).includes('heavenly-restriction')
-    );
-  };
-
-  const getStatValue = (
-    draft: DraftSelection,
-    statKey: string,
-    allPlayers: DraftSelection[],
-    isBlackFlash: boolean = false
-  ) => {
-    const entityId = draft[statKey];
-    const entity = characters.find((c) => c.id === entityId);
-    let baseValue = 0;
-    if (entity) {
-      if (entity.category === 'character') {
-        baseValue = (entity as any).stats[statKey] || 0;
-      } else {
-        baseValue = (entity as any).statValue || 0;
-      }
-    }
-
-    const isHR = hasHeavenlyRestriction(draft);
-
-    if (isHR && ['ct', 'ce', 'domainExpansion'].includes(statKey)) {
-      return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
-    }
-
-    const tool = draft.tool;
-
-    const vow = draft.bindingVow;
-
-    if (vow === 'simple-territory' && statKey === 'domainExpansion') {
-      return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
-    }
-
-    if (vow === 'heavenly-pact' && ['ce', 'ct', 'domainExpansion'].includes(statKey)) {
-      return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
-    }
-
-    const draftedEntityIds = Object.values(draft).filter(Boolean) as string[];
-    let bonus = 0;
-    pairings.forEach((pairing) => {
-      if (pairing.entities.every((id) => draftedEntityIds.includes(id))) {
-        if (pairing.bonusStats[statKey as keyof typeof pairing.bonusStats]) {
-          bonus += pairing.bonusStats[statKey as keyof typeof pairing.bonusStats]!;
-        }
-      }
-    });
-
-    if (isHR && ['speed', 'durability', 'iq'].includes(statKey)) {
-      bonus += 25;
-
-      // HR Niche: Immunity to Domain barriers translates to extra durability vs DE users
-      if (statKey === 'durability') {
-        const anyOpponentDE = allPlayers.some((p) => p !== draft && p.domainExpansion);
-        if (anyOpponentDE) {
-          bonus += 35;
-        }
-      }
-    }
-
-    if (entityId === 'gojo' && ['speed', 'durability'].includes(statKey)) {
-      const hasLimitless = Object.values(draft).includes('limitless');
-      const hasSixEyes = Object.values(draft).includes('six-eyes');
-      if (!hasLimitless || !hasSixEyes) {
-        bonus -= 15;
-      }
-    }
-
-    // Gojo + Six Eyes Efficiency
-    if (entityId === 'gojo' && Object.values(draft).includes('six-eyes')) {
-      if (['ce', 'ct', 'domainExpansion'].includes(statKey)) {
-        bonus += Math.floor(baseValue * 0.2);
-      }
-    }
-
-    // Domain Refinement Mechanic
-    if (statKey === 'domainExpansion' && baseValue > 0) {
-      const iqValue = (entity as any)?.stats?.iq || 0;
-      const ceValue = (entity as any)?.stats?.ce || 0;
-      // Refinement is 10% of IQ + 5% of CE
-      bonus += Math.floor(iqValue * 0.1 + ceValue * 0.05);
-    }
-
-    // Sukuna World Slash Niche
-    if (
-      entityId === 'sukuna' &&
-      Object.values(draft).includes('shrine') &&
-      Object.values(draft).includes('ten-shadows')
-    ) {
-      if (statKey === 'ct') {
-        bonus += 40;
-      }
-    }
-
-    if (vow === 'revealing-hand') {
-      if (statKey === 'iq') {
-        bonus -= 10;
-      } else if (['ct', 'specialPower1', 'specialPower2', 'ce'].includes(statKey)) {
-        bonus += Math.floor(baseValue * 0.2); // Buffed to 20%
-      }
-    } else if (vow === 'life-gamble') {
-      if (statKey === 'durability') {
-        return { baseValue, bonus: 1 - baseValue, total: 1, isBlackFlash: false };
-      } else if (['strength', 'speed', 'body'].includes(statKey)) {
-        bonus += baseValue;
-      }
-    } else if (vow === 'simple-territory') {
-      if (statKey === 'durability') {
-        const anyOpponentDE = allPlayers.some(
-          (p) => p !== draft && p.domainExpansion && p.domainExpansion !== ''
-        );
-        if (anyOpponentDE) {
-          bonus += 20;
-        }
-      }
-    } else if (vow === 'overtime') {
-      const isNanami = Object.values(draft).includes('nanami');
-      const totalRounds = roundWins.reduce((a, b) => a + b, 0);
-      const isLateGame = totalRounds >= 3;
-
-      if (statKey === 'ce') {
-        if (isNanami && isLateGame) {
-          bonus += Math.floor(baseValue * 0.3); // 30% boost to CE
-        } else {
-          bonus -= 10;
-        }
-      } else if (['strength', 'speed', 'durability', 'body'].includes(statKey)) {
-        // Base Overtime bonus
-        bonus += 20;
-        // Nanami specific late-game scaling
-        if (isNanami && isLateGame) {
-          bonus += 30; // Massive spike in Output
-        }
-      }
-    } else if (vow === 'heavenly-pact') {
-      if (['strength', 'speed', 'durability', 'body'].includes(statKey)) {
-        bonus += isHR ? 15 : 40; // If already HR, only add 15 to reach +40 total bonus
-      }
-    } else if (vow === 'future-sacrifice') {
-      if (['strength', 'speed'].includes(statKey)) {
-        bonus += 50;
-      } else if (['ce', 'ct'].includes(statKey)) {
-        bonus -= 50;
-      }
-    } else if (vow === 'open-barrier') {
-      if (statKey === 'domainExpansion') {
-        bonus += 20;
-      } else if (statKey === 'durability') {
-        bonus -= 10;
-      }
-    } else if (vow === 'sacrificial-limb') {
-      if (statKey === 'ce') {
-        bonus += 20;
-      } else if (statKey === 'body') {
-        bonus -= 20;
-      }
-    }
-
-    let finalTotal = baseValue + bonus;
-    if (isBlackFlash && finalTotal > 0) {
-      finalTotal = Math.floor(finalTotal * 2.5);
-    }
-
-    return { baseValue, bonus, total: finalTotal, isBlackFlash, isNullified: false };
-  };
+    setBlackFlashes(generateBlackFlashes(players, roundWins));
+  }, [players, roundWins]);
 
   const getActivePairings = (draft: DraftSelection) => {
     const draftedEntityIds = Object.values(draft).filter(Boolean) as string[];
@@ -511,7 +307,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         name: 'Heavenly Restriction',
         entities: [],
         bonusStats: { speed: 25, durability: 25, iq: 25 },
-        description: '0 CE/CT/DE, +25 Speed/Durability/IQ, Immune to Sure-Hit.',
+        description: '0 CE/CT/DE, +25 Speed/Durability/IQ, +35 Durability vs DE.',
       });
     }
 
@@ -546,7 +342,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         name: 'Overtime',
         entities: [],
         bonusStats: {},
-        description: '-10 CE, +20 Physicals',
+        description: '-10 CE, +20 Physicals (Nanami late game: +30% CE, +30 more Physicals)',
       });
     } else if (vow === 'heavenly-pact') {
       active.push({
@@ -590,7 +386,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     return statsList.map((stat, statIndex) => {
       const values = players.map(
         (draft, i) =>
-          getStatValue(draft, stat, players, blackFlashes[statIndex]?.[i] || false).total
+          getStatValue(draft, stat, players, roundWins, blackFlashes[statIndex]?.[i] || false).total
       );
       const maxVal = Math.max(...values);
       const winners =
@@ -603,7 +399,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       return { stat, statName: statLabels[stat], values, winners, margin };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [players, blackFlashes]);
+  }, [players, roundWins, blackFlashes]);
 
   // Pick the domain expansion trigger: the biggest solo stat win by a player
   // with a drafted domain, or the domainExpansion row as a signature-stat fallback.
@@ -688,7 +484,13 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
       const values = players.map(
         (draft, i) =>
-          getStatValue(draft, statKey, players, blackFlashes[currentStatIndex]?.[i] || false).total
+          getStatValue(
+            draft,
+            statKey,
+            players,
+            roundWins,
+            blackFlashes[currentStatIndex]?.[i] || false
+          ).total
       );
 
       setScores((prev) => {
@@ -778,7 +580,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
       <div className="relative flex flex-wrap justify-center gap-4 items-center bg-[#0a0a0a]/80 backdrop-blur-md border border-red-900/40 shadow-[0_0_20px_rgba(220,38,38,0.2)] px-6 py-3 rounded-2xl mb-4">
         <div className="absolute inset-0 bg-red-950/5 rounded-2xl pointer-events-none"></div>
-        {players.map((p, i) => (
+        {namedPlayers.map((p, i) => (
           <div key={i} className="flex gap-3 items-center relative z-10">
             <div className="flex flex-col items-end">
               <span className="font-mono text-[10px] font-black text-zinc-500 uppercase tracking-tighter leading-none">
@@ -824,7 +626,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                 </div>
               )}
 
-              {players.map((_, i) => (
+              {namedPlayers.map((_, i) => (
                 <div
                   key={i}
                   className="flex w-full flex-col items-center gap-2 md:gap-4 relative z-10 px-1 md:px-2"
@@ -842,8 +644,8 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     <span
                       className={`${players.length > 4 ? 'text-xs md:text-xl lg:text-3xl' : 'text-xl md:text-3xl lg:text-5xl'} font-black font-display transition-colors duration-700 mt-1 ${isFinished && getWinners().includes(i) ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(234,179,8,0.8)]' : 'text-zinc-600'}`}
                     >
-                      {players[i].playerName
-                        ? players[i].playerName.substring(0, 2).toUpperCase()
+                      {namedPlayers[i].playerName
+                        ? namedPlayers[i].playerName.substring(0, 2).toUpperCase()
                         : `P${i + 1}`}
                     </span>
 
@@ -856,12 +658,12 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                   <h3
                     className={`${players.length > 4 ? 'text-[10px] md:text-sm lg:text-base' : 'text-sm md:text-lg lg:text-2xl'} font-black font-display text-white text-center mt-2 md:mt-4 truncate max-w-full uppercase tracking-wider`}
                   >
-                    {players[i].playerName || `Player ${i + 1}`}
+                    {namedPlayers[i].playerName || `Player ${i + 1}`}
                   </h3>
 
                   {/* Display Active Pairings */}
                   <div className="flex flex-col gap-1 mt-1 md:mt-2 w-full items-center">
-                    {getActivePairings(players[i]).map((pairing) => (
+                    {getActivePairings(namedPlayers[i]).map((pairing) => (
                       <div
                         key={pairing.id}
                         className="bg-yellow-950/30 border border-yellow-600/30 rounded px-1.5 py-0.5 flex items-center justify-center gap-1 w-full max-w-[140px]"
@@ -896,7 +698,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
                 <div className="relative z-10 w-full max-w-full">
                   <div className="flex overflow-x-auto gap-4 mb-8 pb-4 custom-scrollbar">
-                    {players.map((p, i) => (
+                    {namedPlayers.map((p, i) => (
                       <div
                         key={i}
                         className="min-w-[250px] shrink-0 bg-white/[0.02] border border-white/5 p-4 rounded-xl space-y-4"
@@ -1039,36 +841,36 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2">
                 {[
                   {
-                    label: 'SURE-HIT',
-                    desc: 'Heavenly Restriction provides immunity to domain barrier techniques.',
+                    label: 'TOTAL SCORE',
+                    desc: 'Highest total score across all stats wins the clash; a tie is a draw.',
                   },
                   {
                     label: 'BLACK FLASH',
-                    desc: 'Critical hits grant a 2.5x multiplier to the active stat round.',
-                  },
-                  {
-                    label: 'EFFICIENCY',
-                    desc: 'High Intelligence and CE grant a hidden refinement bonus to expansion.',
-                  },
-                  {
-                    label: 'VOWS',
-                    desc: 'Drafting specific counter-techniques can nullify opponent base stats.',
-                  },
-                  {
-                    label: 'OUTPUT',
-                    desc: 'Maximum Cursed Output grants a +10 flat bonus to all Legendary entities.',
-                  },
-                  {
-                    label: 'RCT',
-                    desc: 'Healing abilities allow survival even after a lost Domain stat check.',
+                    desc: 'A critical roll multiplies one stat total by 2.5x; physical stats have higher odds.',
                   },
                   {
                     label: 'REFINEMENT',
-                    desc: 'Special Power synergy increases domain tug-of-war priority.',
+                    desc: 'Domain Expansion gains floor(10% of IQ + 5% of CE), added once.',
                   },
                   {
-                    label: 'TOOL',
-                    desc: 'Cursed Tools provide additive stat modifiers during physical rounds.',
+                    label: 'VOW PACT',
+                    desc: 'Optional. Draft the Binding Vow special power to unlock the pact slot.',
+                  },
+                  {
+                    label: 'LIFE GAMBLE',
+                    desc: 'Durability becomes 1; Strength, Speed and Body are doubled.',
+                  },
+                  {
+                    label: 'RESTRICTION',
+                    desc: 'CE/CT/DE become 0; +25 Speed/Durability/IQ and +35 Durability vs DE.',
+                  },
+                  {
+                    label: 'SYNERGIES',
+                    desc: 'Active pairings add their listed bonuses when every required entity is drafted.',
+                  },
+                  {
+                    label: 'PREREQUISITES',
+                    desc: "Limitless needs Six Eyes; Sukuna's Fingers need a vessel.",
                   },
                 ].map((tip) => (
                   <div
@@ -1092,7 +894,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
             <AnimatePresence>
               {statsList.map((stat, index) => {
                 const statData = players.map((draft, i) =>
-                  getStatValue(draft, stat, players, blackFlashes[index]?.[i] || false)
+                  getStatValue(draft, stat, players, roundWins, blackFlashes[index]?.[i] || false)
                 );
                 const values = statData.map((d) => d.total);
                 const maxVal = Math.max(...values);
@@ -1101,7 +903,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     key={stat}
                     statKey={stat}
                     statName={statLabels[stat]}
-                    players={players}
+                    players={namedPlayers}
                     statData={statData}
                     isActive={index === currentStatIndex}
                     isPast={index < currentStatIndex}
@@ -1196,7 +998,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               className="text-4xl md:text-5xl font-black font-display text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 uppercase tracking-widest drop-shadow-[0_0_15px_rgba(234,179,8,0.4)]"
             >
               {getWinners()
-                .map((i) => players[i].playerName || `Player ${i + 1}`)
+                .map((i) => playerDisplayName(players[i], i, playerNames))
                 .join(' & ')}
             </motion.p>
           </div>
@@ -1336,7 +1138,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
       {isFinished && (
         <ClashReport
-          players={players}
+          players={namedPlayers}
           scores={scores}
           rounds={clashRounds}
           blackFlashes={blackFlashes}

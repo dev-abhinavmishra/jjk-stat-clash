@@ -1,5 +1,24 @@
 # Clash Duel Review — Gojo vs Sukuna (round 7 checklist)
 
+## Round 11 — deploy the online server
+
+Run this one command from the project root while logged in to PartyKit:
+
+```bash
+npx partykit deploy
+```
+
+For the `jjk-stat-clash` project under the `website-deployer` account, PartyKit prints the host
+`jjk-stat-clash.website-deployer.partykit.dev`.
+
+Set this exact environment variable on Vercel (Production), then redeploy the frontend:
+
+```env
+VITE_PARTYKIT_HOST=jjk-stat-clash.website-deployer.partykit.dev
+```
+
+Use the host only, without `https://`.
+
 Round 7 lives on branch `assets/clash-duel-gojo-sukuna` only (nothing merged to `main`).
 This file is the round 7 checklist; round 4 / 5 / 6 history stays in the item text.
 

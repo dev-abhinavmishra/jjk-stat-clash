@@ -1035,7 +1035,7 @@ export default function LocalDraft() {
                             Global Roll Pool
                           </label>
                           <p className="text-[10px] text-zinc-500 font-mono">
-                            Total spins shared across 10 categories.
+                            Total spins shared across the 12 required stat slots.
                           </p>
                         </div>
                       </div>
@@ -1043,25 +1043,28 @@ export default function LocalDraft() {
                         <span className="text-2xl font-black text-yellow-500 font-display">
                           {gambleConfig.totalRolls}
                         </span>
-                        {gambleConfig.totalRolls < gambleConfig.rollsPerStat * 10 && (
+                        {gambleConfig.totalRolls < gambleConfig.rollsPerStat * 12 && (
                           <div className="text-[10px] text-red-500 font-bold animate-pulse">
-                            Below Optimal: {gambleConfig.rollsPerStat * 10} min
+                            Below Optimal: {gambleConfig.rollsPerStat * 12} min
                           </div>
                         )}
                       </div>
                     </div>
                     <input
                       type="range"
-                      min="10"
+                      min="12"
                       max="300"
-                      step="5"
+                      step="1"
                       value={gambleConfig.totalRolls}
                       onChange={(e) => {
                         const val = +e.target.value;
                         setGambleConfig({
                           ...gambleConfig,
                           totalRolls: val,
-                          rollsPerStat: Math.min(gambleConfig.rollsPerStat, Math.floor(val / 10)),
+                          rollsPerStat: Math.min(
+                            gambleConfig.rollsPerStat,
+                            Math.max(1, Math.floor(val / 12))
+                          ),
                         });
                       }}
                       className="w-full accent-yellow-500 cursor-pointer h-2 bg-zinc-800 rounded-lg appearance-none"
@@ -1132,7 +1135,7 @@ export default function LocalDraft() {
                         setGambleConfig({
                           ...gambleConfig,
                           rollsPerStat: val,
-                          totalRolls: Math.max(gambleConfig.totalRolls, val * 10),
+                          totalRolls: Math.max(gambleConfig.totalRolls, val * 12),
                         });
                       }}
                       className="w-full accent-red-500 cursor-pointer h-2 bg-zinc-800 rounded-lg appearance-none"

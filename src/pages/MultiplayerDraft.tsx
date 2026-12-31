@@ -1,13 +1,8 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePartySocket from 'partysocket/react';
-import { characters, statsList, statCategoryMap, Entity } from '../data/characters';
-import {
-  PlayerCard,
-  SearchableSelect,
-  DraftSelection,
-  bindingVows,
-} from '../components/PlayerCard';
+import { characters, statsList, Entity } from '../data/characters';
+import { PlayerCard, SearchableSelect, DraftSelection } from '../components/PlayerCard';
 import { Comparison } from '../components/Comparison';
 import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
 
@@ -39,6 +34,7 @@ const CursedConvergenceTransition = lazy<
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
+import { resolvePartyKitHost } from '../utils/partykitHost';
 
 /** Loads the tiny audio helper only when a click starts a match; lobby browsing stays light. */
 function primeAudio() {
@@ -105,6 +101,7 @@ export default function MultiplayerDraft() {
   const [myBans, setMyBans] = useState<string[]>(['', '']);
   const [copied, setCopied] = useState(false);
   const [connectionError, setConnectionError] = useState(false);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [banError, setBanError] = useState<string | null>(null);
   const [localActiveRollingStat, setLocalActiveRollingStat] = useState<string | null>(null);
   // Server-driven phase transitions: shown when the server moves from the
@@ -114,13 +111,14 @@ export default function MultiplayerDraft() {
     variant: OnlineTransitionVariant;
   } | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
+  const partyKitHost = resolvePartyKitHost(
+    import.meta.env.VITE_PARTYKIT_HOST,
+    window.location.hostname
+  );
 
   // Connect to PartyKit using the room ID
   const socket = usePartySocket({
-    host:
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? 'localhost:1999'
-        : import.meta.env.VITE_PARTYKIT_HOST || 'jjk-stat-clash.website-deployer.partykit.dev',
+    host: partyKitHost,
     room: roomId || 'default',
     onOpen: () => {
       setConnectionError(false);
@@ -207,7 +205,15 @@ export default function MultiplayerDraft() {
   };
 
   const hasVessel = (draft: any) =>
-    ['yuji', 'modulo-yuji', 'sukuna', 'megumi'].some((id) => Object.values(draft).includes(id));
+    Object.values(draft).some((id) => {
+      if (!id || typeof id !== 'string') return false;
+      if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
+      const char = characters.find((c) => c.id === id);
+      return !!(
+        char?.loreDescription &&
+        (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
+      );
+    });
 
   const handleSelect = (playerIndex: number, stat: string, entityId: string) => {
     const myIndex = gameState.players.findIndex((p: any) => p.id === socket.id);
@@ -255,47 +261,13 @@ export default function MultiplayerDraft() {
 
     const isVow = stat === 'bindingVow';
     if (!isVow && gState.remainingTotal <= 0) return;
-    if (isLucky && gState.remainingLucky <= 0) return;
+    if (isLucky && !isVow && gState.remainingLucky <= 0) return;
     if ((gState.statRolls[stat] || 0) >= gameState.gambleConfig.rollsPerStat) return;
 
-    const myDraft = gameState.players[myIndex].draft;
-    const category = statCategoryMap[stat] || 'character';
-
-    // Vow rolls draw from the pact pool and require the 'Binding Vow' power;
-    // every other stat pulls its entity category.
-    let available: any[] = isVow
-      ? myDraft.specialPower1 === 'binding-vow' || myDraft.specialPower2 === 'binding-vow'
-        ? bindingVows
-        : []
-      : getAvailableEntities(myDraft[stat], category, myDraft);
-    if (available.length === 0) return;
-
-    if (isLucky) {
-      const getEntityPower = (entity: any) => {
-        let pwr = 50;
-        if (entity.statValue) pwr = entity.statValue;
-        else if (entity.stats && entity.stats[stat]) pwr = entity.stats[stat];
-        const grade = entity.grade || '';
-        if (grade === 'Calamity') pwr += 200;
-        else if (grade === 'Mythic') pwr += 100;
-        else if (grade === 'Legendary') pwr += 50;
-        else if (grade === 'Epic') pwr += 30;
-        else if (grade === 'Rare') pwr += 15;
-        return pwr;
-      };
-      const sorted = [...available].sort((a, b) => getEntityPower(b) - getEntityPower(a));
-      available = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.3)));
-    }
-
-    let randomEntity = available[Math.floor(Math.random() * available.length)];
-    if (category === 'character' && !isLucky && Math.random() < 0.3) {
-      const humanEntity = available.find((c) => c.id === 'human');
-      if (humanEntity) randomEntity = humanEntity as any;
-    }
-    // The server treats a vow roll as a free action — don't mark the stat as
-    // being rolled locally either.
+    // The server owns the dice roll and the roll budget. Send only the choice.
+    // Vow soul rolls are free actions, so they do not start a stat roll.
     if (!isVow) setLocalActiveRollingStat(stat);
-    socket.send(JSON.stringify({ type: 'gambleRoll', stat, entityId: randomEntity.id, isLucky }));
+    socket.send(JSON.stringify({ type: 'gambleRoll', stat, isLucky: isVow ? false : isLucky }));
   };
 
   const handleFinishGambleTurn = () => {
@@ -356,41 +328,49 @@ export default function MultiplayerDraft() {
     });
   };
 
-  // Timeout for connection
+  // Wait up to 5 seconds for the first sync. A retry starts a fresh attempt.
   useEffect(() => {
+    if (gameState) return;
+    setConnectionError(false);
     const timer = setTimeout(() => {
       if (!gameState) {
         setConnectionError(true);
       }
     }, 5000);
     return () => clearTimeout(timer);
-  }, [gameState]);
+  }, [gameState, connectionAttempt]);
+
+  const retryConnection = () => {
+    setConnectionError(false);
+    setConnectionAttempt((attempt) => attempt + 1);
+    socket.reconnect();
+  };
 
   if (connectionError && !gameState) {
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center p-8 text-center">
         <>
-          <title>Connection Error | JJK Stat Clash</title>
+          <title>Online Server Not Available | JJK Stat Clash</title>
         </>
         <div className="w-24 h-24 bg-red-500/10 rounded-full flex items-center justify-center mb-8 border border-red-500/50">
           <Clock className="text-red-500 animate-pulse" size={48} />
         </div>
         <h1 className="text-4xl font-black font-display uppercase tracking-tighter text-white mb-4">
-          Network Offline
+          Online Server Not Available Yet
         </h1>
         <p className="text-zinc-400 font-mono text-sm max-w-md mb-12 uppercase tracking-widest leading-relaxed">
-          Failed to establish a connection to the Cursed Energy Network. If you are developing
-          locally, ensure the PartyKit server is running.
+          The online server is not available yet. Check that the PartyKit server is running and that
+          VITE_PARTYKIT_HOST points to the right address, then retry.
         </p>
         <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-xl font-mono text-xs mb-12 w-full max-w-md text-left">
-          <p className="text-zinc-500 mb-2">// Run this in a new terminal:</p>
-          <code className="text-yellow-500 font-bold text-sm">npm run party</code>
+          <p className="text-zinc-500 mb-2 uppercase tracking-widest">Server address</p>
+          <code className="text-yellow-500 font-bold text-sm break-all">{partyKitHost}</code>
         </div>
         <button
-          onClick={() => window.location.reload()}
+          onClick={retryConnection}
           className="px-8 py-4 bg-white text-black font-black uppercase tracking-[0.2em] rounded-lg hover:bg-zinc-200 transition-all active:scale-95"
         >
-          Reconnect Signal
+          Retry Connection
         </button>
         <button
           onClick={() => navigate('/play')}
@@ -521,9 +501,9 @@ export default function MultiplayerDraft() {
                         </div>
                         <input
                           type="range"
-                          min="10"
+                          min="12"
                           max="300"
-                          step="5"
+                          step="1"
                           value={gameState.gambleConfig.totalRolls}
                           onChange={(e) => {
                             const val = +e.target.value;
@@ -535,7 +515,7 @@ export default function MultiplayerDraft() {
                                   totalRolls: val,
                                   rollsPerStat: Math.min(
                                     gameState.gambleConfig.rollsPerStat,
-                                    Math.floor(val / 10)
+                                    Math.max(1, Math.floor(val / 12))
                                   ),
                                 },
                               })
@@ -595,7 +575,7 @@ export default function MultiplayerDraft() {
                                 config: {
                                   ...gameState.gambleConfig,
                                   rollsPerStat: val,
-                                  totalRolls: Math.max(gameState.gambleConfig.totalRolls, val * 10),
+                                  totalRolls: Math.max(gameState.gambleConfig.totalRolls, val * 12),
                                 },
                               })
                             );
@@ -986,17 +966,16 @@ export default function MultiplayerDraft() {
           <div className="w-full flex justify-center pb-24 relative z-20">
             <Comparison
               players={gameState.players.map((p: any) => p.draft)}
+              playerNames={gameState.players.map((p: any) => p.name)}
+              localPlayerIndex={myIndex}
               roundWins={gameState.roundWins}
               readyToReset={gameState.readyToReset}
               isMultiplayer={true}
               onPlayAgain={() => {
                 navigate('/play/multiplayer');
               }}
-              onReset={(winners) => {
+              onReset={() => {
                 socket.send(JSON.stringify({ type: 'readyToReset' }));
-                if (isHost) {
-                  socket.send(JSON.stringify({ type: 'recordWin', winners }));
-                }
               }}
             />
           </div>

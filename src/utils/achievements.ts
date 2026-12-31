@@ -82,9 +82,10 @@ export const achievements: Achievement[] = [
     description: 'Win after losing the first round',
     icon: '🔄',
     check: (ctx) =>
-      // The winner must have conceded at least one round to an opponent first
+      // The winner lost the opening clash of the series: no wins yet while an
+      // opponent already has at least one series win.
       ctx.hasWon &&
-      ctx.roundWins.length >= 2 &&
+      (ctx.roundWins[ctx.playerIndex] || 0) === 0 &&
       ctx.roundWins.some((w, i) => i !== ctx.playerIndex && w > 0),
   },
   {

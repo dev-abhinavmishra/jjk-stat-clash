@@ -6,7 +6,6 @@ import {
   SearchableSelect,
   bindingVows,
 } from '../components/PlayerCard';
-import { DraftTimer } from '../components/DraftTimer';
 import { AchievementsModal } from '../components/Achievements';
 import { StatsModal } from '../components/StatsModal';
 import { Comparison } from '../components/Comparison';
@@ -64,6 +63,15 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getBotPick } from '../utils/botLogic';
+import { applyGambleRollCost, getLuckyPool, planBotGambleAction } from '../utils/gamble';
+import { hasSukunaVessel, isVowEmpowered } from '../utils/draftRules';
+import {
+  DEFAULT_TURN_SECONDS,
+  canTickTurnClock,
+  formatTurnClock,
+  shouldExpireTurn,
+  tickTurnClock,
+} from '../utils/turnTimer';
 import {
   saveDraft,
   saveFullGameState,
@@ -73,7 +81,7 @@ import {
   SavedDraft,
 } from '../utils/draftStorage';
 
-const TURN_TIME_SECONDS = 30;
+const TURN_TIME_SECONDS = DEFAULT_TURN_SECONDS;
 
 /** Loads the tiny audio helper only when a click starts a phase; ordinary play stays light. */
 function primeAudio() {
@@ -122,6 +130,8 @@ export default function BotDraft() {
   const [activePlayer, setActivePlayer] = useState<number>(0);
   const [activeRollingStat, setActiveRollingStat] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(TURN_TIME_SECONDS);
+  const [timerEnabled, setTimerEnabled] = useState(false);
+  const [timerDuration] = useState(DEFAULT_TURN_SECONDS);
   const [activeOverlay, setActiveOverlay] = useState<
     | 'ban'
     | 'clash'
@@ -141,13 +151,8 @@ export default function BotDraft() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const [timerEnabled, setTimerEnabled] = useState(false);
-  const [timerDuration] = useState(120);
 
   const requiredStats = statsList.filter((s) => s !== 'bindingVow');
-
-  const isVowEmpowered = (draft: DraftSelection) =>
-    draft.specialPower1 === 'binding-vow' || draft.specialPower2 === 'binding-vow';
 
   const getGamblePool = (playerIndex: number, stat: string): any[] => {
     const draft = players[playerIndex];
@@ -187,11 +192,14 @@ export default function BotDraft() {
     return getFillableStats(index).length === 0;
   });
 
-  // Timer & Auto-Turn Logic
+  // Reset the per-turn clock whenever drafting starts.
+  useEffect(() => {
+    if (draftPhase === 'drafting') setTimeLeft(timerDuration);
+  }, [draftPhase, timerDuration]);
+
+  // Dead turn: auto-skip when the active player has no legal picks.
   useEffect(() => {
     if (draftPhase !== 'drafting' || allSelected) return;
-
-    // Dead turn: auto-skip when the active player has no legal picks
     const hasMoves =
       draftMode === 'gamble'
         ? getRollableStats(activePlayer).length > 0 || !!activeRollingStat
@@ -200,37 +208,34 @@ export default function BotDraft() {
       const skip = setTimeout(() => passTurn(), 600);
       return () => clearTimeout(skip);
     }
-
-    // The countdown ticks on every player's turn; hitting 0 auto-picks for
-    // whoever is active (see the expiry effect below), so a bot turn that
-    // produces no action still resolves instead of hanging.
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-
-    let botTimer: ReturnType<typeof setTimeout> | undefined;
-    if (activePlayer === 1 && difficulty) {
-      const delay = 1000 + Math.random() * 2000;
-      botTimer = setTimeout(() => {
-        executeBotTurnRef.current();
-      }, delay);
-    }
-
-    return () => {
-      clearInterval(timer);
-      if (botTimer) clearTimeout(botTimer);
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat]);
+  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, draftMode]);
 
-  // Turn expiry auto-pick. This must NOT live inside the setTimeLeft updater:
-  // StrictMode double-invokes updaters in dev, which fired the auto-turn
-  // twice — two human picks plus two passTurns (net zero) starved the bot.
+  // Bot thinking delay is independent of the optional turn timer.
   useEffect(() => {
-    if (draftPhase !== 'drafting' || allSelected || timeLeft > 0) return;
+    if (draftPhase !== 'drafting' || allSelected) return;
+    if (activePlayer !== 1 || !difficulty) return;
+    const delay = 1000 + Math.random() * 2000;
+    const botTimer = setTimeout(() => {
+      executeBotTurnRef.current();
+    }, delay);
+    return () => clearTimeout(botTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, difficulty]);
+
+  // The optional turn clock only runs when Timer is ON.
+  useEffect(() => {
+    if (!canTickTurnClock(timerEnabled, draftPhase, allSelected)) return;
+    const timer = setInterval(() => setTimeLeft((prev) => tickTurnClock(prev)), 1000);
+    return () => clearInterval(timer);
+  }, [timerEnabled, draftPhase, allSelected, activePlayer]);
+
+  // Turn expiry auto-pick only fires when Timer is ON.
+  useEffect(() => {
+    if (!shouldExpireTurn(timerEnabled, draftPhase, allSelected, timeLeft)) return;
     executeAutoTurnRef.current(activePlayer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeLeft, draftPhase, allSelected, activePlayer]);
+  }, [timerEnabled, timeLeft, draftPhase, allSelected, activePlayer]);
 
   const handleSaveDraft = () => setIsSaveConfirmOpen(true);
 
@@ -270,128 +275,78 @@ export default function BotDraft() {
     if (!difficulty) return;
 
     if (draftMode === 'gamble') {
-      const emptyStats = statsList.filter((stat) => !players[1][stat]);
+      const emptyStats = requiredStats.filter((stat) => !players[1][stat]);
       if (emptyStats.length === 0) {
         passTurn();
         return;
       }
 
       const currentState = gambleStates[1];
-
-      if (difficulty === 'hard') {
-        const takenIds = new Set<string>();
-        players.forEach((draft) => {
-          Object.values(draft).forEach((id) => {
-            if (typeof id === 'string') takenIds.add(id);
-          });
-        });
-        const globalBans = bans.flat().filter(Boolean);
-        const pick = getBotPick(difficulty, players[1], [players[0]], globalBans, takenIds);
-        if (pick) {
-          handleSelect(1, pick.stat, pick.id);
-        } else {
-          executeAutoTurn(1);
-        }
-        return;
-      }
-
-      if (difficulty === 'medium') {
-        if (activeRollingStat) {
-          handleFinishGambleTurn();
-          return;
-        }
-        // Free action: bind a pact first if empowered — it never ends the turn.
-        if (!players[1].bindingVow && isVowEmpowered(players[1])) {
-          const vowPool = getGamblePool(1, 'bindingVow');
-          if (vowPool.length > 0) {
-            const vow = vowPool[Math.floor(Math.random() * vowPool.length)];
-            const vowPlayers = [...players];
-            vowPlayers[1] = { ...vowPlayers[1], bindingVow: vow.id };
-            vowPlayers[1] = validateDraft(vowPlayers[1]);
-            setPlayers(vowPlayers);
-            return; // players-change re-fires the turn effect — bot keeps rolling
-          }
-        }
-        const rollableStats = emptyStats.filter(
-          (s) =>
-            s !== 'bindingVow' &&
-            currentState.remainingTotal > 0 &&
-            (currentState.statRolls[s] || 0) < gambleConfig.rollsPerStat &&
-            getGamblePool(1, s).length > 0
-        );
-        if (rollableStats.length === 0) {
-          passTurn();
-          return;
-        }
-        const statToRoll = rollableStats[Math.floor(Math.random() * rollableStats.length)];
-        const category = statCategoryMap[statToRoll] || 'character';
-
-        let available = getGamblePool(1, statToRoll);
-
-        if (available.length > 0) {
-          const numRolls = Math.min(3, currentState.remainingTotal);
-          let bestEntity = available[0];
-          let bestPower = -1;
-
-          for (let i = 0; i < numRolls; i++) {
-            let roll = available[Math.floor(Math.random() * available.length)];
-            if (category === 'character' && Math.random() < 0.3) {
-              const humanEntity = available.find((c) => c.id === 'human');
-              if (humanEntity) roll = humanEntity as any;
-            }
-
-            const power =
-              ('statValue' in roll
-                ? roll.statValue
-                : roll.stats?.[statToRoll as keyof typeof roll.stats]) || 50;
-            if (power > bestPower) {
-              bestPower = power;
-              bestEntity = roll;
-            }
-          }
-
-          const newGambleStates = { ...gambleStates };
-          newGambleStates[1] = {
-            ...currentState,
-            remainingTotal: currentState.remainingTotal - numRolls,
-            statRolls: {
-              ...currentState.statRolls,
-              [statToRoll]: (currentState.statRolls[statToRoll] || 0) + 1,
-            },
-          };
-          setGambleStates(newGambleStates);
-
-          const newPlayers = [...players];
-          newPlayers[1] = { ...newPlayers[1], [statToRoll]: bestEntity.id };
-          newPlayers[1] = validateDraft(newPlayers[1]);
-          setPlayers(newPlayers);
-
-          if (!activeRollingStat) setActiveRollingStat(statToRoll);
-          setTimeout(() => {
-            if (activePlayerRef.current === 1) handleFinishGambleTurn();
-          }, 500);
-        } else {
-          passTurn();
-        }
-        return;
-      }
-
-      // Easy difficulty logic
-      const rollableStats = emptyStats.filter(
-        (s) =>
-          (s === 'bindingVow' || currentState.remainingTotal > 0) &&
-          (currentState.statRolls[s] || 0) < gambleConfig.rollsPerStat &&
-          getGamblePool(1, s).length > 0
-      );
-      if (rollableStats.length === 0) {
+      if (!currentState) {
         passTurn();
         return;
       }
-      if (!activeRollingStat) {
-        const statToRoll = rollableStats[Math.floor(Math.random() * rollableStats.length)];
-        handleGambleRoll(1, statToRoll, false);
-      } else {
+
+      if (activeRollingStat) {
         handleFinishGambleTurn();
+        return;
+      }
+
+      const takenIds = new Set<string>();
+      players.forEach((draft) => {
+        Object.values(draft).forEach((id) => {
+          if (typeof id === 'string') takenIds.add(id);
+        });
+      });
+      const globalBans = bans.flat().filter(Boolean);
+
+      const vowPool = getGamblePool(1, 'bindingVow');
+      const vowAvailable =
+        !players[1].bindingVow &&
+        isVowEmpowered(players[1]) &&
+        (currentState.statRolls.bindingVow || 0) < gambleConfig.rollsPerStat &&
+        vowPool.length > 0;
+
+      const rollableStats = emptyStats.filter(
+        (s) =>
+          s !== 'bindingVow' &&
+          currentState.remainingTotal > 0 &&
+          (currentState.statRolls[s] || 0) < gambleConfig.rollsPerStat &&
+          getGamblePool(1, s).length > 0
+      );
+
+      let preferredStat: string | null = null;
+      if (difficulty === 'hard') {
+        const pick = getBotPick(difficulty, players[1], [players[0]], globalBans, takenIds);
+        preferredStat = pick?.stat || null;
+      }
+
+      const action = planBotGambleAction({
+        difficulty,
+        state: currentState,
+        rollsPerStat: gambleConfig.rollsPerStat,
+        rollableStats,
+        activeRollingStat,
+        vowAvailable,
+        preferredStat,
+      });
+
+      if (action.type === 'finish') {
+        handleFinishGambleTurn();
+        return;
+      }
+      if (action.type === 'pass') {
+        passTurn();
+        return;
+      }
+
+      // Every difficulty uses the same real gamble roll: one stat roll costs 1
+      // global roll (Vow soul rolls are free), with one random entity per roll.
+      handleGambleRoll(1, action.stat, action.isLucky);
+      if (action.stat !== 'bindingVow') {
+        setTimeout(() => {
+          if (activePlayerRef.current === 1) handleFinishGambleTurn();
+        }, 500);
       }
       return;
     }
@@ -423,50 +378,31 @@ export default function BotDraft() {
     if (!currentState) return;
 
     const isVow = stat === 'bindingVow';
-    if (!isVow && currentState.remainingTotal <= 0) return;
-    if ((currentState.statRolls[stat] || 0) >= gambleConfig.rollsPerStat) return;
-    if (isLucky && currentState.remainingLucky <= 0) return;
+    const wantsLucky = isLucky && !isVow;
+    const nextState = applyGambleRollCost(
+      currentState,
+      stat,
+      wantsLucky,
+      gambleConfig.rollsPerStat
+    );
+    if (!nextState) return;
 
     const category = statCategoryMap[stat] || 'character';
-
     let available = getGamblePool(playerIndex, stat);
-
     if (available.length === 0) return;
 
-    if (isLucky) {
-      const getEntityPower = (entity: any) => {
-        let pwr = 50;
-        if (entity.statValue) pwr = entity.statValue;
-        else if (entity.stats && entity.stats[stat]) pwr = entity.stats[stat];
-        const grade = entity.grade || '';
-        if (grade === 'Calamity') pwr += 200;
-        else if (grade === 'Mythic') pwr += 100;
-        else if (grade === 'Legendary') pwr += 50;
-        return pwr;
-      };
-
-      const sorted = [...available].sort((a, b) => getEntityPower(b) - getEntityPower(a));
-      available = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.3)));
+    if (wantsLucky) {
+      available = getLuckyPool(available, stat);
     }
 
     let randomEntity = available[Math.floor(Math.random() * available.length)];
-    if (category === 'character' && !isLucky && Math.random() < 0.3) {
+    if (category === 'character' && !wantsLucky && Math.random() < 0.3) {
       const humanEntity = available.find((c) => c.id === 'human');
       if (humanEntity) randomEntity = humanEntity as any;
     }
 
     const newGambleStates = { ...gambleStates };
-    newGambleStates[playerIndex] = {
-      ...currentState,
-      remainingTotal: isVow
-        ? Number(currentState.remainingTotal)
-        : Number(currentState.remainingTotal) - 1,
-      remainingLucky:
-        isLucky && !isVow
-          ? Number(currentState.remainingLucky) - 1
-          : Number(currentState.remainingLucky),
-      statRolls: { ...currentState.statRolls, [stat]: (currentState.statRolls[stat] || 0) + 1 },
-    };
+    newGambleStates[playerIndex] = nextState;
     setGambleStates(newGambleStates);
 
     const newPlayers = [...players];
@@ -526,7 +462,7 @@ export default function BotDraft() {
 
   const passTurn = () => {
     setActivePlayer((prev) => (prev === 0 ? 1 : 0));
-    setTimeLeft(TURN_TIME_SECONDS);
+    setTimeLeft(timerDuration);
   };
 
   const validateDraft = (draft: DraftSelection) => {
@@ -537,6 +473,9 @@ export default function BotDraft() {
         const entity = characters.find((c) => c.id === selectedId);
         if (entity && 'prerequisite' in entity && entity.prerequisite) {
           if (!Object.values(newDraft).includes(entity.prerequisite)) newDraft[s] = null;
+        }
+        if (selectedId === 'sukunas-fingers' && !hasSukunaVessel(newDraft)) {
+          newDraft[s] = null;
         }
       }
     });
@@ -590,6 +529,7 @@ export default function BotDraft() {
       if ('prerequisite' in entity && entity.prerequisite) {
         if (!Object.values(draft).includes(entity.prerequisite)) return false;
       }
+      if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(draft)) return false;
       return true;
     });
   }
@@ -809,16 +749,16 @@ export default function BotDraft() {
                 <div className="flex items-center gap-3">
                   <Clock
                     className={
-                      timeLeft <= 5 && activePlayer === 0
+                      timerEnabled && timeLeft <= 5 && activePlayer === 0
                         ? 'text-red-500 animate-bounce'
                         : 'text-zinc-400'
                     }
                     size={20}
                   />
                   <span
-                    className={`text-2xl font-mono font-black ${timeLeft <= 5 && activePlayer === 0 ? 'text-red-500' : 'text-white'}`}
+                    className={`text-2xl font-mono font-black ${timerEnabled && timeLeft <= 5 && activePlayer === 0 ? 'text-red-500' : 'text-white'}`}
                   >
-                    00:{timeLeft.toString().padStart(2, '0')}
+                    {timerEnabled ? formatTurnClock(timeLeft) : 'OFF'}
                   </span>
                 </div>
               </div>
@@ -862,7 +802,7 @@ export default function BotDraft() {
                               Global Roll Pool
                             </label>
                             <p className="text-[10px] text-zinc-500 font-mono">
-                              Total spins shared across 10 categories.
+                              Total spins shared across the 12 required stat slots.
                             </p>
                           </div>
                         </div>
@@ -870,25 +810,28 @@ export default function BotDraft() {
                           <span className="text-2xl font-black text-yellow-500 font-display">
                             {gambleConfig.totalRolls}
                           </span>
-                          {gambleConfig.totalRolls < gambleConfig.rollsPerStat * 10 && (
+                          {gambleConfig.totalRolls < gambleConfig.rollsPerStat * 12 && (
                             <div className="text-[10px] text-red-500 font-bold animate-pulse">
-                              Below Optimal: {gambleConfig.rollsPerStat * 10} min
+                              Below Optimal: {gambleConfig.rollsPerStat * 12} min
                             </div>
                           )}
                         </div>
                       </div>
                       <input
                         type="range"
-                        min="10"
+                        min="12"
                         max="300"
-                        step="5"
+                        step="1"
                         value={gambleConfig.totalRolls}
                         onChange={(e) => {
                           const val = +e.target.value;
                           setGambleConfig({
                             ...gambleConfig,
                             totalRolls: val,
-                            rollsPerStat: Math.min(gambleConfig.rollsPerStat, Math.floor(val / 10)),
+                            rollsPerStat: Math.min(
+                              gambleConfig.rollsPerStat,
+                              Math.max(1, Math.floor(val / 12))
+                            ),
                           });
                         }}
                         className="w-full accent-yellow-500 cursor-pointer h-2 bg-zinc-800 rounded-lg appearance-none"
@@ -959,7 +902,7 @@ export default function BotDraft() {
                           setGambleConfig({
                             ...gambleConfig,
                             rollsPerStat: val,
-                            totalRolls: Math.max(gambleConfig.totalRolls, val * 10),
+                            totalRolls: Math.max(gambleConfig.totalRolls, val * 12),
                           });
                         }}
                         className="w-full accent-red-500 cursor-pointer h-2 bg-zinc-800 rounded-lg appearance-none"
@@ -1066,22 +1009,19 @@ export default function BotDraft() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <DraftTimer
-                    isActive={timerEnabled && draftPhase === 'drafting'}
-                    duration={timerDuration}
-                    onTimeUp={() => {
-                      if (activePlayer === 0) executeAutoTurnRef.current(0);
-                    }}
-                  />
                   <button
-                    onClick={() => setTimerEnabled(!timerEnabled)}
+                    onClick={() => {
+                      const next = !timerEnabled;
+                      setTimerEnabled(next);
+                      setTimeLeft(timerDuration);
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase tracking-wider border transition-colors ${
                       timerEnabled
                         ? 'bg-red-950/40 border-red-800/40 text-red-400'
                         : 'bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:border-zinc-700'
                     }`}
                   >
-                    Timer {timerEnabled ? 'ON' : 'OFF'}
+                    Timer {timerEnabled ? 'ON (2:00)' : 'OFF'}
                   </button>
                 </div>
 
@@ -1131,6 +1071,7 @@ export default function BotDraft() {
               <div className="w-full flex justify-center pb-24 relative z-20">
                 <Comparison
                   players={players}
+                  localPlayerIndex={0}
                   roundWins={roundWins}
                   isMultiplayer={false}
                   onPlayAgain={() => {

@@ -1,7 +1,15 @@
-import type { Party, PartyServer, Connection, Request } from 'partykit/server';
+import type { Party, PartyServer, Connection } from 'partykit/server';
 import { characters, statsList, statCategoryMap, bindingVows } from '../src/data/characters';
+import { computeClashResult } from '../src/utils/clashEngine';
+import { applyGambleRollCost, getLuckyPool } from '../src/utils/gamble';
+import { hasSukunaVessel, isVowEmpowered } from '../src/utils/draftRules';
 
 const VALID_STATS = new Set<string>(statsList);
+const REQUIRED_STATS = statsList.filter((stat) => stat !== 'bindingVow');
+const MAX_NAME_LENGTH = 20;
+const BAN_COUNT = 2;
+const DEFAULT_MAX_PLAYERS = 2;
+const TURN_SECONDS = 30;
 
 /**
  * Intro grace window. While a phase intro overlay is mounted, the client sends
@@ -28,14 +36,14 @@ export default class DraftServer implements PartyServer {
     draftMode: 'normal',
     activePlayer: 0,
     currentRollingStat: null,
-    timeLeft: 30,
+    timeLeft: TURN_SECONDS,
     /** True while the turn clock is held for phase intro overlays. */
     clockHeld: false,
-    maxPlayers: 2,
+    maxPlayers: DEFAULT_MAX_PLAYERS,
     gambleConfig: { totalRolls: 50, luckyRolls: 10, rollsPerStat: 5 },
     gambleStates: {},
     readyToReset: [],
-    extraTurns: {}, // Track extra turns per player
+    extraTurns: {},
   };
 
   timerInterval: ReturnType<typeof setInterval> | null = null;
@@ -45,31 +53,50 @@ export default class DraftServer implements PartyServer {
   introTimeout: ReturnType<typeof setTimeout> | null = null;
   introGateStartedAt = 0;
 
-  // Server-side legality for draft picks and gamble results — clients send
-  // arbitrary stat/entityId pairs, so anything that isn't a real in-category,
-  // unbanned entity (or an empowered vow id for the pact slot) is dropped.
+  getPlayerCap(): number {
+    const configured = Number(this.state.maxPlayers);
+    const cap = Number.isFinite(configured) ? Math.floor(configured) : DEFAULT_MAX_PLAYERS;
+    return Math.min(8, Math.max(2, cap));
+  }
+
+  clearTimers() {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+    if (this.autoTransitionTimeout) {
+      clearTimeout(this.autoTransitionTimeout);
+      this.autoTransitionTimeout = null;
+    }
+  }
+
+  // Server-side legality for draft picks and gamble results. A stat must be a
+  // real slot, and the entity must exist in the matching category, be unbanned,
+  // not be held by another player, and meet prerequisites/vessel rules.
   isLegalSelection(pIndex: number, stat: string, entityId: string): boolean {
     const draft = this.state.players[pIndex]?.draft;
     if (!draft || typeof stat !== 'string' || !VALID_STATS.has(stat)) return false;
-    if (typeof entityId !== 'string') return false;
+    if (typeof entityId !== 'string' || !entityId) return false;
+
     if (stat === 'bindingVow') {
-      const empowered =
-        draft.specialPower1 === 'binding-vow' || draft.specialPower2 === 'binding-vow';
-      return empowered && bindingVows.some((v) => v.id === entityId);
+      return isVowEmpowered(draft) && bindingVows.some((v) => v.id === entityId);
     }
+
     const entity = characters.find((c) => c.id === entityId);
     if (!entity) return false;
+
     const banned: string[] = this.state.bans.flat().filter(Boolean);
     if (banned.includes(entityId)) return false;
+
     const category = (statCategoryMap as Record<string, string>)[stat] || 'character';
     if (entity.category !== category) return false;
 
     // Entities are unique across every draft except 'binding-vow'. Re-rolling
     // the same slot is still allowed (draft[stat] may already hold the id).
     if (entityId !== 'binding-vow') {
-      const heldElsewhere = this.state.players.some((p: any) =>
+      const heldElsewhere = this.state.players.some((p: any, index: number) =>
         Object.entries(p.draft).some(
-          ([s, id]) => id === entityId && !(pIndex === this.state.players.indexOf(p) && s === stat)
+          ([slot, id]) => id === entityId && !(index === pIndex && slot === stat)
         )
       );
       if (heldElsewhere) return false;
@@ -79,39 +106,150 @@ export default class DraftServer implements PartyServer {
       if (!Object.values(draft).includes(entity.prerequisite)) return false;
     }
 
-    if (entityId === 'sukunas-fingers') {
-      const hasVessel = Object.values(draft).some((id) => {
-        if (!id) return false;
-        if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-        const char = characters.find((c) => c.id === id);
-        return !!(
-          char?.loreDescription &&
-          (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-        );
-      });
-      if (!hasVessel) return false;
+    if (entityId === 'sukunas-fingers' && !hasSukunaVessel(draft)) {
+      return false;
     }
 
     return true;
   }
 
-  onRequest(req: any): any {
+  getLegalPool(pIndex: number, stat: string): any[] {
+    const draft = this.state.players[pIndex]?.draft;
+    if (!draft) return [];
+    if (stat === 'bindingVow') {
+      return isVowEmpowered(draft)
+        ? bindingVows.filter((vow) => this.isLegalSelection(pIndex, stat, vow.id))
+        : [];
+    }
+    return characters.filter((entity) => this.isLegalSelection(pIndex, stat, entity.id));
+  }
+
+  rollGambleEntity(
+    pIndex: number,
+    stat: string,
+    isLucky: boolean,
+    rnd: () => number = Math.random
+  ): string | null {
+    const pool = this.getLegalPool(pIndex, stat);
+    if (pool.length === 0) return null;
+    if (stat === 'bindingVow') {
+      return pool[Math.floor(rnd() * pool.length)]?.id || null;
+    }
+
+    const candidates = isLucky ? getLuckyPool(pool, stat) : pool;
+    const category = statCategoryMap[stat] || 'character';
+    let picked = candidates[Math.floor(rnd() * candidates.length)];
+    if (category === 'character' && !isLucky && rnd() < 0.3) {
+      const human = candidates.find((entity: any) => entity.id === 'human');
+      if (human) picked = human;
+    }
+    return picked?.id || null;
+  }
+
+  // Keep dependent picks legal after a gamble roll replaces an entity: remove
+  // orphans whose prerequisite/vessel/Binding Vow power is gone.
+  pruneDraft(pIndex: number) {
+    const draft = this.state.players[pIndex]?.draft;
+    if (!draft) return;
+    let changed = true;
+    let passes = 0;
+    while (changed && passes < 5) {
+      changed = false;
+      passes++;
+      for (const stat of statsList) {
+        const id = draft[stat];
+        if (!id) continue;
+        if (stat === 'bindingVow') {
+          if (!bindingVows.some((vow) => vow.id === id) || !isVowEmpowered(draft)) {
+            draft[stat] = null;
+            changed = true;
+          }
+          continue;
+        }
+        const entity = characters.find((c) => c.id === id);
+        if (!entity) {
+          draft[stat] = null;
+          changed = true;
+          continue;
+        }
+        if (
+          'prerequisite' in entity &&
+          entity.prerequisite &&
+          !Object.values(draft).includes(entity.prerequisite)
+        ) {
+          draft[stat] = null;
+          changed = true;
+          continue;
+        }
+        if (id === 'sukunas-fingers' && !hasSukunaVessel(draft)) {
+          draft[stat] = null;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  sanitizePartialBans(raw: any): (string | null)[] | null {
+    if (!Array.isArray(raw) || raw.length > BAN_COUNT) return null;
+    const result: (string | null)[] = [null, null];
+    for (let i = 0; i < raw.length; i++) {
+      const value = raw[i];
+      if (value === null || value === undefined || value === '') continue;
+      if (typeof value !== 'string' || !characters.some((c) => c.id === value)) return null;
+      if (result.includes(value)) return null;
+      result[i] = value;
+    }
+    return result;
+  }
+
+  resetRoundState() {
+    this.clearIntroGate();
+    this.clearTimers();
+    this.state.draftPhase = 'setup';
+    this.state.players.forEach((p: any) => {
+      p.draft = this.getEmptyDraft();
+    });
+    this.state.bans = this.state.players.map(() => []);
+    this.state.partialBans = this.state.players.map(() => [null, null]);
+    this.state.lockedBans = this.state.players.map(() => false);
+    this.state.readyToClash = this.state.players.map(() => false);
+    this.state.readyToReset = this.state.players.map(() => false);
+    this.state.gambleStates = {};
+    this.state.players.forEach((p: any) => {
+      this.state.gambleStates[p.id] = {
+        remainingTotal: this.state.gambleConfig.totalRolls,
+        remainingLucky: this.state.gambleConfig.luckyRolls,
+        statRolls: {},
+      };
+    });
+    this.state.activePlayer = 0;
+    this.state.currentRollingStat = null;
+    this.state.timeLeft = TURN_SECONDS;
+    this.state.extraTurns = {};
+  }
+
+  onRequest(_req: any): any {
     return new Response('JJK Stat Clash Party Server is online.', { status: 200 });
   }
 
-  onConnect(conn: Connection, ctx: any) {
-    if (this.state.players.length >= 8) {
+  onConnect(conn: Connection, _ctx: any) {
+    // Reconnection must work even when the room is at capacity.
+    const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
+    if (existingPlayer) {
+      console.log(
+        `[party][connect] existing player reconnect id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
+      );
+      this.broadcastState();
+      return;
+    }
+
+    const cap = this.getPlayerCap();
+    if (this.state.players.length >= cap) {
       conn.send(JSON.stringify({ type: 'error', message: 'Lobby is full' }));
       return;
     }
 
     if (this.state.draftPhase !== 'setup') {
-      // Reconnection logic: find player by ID
-      const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
-      if (existingPlayer) {
-        this.broadcastState();
-        return;
-      }
       conn.send(JSON.stringify({ type: 'error', message: 'Game already in progress' }));
       return;
     }
@@ -155,247 +293,101 @@ export default class DraftServer implements PartyServer {
         this.broadcastState();
       }
     }
+    console.log(
+      `[party][close] id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
+    );
   }
 
   onMessage(message: string, sender: Connection) {
-    const data = JSON.parse(message);
-    const pIndex = this.state.players.findIndex((p: any) => p.id === sender.id);
-    const isHost = pIndex === 0;
-
-    if (data.type === 'setMaxPlayers' && isHost) {
-      this.state.maxPlayers = data.maxPlayers;
-      this.broadcastState();
+    let data: any;
+    try {
+      data = JSON.parse(message);
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.type !== 'string') {
+      return;
     }
 
-    if (data.type === 'setDraftMode' && isHost) {
+    const pIndex = this.state.players.findIndex((p: any) => p.id === sender.id);
+    const isHost = pIndex === 0 && pIndex !== -1;
+    const phase = this.state.draftPhase;
+
+    if (data.type === 'setMaxPlayers' && isHost && phase === 'setup') {
+      const next = data.maxPlayers;
+      if (
+        typeof next === 'number' &&
+        Number.isInteger(next) &&
+        next >= 2 &&
+        next <= 8 &&
+        next >= this.state.players.length
+      ) {
+        this.state.maxPlayers = next;
+        this.broadcastState();
+      }
+      return;
+    }
+
+    if (data.type === 'setDraftMode') {
+      if (!isHost) {
+        this.logReject('setDraftMode', sender.id, 'sender is not host');
+        return;
+      }
+      if (phase !== 'setup') {
+        this.logReject('setDraftMode', sender.id, `phase=${phase} game already started`);
+        return;
+      }
+      if (data.mode !== 'normal' && data.mode !== 'gamble') {
+        this.logReject('setDraftMode', sender.id, `invalid mode=${String(data.mode)}`);
+        return;
+      }
       this.state.draftMode = data.mode;
       this.broadcastState();
+      return;
     }
 
-    if (data.type === 'updateGambleConfig' && isHost) {
-      // Clamp host-supplied limits — unbounded values enable roll-flood abuse.
-      const clamp = (v: any, lo: number, hi: number) =>
-        Math.min(hi, Math.max(lo, Math.floor(Number(v) || lo)));
-      const config = {
-        totalRolls: clamp(data.config?.totalRolls, 1, 500),
-        luckyRolls: clamp(data.config?.luckyRolls, 0, 200),
-        rollsPerStat: clamp(data.config?.rollsPerStat, 1, 50),
-      };
-      this.state.gambleConfig = config;
+    if (data.type === 'updateGambleConfig' && isHost && phase === 'setup') {
+      if (!data.config || typeof data.config !== 'object' || Array.isArray(data.config)) return;
+      const current = this.state.gambleConfig;
+      const readInt = (value: any, fallback: number) =>
+        typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : fallback;
+      const totalRolls = Math.min(
+        300,
+        Math.max(12, readInt(data.config.totalRolls, current.totalRolls))
+      );
+      const rollsPerStat = Math.min(
+        30,
+        Math.max(1, readInt(data.config.rollsPerStat, current.rollsPerStat))
+      );
+      const luckyRolls = Math.min(
+        Math.min(50, totalRolls),
+        Math.max(0, readInt(data.config.luckyRolls, current.luckyRolls))
+      );
+      if (typeof data.config.totalRolls === 'number' && data.config.totalRolls < 12) {
+        console.log(
+          `[party][config] totalRolls below minimum: requested=${data.config.totalRolls} actual=${totalRolls} min=12`
+        );
+      }
+      this.state.gambleConfig = { totalRolls, luckyRolls, rollsPerStat };
       this.state.players.forEach((p: any) => {
         this.state.gambleStates[p.id] = {
-          remainingTotal: config.totalRolls,
-          remainingLucky: config.luckyRolls,
+          remainingTotal: totalRolls,
+          remainingLucky: luckyRolls,
           statRolls: {},
         };
       });
       this.broadcastState();
+      return;
     }
 
-    if (data.type === 'startGame' && isHost) {
-      if (this.state.players.length >= 2) {
-        this.state.draftPhase = 'banning';
-        this.broadcastState();
-      }
-    }
-
-    if (data.type === 'updateName' && pIndex !== -1) {
-      this.state.players[pIndex].name = data.name;
-      this.broadcastState();
-    }
-
-    if (data.type === 'introAlive' && pIndex !== -1) {
-      this.markIntroAlive(sender.id);
-    }
-
-    if (data.type === 'introDone' && pIndex !== -1) {
-      this.markIntroDone(sender.id);
-    }
-
-    if (data.type === 'updateBans' && pIndex !== -1 && !this.state.lockedBans[pIndex]) {
-      this.state.partialBans[pIndex] = data.bans;
-      this.broadcastState();
-    }
-
-    if (data.type === 'submitBans' && pIndex !== -1 && !this.state.lockedBans[pIndex]) {
-      const otherLockedBans: string[] = [];
-      this.state.bans.forEach((b: string[], i: number) => {
-        if (i !== pIndex && this.state.lockedBans[i]) {
-          otherLockedBans.push(...b);
-        }
-      });
-
-      const validBans = data.bans.filter((b: string) => b && !otherLockedBans.includes(b));
-      if (validBans.length < 2) {
-        sender.send(JSON.stringify({ type: 'banConflict', conflictingBans: otherLockedBans }));
-        return;
-      }
-
-      this.state.bans[pIndex] = data.bans;
-      this.state.partialBans[pIndex] = data.bans;
-      this.state.lockedBans[pIndex] = true;
-
-      const allBanned = this.state.lockedBans.every((locked: boolean) => locked);
-      if (allBanned && this.state.players.length >= 2) {
-        this.state.draftPhase = 'drafting';
-        this.state.activePlayer = 0;
-        // Hold the 30s turn clock until every player's intro overlay has ended
-        // or been skipped (or the hard grace cap is reached).
-        this.holdTurnClockForIntro();
-      }
-      this.broadcastState();
-    }
-
-    if (
-      data.type === 'selectDraft' &&
-      pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting' &&
-      !this.introPending
-    ) {
-      if (!data.entityId) return;
-      if (this.state.players[pIndex].draft[data.stat]) return;
-      if (!this.isLegalSelection(pIndex, data.stat, data.entityId)) return;
-      this.state.players[pIndex].draft[data.stat] = data.entityId;
-
-      // Sukuna's Fingers must stay wielded by a vessel — if this pick removed
-      // the last vessel, the fingers come off server-side too (the client's
-      // null-clear message is not a legal selection).
-      const draft = this.state.players[pIndex].draft;
-      if (draft.tool === 'sukunas-fingers' && data.stat !== 'tool') {
-        const hasVessel = Object.values(draft).some((id: any) => {
-          if (!id) return false;
-          if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-          const char = characters.find((c) => c.id === id);
-          return !!(
-            char?.loreDescription &&
-            (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-          );
-        });
-        if (!hasVessel) draft.tool = null;
-      }
-
-      // The vow pact is a free action — it never consumes or advances a turn.
-      if (data.stat === 'bindingVow') {
-        this.broadcastState();
-        return;
-      }
-      this.advanceTurn();
-    }
-
-    if (
-      data.type === 'finishGambleTurn' &&
-      pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting' &&
-      !this.introPending
-    ) {
-      if (this.timerInterval) clearInterval(this.timerInterval);
-      if (this.autoTransitionTimeout) clearTimeout(this.autoTransitionTimeout);
-      this.state.currentRollingStat = null;
-      this.advanceTurn();
-    }
-
-    if (
-      data.type === 'gambleRoll' &&
-      pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting' &&
-      this.state.draftMode === 'gamble' &&
-      !this.introPending
-    ) {
-      const gState = this.state.gambleStates[sender.id];
-      if (!gState) return;
-
-      const isLucky = data.isLucky;
-      const stat = data.stat;
-
-      // Restrict to rolling one stat per turn
-      if (this.state.currentRollingStat && this.state.currentRollingStat !== stat) {
-        return;
-      }
-
-      if (!this.isLegalSelection(pIndex, stat, data.entityId)) return;
-
-      if (stat !== 'bindingVow' && gState.remainingTotal <= 0) return;
-      if (isLucky && gState.remainingLucky <= 0) return;
-      if ((gState.statRolls[stat] || 0) >= this.state.gambleConfig.rollsPerStat) return;
-
-      this.state.currentRollingStat = stat;
-      this.state.gambleStates[sender.id] = {
-        ...gState,
-        remainingTotal: stat === 'bindingVow' ? gState.remainingTotal : gState.remainingTotal - 1,
-        remainingLucky: isLucky ? gState.remainingLucky - 1 : gState.remainingLucky,
-        statRolls: { ...gState.statRolls, [stat]: (gState.statRolls[stat] || 0) + 1 },
-      };
-      this.state.players[pIndex].draft[stat] = data.entityId;
-
-      // A vow roll is a free action — no roll consumed (already not decremented
-      // above) and no turn advance.
-      if (stat === 'bindingVow') this.state.currentRollingStat = null;
-      this.broadcastState();
-    }
-
-    if (
-      data.type === 'readyToClash' &&
-      pIndex !== -1 &&
-      this.state.draftPhase === 'draftComplete'
-    ) {
-      this.state.readyToClash[pIndex] = true;
-      if (this.state.readyToClash.every((r: boolean) => r)) {
-        this.state.draftPhase = 'transitioning';
-        if (this.timerInterval) clearInterval(this.timerInterval);
-        if (this.autoTransitionTimeout) clearTimeout(this.autoTransitionTimeout);
-      }
-      this.broadcastState();
-    }
-
-    if (data.type === 'startComparing' && isHost && this.state.draftPhase === 'transitioning') {
-      this.state.draftPhase = 'comparing';
-      this.broadcastState();
-    }
-
-    if (data.type === 'recordWin' && isHost) {
-      data.winners.forEach((wIdx: number) => {
-        if (this.state.roundWins[wIdx] !== undefined) {
-          this.state.roundWins[wIdx]++;
-        }
-      });
-      this.broadcastState();
-    }
-
-    if (data.type === 'readyToReset' && pIndex !== -1 && this.state.draftPhase === 'comparing') {
-      this.state.readyToReset[pIndex] = true;
-      if (this.state.readyToReset.every((r: boolean) => r)) {
-        this.clearIntroGate();
-        this.state.draftPhase = 'setup';
-        this.state.players.forEach((p: any) => {
-          p.draft = this.getEmptyDraft();
-        });
-        this.state.bans = this.state.players.map(() => []);
-        this.state.partialBans = this.state.players.map(() => [null, null]);
-        this.state.lockedBans = this.state.players.map(() => false);
-        this.state.readyToClash = this.state.players.map(() => false);
-        this.state.readyToReset = this.state.players.map(() => false);
-        this.state.players.forEach((p: any) => {
-          this.state.gambleStates[p.id] = {
-            remainingTotal: this.state.gambleConfig.totalRolls,
-            remainingLucky: this.state.gambleConfig.luckyRolls,
-            statRolls: {},
-          };
-        });
-        this.state.extraTurns = {};
-      }
-      this.broadcastState();
-    }
-
-    if (data.type === 'resetGame' && isHost) {
-      this.clearIntroGate();
-      this.state.draftPhase = 'setup';
-      this.state.players.forEach((p: any) => {
-        p.draft = this.getEmptyDraft();
-      });
+    if (data.type === 'startGame' && isHost && phase === 'setup') {
+      if (this.state.players.length < 2 || this.state.players.length > this.getPlayerCap()) return;
       this.state.bans = this.state.players.map(() => []);
       this.state.partialBans = this.state.players.map(() => [null, null]);
       this.state.lockedBans = this.state.players.map(() => false);
       this.state.readyToClash = this.state.players.map(() => false);
+      this.state.readyToReset = this.state.players.map(() => false);
+      this.state.gambleStates = {};
       this.state.players.forEach((p: any) => {
         this.state.gambleStates[p.id] = {
           remainingTotal: this.state.gambleConfig.totalRolls,
@@ -403,36 +395,337 @@ export default class DraftServer implements PartyServer {
           statRolls: {},
         };
       });
-      this.state.extraTurns = {};
+      this.state.activePlayer = 0;
+      this.state.currentRollingStat = null;
+      this.state.timeLeft = TURN_SECONDS;
+      this.state.draftPhase = 'banning';
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'updateName') {
+      if (pIndex === -1) {
+        this.logReject('updateName', sender.id, 'player is not in room');
+        return;
+      }
+      if (!['setup', 'banning', 'drafting', 'draftComplete'].includes(phase)) {
+        this.logReject('updateName', sender.id, `phase=${phase}`);
+        return;
+      }
+      if (typeof data.name !== 'string') {
+        this.logReject('updateName', sender.id, 'name is not a string');
+        return;
+      }
+      if (/[\u0000-\u001f\u007f]/.test(data.name)) {
+        this.logReject('updateName', sender.id, 'name has control characters');
+        return;
+      }
+      const cleaned = data.name.trim();
+      if (!cleaned) {
+        this.logReject('updateName', sender.id, 'name is empty');
+        return;
+      }
+      if (cleaned.length > MAX_NAME_LENGTH) {
+        this.logReject(
+          'updateName',
+          sender.id,
+          `name too long (${cleaned.length} > ${MAX_NAME_LENGTH})`
+        );
+        return;
+      }
+      this.state.players[pIndex].name = cleaned;
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'introAlive') {
+      if (pIndex !== -1) this.markIntroAlive(sender.id);
+      return;
+    }
+
+    if (data.type === 'introDone') {
+      if (pIndex !== -1) this.markIntroDone(sender.id);
+      return;
+    }
+
+    if (
+      data.type === 'updateBans' &&
+      pIndex !== -1 &&
+      phase === 'banning' &&
+      !this.state.lockedBans[pIndex]
+    ) {
+      const partial = this.sanitizePartialBans(data.bans);
+      if (!partial) return;
+      this.state.partialBans[pIndex] = partial;
+      this.broadcastState();
+      return;
+    }
+
+    if (
+      data.type === 'submitBans' &&
+      pIndex !== -1 &&
+      phase === 'banning' &&
+      !this.state.lockedBans[pIndex]
+    ) {
+      const raw = data.bans;
+      if (
+        !Array.isArray(raw) ||
+        raw.length !== BAN_COUNT ||
+        raw.some((b: any) => typeof b !== 'string' || !characters.some((c) => c.id === b))
+      ) {
+        return;
+      }
+      if (raw[0] === raw[1]) return;
+
+      const otherLockedBans: string[] = [];
+      this.state.bans.forEach((b: string[], i: number) => {
+        if (i !== pIndex && this.state.lockedBans[i]) {
+          otherLockedBans.push(...b);
+        }
+      });
+
+      const conflicting = raw.filter((id: string) => otherLockedBans.includes(id));
+      if (conflicting.length > 0) {
+        sender.send(JSON.stringify({ type: 'banConflict', conflictingBans: conflicting }));
+        return;
+      }
+
+      this.state.bans[pIndex] = [...raw];
+      this.state.partialBans[pIndex] = [raw[0], raw[1]];
+      this.state.lockedBans[pIndex] = true;
+
+      const allBanned = this.state.lockedBans.every((locked: boolean) => locked);
+      if (allBanned && this.state.players.length >= 2) {
+        this.state.draftPhase = 'drafting';
+        this.state.activePlayer = 0;
+        this.state.currentRollingStat = null;
+        this.state.timeLeft = TURN_SECONDS;
+        // Hold the 30s turn clock until every player's intro overlay has ended
+        // or been skipped (or the hard grace cap is reached).
+        this.holdTurnClockForIntro();
+      }
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'selectDraft') {
+      if (
+        pIndex === -1 ||
+        pIndex !== this.state.activePlayer ||
+        phase !== 'drafting' ||
+        this.state.draftMode !== 'normal' ||
+        this.introPending
+      ) {
+        return;
+      }
+      if (
+        typeof data.stat !== 'string' ||
+        !VALID_STATS.has(data.stat) ||
+        typeof data.entityId !== 'string' ||
+        !data.entityId
+      ) {
+        return;
+      }
+      const draft = this.state.players[pIndex].draft;
+      if (draft[data.stat]) return;
+      if (!this.isLegalSelection(pIndex, data.stat, data.entityId)) return;
+      draft[data.stat] = data.entityId;
+      this.pruneDraft(pIndex);
+
+      // The vow pact is a free action — it never consumes or advances a turn.
+      if (data.stat === 'bindingVow') {
+        this.broadcastState();
+        return;
+      }
+      this.advanceTurn();
+      return;
+    }
+
+    if (
+      data.type === 'finishGambleTurn' &&
+      pIndex !== -1 &&
+      pIndex === this.state.activePlayer &&
+      phase === 'drafting' &&
+      this.state.draftMode === 'gamble' &&
+      !this.introPending
+    ) {
+      this.clearTimers();
+      this.state.currentRollingStat = null;
+      this.advanceTurn();
+      return;
+    }
+
+    if (data.type === 'gambleRoll') {
+      // Clients may only roll for themselves. Reject any spoofed player identity.
+      const idFields = [
+        'playerId',
+        'targetId',
+        'targetPlayerId',
+        'forPlayerId',
+        'userId',
+        'socketId',
+      ];
+      for (const field of idFields) {
+        if (data[field] !== undefined && data[field] !== null && data[field] !== sender.id) {
+          this.logReject(
+            'gambleRoll',
+            sender.id,
+            `spoofed ${field}=${String(data[field])} actual=${sender.id}`
+          );
+          return;
+        }
+      }
+      if (
+        data.playerIndex !== undefined &&
+        data.playerIndex !== null &&
+        data.playerIndex !== pIndex
+      ) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `spoofed playerIndex=${String(data.playerIndex)} actual=${pIndex}`
+        );
+        return;
+      }
+      if (pIndex === -1) {
+        this.logReject('gambleRoll', sender.id, 'player is not in room');
+        return;
+      }
+      if (this.introPending) {
+        this.logReject('gambleRoll', sender.id, 'intro overlay is pending');
+        return;
+      }
+      if (
+        pIndex !== this.state.activePlayer ||
+        phase !== 'drafting' ||
+        this.state.draftMode !== 'gamble'
+      ) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `not allowed: activePlayer=${this.state.activePlayer} phase=${phase} mode=${this.state.draftMode}`
+        );
+        return;
+      }
+      if (typeof data.stat !== 'string' || !VALID_STATS.has(data.stat)) {
+        this.logReject('gambleRoll', sender.id, `invalid stat=${String(data.stat)}`);
+        return;
+      }
+      if (typeof data.isLucky !== 'boolean') {
+        this.logReject('gambleRoll', sender.id, 'isLucky is not a boolean');
+        return;
+      }
+
+      const stat = data.stat;
+      const isLucky = stat !== 'bindingVow' && data.isLucky;
+      const gState = this.state.gambleStates[sender.id];
+      if (!gState) return;
+      const player = this.state.players[pIndex];
+
+      // Restrict to rolling one stat per turn
+      if (this.state.currentRollingStat && this.state.currentRollingStat !== stat) return;
+      if (this.getLegalPool(pIndex, stat).length === 0) return;
+
+      // Match the client safeguard on the server: once the remaining global pool
+      // is no larger than the unfilled required slots, filled slots lock and
+      // cannot be re-rolled.
+      const emptyRequiredCount = REQUIRED_STATS.filter((s) => player.draft[s] === null).length;
+      if (gState.remainingTotal <= emptyRequiredCount && player.draft[stat] !== null) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `filled slot ${stat} locked: remainingTotal=${gState.remainingTotal} emptyRequired=${emptyRequiredCount}`
+        );
+        return;
+      }
+
+      const nextGambleState = applyGambleRollCost(
+        gState,
+        stat,
+        isLucky,
+        this.state.gambleConfig.rollsPerStat
+      );
+      if (!nextGambleState) return;
+
+      // The server chooses the rolled entity; any client-supplied entityId is ignored.
+      const rolledId = this.rollGambleEntity(pIndex, stat, isLucky);
+      if (!rolledId) return;
+
+      this.state.gambleStates[sender.id] = nextGambleState;
+      player.draft[stat] = rolledId;
+      this.pruneDraft(pIndex);
+      this.state.currentRollingStat = stat === 'bindingVow' ? null : stat;
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'readyToClash' && pIndex !== -1 && phase === 'draftComplete') {
+      this.state.readyToClash[pIndex] = true;
+      if (this.state.readyToClash.every((r: boolean) => r)) {
+        this.state.draftPhase = 'transitioning';
+        this.clearTimers();
+      }
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'startComparing' && isHost && phase === 'transitioning') {
+      this.state.draftPhase = 'comparing';
+      this.state.readyToReset = this.state.players.map(() => false);
+      this.broadcastState();
+      return;
+    }
+
+    // recordWin from clients is intentionally ignored: the server calculates the
+    // clash winner itself when all players confirm the reset.
+    if (data.type === 'recordWin') {
+      this.logReject(
+        'recordWin',
+        sender.id,
+        `client winners ignored: claimed=${JSON.stringify(data.winners)}`
+      );
+      return;
+    }
+
+    if (data.type === 'readyToReset' && pIndex !== -1 && phase === 'comparing') {
+      if (this.state.readyToReset[pIndex]) return;
+      this.state.readyToReset[pIndex] = true;
+      if (
+        this.state.readyToReset.every((ready: boolean) => ready) &&
+        this.state.players.length >= 2
+      ) {
+        const result = computeClashResult(
+          this.state.players.map((p: any) => p.draft),
+          [...this.state.roundWins]
+        );
+        result.winners.forEach((winnerIndex: number) => {
+          if (typeof this.state.roundWins[winnerIndex] === 'number') {
+            this.state.roundWins[winnerIndex]++;
+          }
+        });
+        this.resetRoundState();
+      }
+      this.broadcastState();
+      return;
+    }
+
+    if (data.type === 'resetGame' && isHost) {
+      this.resetRoundState();
       this.broadcastState();
     }
   }
 
   getEmptyDraft() {
-    const statsList = [
-      'strength',
-      'speed',
-      'durability',
-      'ce',
-      'ct',
-      'body',
-      'tool',
-      'specialPower1',
-      'specialPower2',
-      'shikigami',
-      'domainExpansion',
-      'iq',
-    ];
     const draft: any = {};
-    statsList.forEach((s) => (draft[s] = null));
-    draft.bindingVow = null;
+    statsList.forEach((stat) => (draft[stat] = null));
     return draft;
   }
 
   /** Pause the turn clock at 30s until the intro overlays report done. */
   holdTurnClockForIntro() {
+    this.clearTimers();
     this.clearIntroGate();
-    this.state.timeLeft = 30;
+    this.state.timeLeft = TURN_SECONDS;
     this.state.clockHeld = true;
     this.introGateStartedAt = Date.now();
     this.introPending = new Set(this.state.players.map((p: any) => p.id));
@@ -486,9 +779,13 @@ export default class DraftServer implements PartyServer {
 
   startTimer() {
     this.clearIntroGate();
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    this.state.timeLeft = 30;
+    this.clearTimers();
+    this.state.timeLeft = TURN_SECONDS;
     this.timerInterval = setInterval(() => {
+      if (this.state.draftPhase !== 'drafting') {
+        this.clearTimers();
+        return;
+      }
       this.state.timeLeft--;
       if (this.state.timeLeft <= 0) {
         this.autoPickForActivePlayer();
@@ -499,31 +796,18 @@ export default class DraftServer implements PartyServer {
   }
 
   advanceTurn() {
-    // bindingVow is optional — it never gates completion or forces a turn.
-    const statsList = [
-      'strength',
-      'speed',
-      'durability',
-      'ce',
-      'ct',
-      'body',
-      'tool',
-      'specialPower1',
-      'specialPower2',
-      'shikigami',
-      'domainExpansion',
-      'iq',
-    ];
-
-    // Clear the current timer before doing anything
-    if (this.timerInterval) clearInterval(this.timerInterval);
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
 
     const allFull = this.state.players.every((p: any) =>
-      statsList.every((s) => p.draft[s] !== null)
+      REQUIRED_STATS.every((s) => p.draft[s] !== null)
     );
 
     if (allFull) {
       this.state.draftPhase = 'draftComplete';
+      this.state.currentRollingStat = null;
       this.broadcastState();
 
       this.autoTransitionTimeout = setTimeout(() => {
@@ -535,12 +819,11 @@ export default class DraftServer implements PartyServer {
       return;
     }
 
-    // Check for extra turns
     const currentPlayerId = this.state.players[this.state.activePlayer].id;
     if (this.state.extraTurns[currentPlayerId] > 0) {
       this.state.extraTurns[currentPlayerId]--;
       this.state.currentRollingStat = null;
-      this.state.timeLeft = 30;
+      this.state.timeLeft = TURN_SECONDS;
       this.broadcastState();
       this.startTimer();
       return;
@@ -549,7 +832,7 @@ export default class DraftServer implements PartyServer {
     let nextPlayer = (this.state.activePlayer + 1) % this.state.players.length;
     let attempts = 0;
     while (attempts < this.state.players.length) {
-      const hasEmpty = statsList.some((s) => this.state.players[nextPlayer].draft[s] === null);
+      const hasEmpty = REQUIRED_STATS.some((s) => this.state.players[nextPlayer].draft[s] === null);
       if (hasEmpty) break;
       nextPlayer = (nextPlayer + 1) % this.state.players.length;
       attempts++;
@@ -557,7 +840,7 @@ export default class DraftServer implements PartyServer {
 
     this.state.activePlayer = nextPlayer;
     this.state.currentRollingStat = null;
-    this.state.timeLeft = 30;
+    this.state.timeLeft = TURN_SECONDS;
     this.broadcastState();
     this.startTimer();
   }
@@ -578,18 +861,7 @@ export default class DraftServer implements PartyServer {
       if ('prerequisite' in e && e.prerequisite) {
         if (!Object.values(player.draft).includes(e.prerequisite)) return false;
       }
-      if (e.id === 'sukunas-fingers') {
-        const hasVessel = Object.values(player.draft).some((id: any) => {
-          if (!id) return false;
-          if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-          const char = characters.find((c) => c.id === id);
-          return !!(
-            char?.loreDescription &&
-            (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-          );
-        });
-        if (!hasVessel) return false;
-      }
+      if (e.id === 'sukunas-fingers' && !hasSukunaVessel(player.draft)) return false;
       return true;
     });
 
@@ -609,82 +881,74 @@ export default class DraftServer implements PartyServer {
   }
 
   autoPickForActivePlayer() {
-    // Stop the timer immediately to prevent double-fires
-    if (this.timerInterval) clearInterval(this.timerInterval);
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
 
     const pIndex = this.state.activePlayer;
     const player = this.state.players[pIndex];
     if (!player) return this.advanceTurn();
-
-    const statsList = [
-      'strength',
-      'speed',
-      'durability',
-      'ce',
-      'ct',
-      'body',
-      'tool',
-      'specialPower1',
-      'specialPower2',
-      'shikigami',
-      'domainExpansion',
-      'iq',
-    ];
 
     if (this.state.draftMode === 'gamble') {
       const gState = this.state.gambleStates[player.id];
       const rolledStat = this.state.currentRollingStat;
 
       if (rolledStat && player.draft[rolledStat] !== null) {
-        // Player already rolled a stat this turn and has a value — just accept it
         this.state.currentRollingStat = null;
         this.advanceTurn();
-      } else {
-        // Player hasn't rolled anything this turn — auto-roll a random stat for them
-        const emptyStats = statsList.filter((s) => player.draft[s] === null);
-        if (emptyStats.length === 0) {
-          this.state.currentRollingStat = null;
-          return this.advanceTurn();
-        }
-        // Only roll a stat the player could still legally roll.
-        const rollable = emptyStats.filter(
-          (s) => (gState.statRolls[s] || 0) < this.state.gambleConfig.rollsPerStat
-        );
-        if (rollable.length === 0 || gState.remainingTotal <= 0) {
-          this.state.currentRollingStat = null;
-          return this.advanceTurn();
-        }
-        const statToResolve = rollable[Math.floor(Math.random() * rollable.length)];
-
-        const randomId = this.pickEntityFor(player, statCategoryMap[statToResolve]);
-        if (!randomId) {
-          this.state.currentRollingStat = null;
-          return this.advanceTurn();
-        }
-
-        this.state.gambleStates[player.id] = {
-          ...gState,
-          remainingTotal: gState.remainingTotal - 1,
-          statRolls: {
-            ...gState.statRolls,
-            [statToResolve]: (gState.statRolls[statToResolve] || 0) + 1,
-          },
-        };
-        player.draft[statToResolve] = randomId;
-        this.state.currentRollingStat = null;
-        this.advanceTurn();
+        return;
       }
-    } else {
-      const emptyStats = statsList.filter((s) => player.draft[s] === null);
-      if (emptyStats.length === 0) return this.advanceTurn();
-      const randomStat = emptyStats[Math.floor(Math.random() * emptyStats.length)];
 
-      const randomId = this.pickEntityFor(player, statCategoryMap[randomStat]);
-      if (!randomId) return this.advanceTurn();
-
-      player.draft[randomStat] = randomId;
+      const emptyStats = REQUIRED_STATS.filter((s) => player.draft[s] === null);
+      if (emptyStats.length === 0) {
+        this.state.currentRollingStat = null;
+        this.advanceTurn();
+        return;
+      }
+      const rollable = emptyStats.filter(
+        (s) =>
+          gState &&
+          (gState.statRolls[s] || 0) < this.state.gambleConfig.rollsPerStat &&
+          this.getLegalPool(pIndex, s).length > 0
+      );
+      if (rollable.length === 0 || !gState || gState.remainingTotal <= 0) {
+        this.state.currentRollingStat = null;
+        this.advanceTurn();
+        return;
+      }
+      const statToResolve = rollable[Math.floor(Math.random() * rollable.length)];
+      const nextGambleState = applyGambleRollCost(
+        gState,
+        statToResolve,
+        false,
+        this.state.gambleConfig.rollsPerStat
+      );
+      const rolledId = nextGambleState ? this.rollGambleEntity(pIndex, statToResolve, false) : null;
+      if (!nextGambleState || !rolledId) {
+        this.state.currentRollingStat = null;
+        this.advanceTurn();
+        return;
+      }
+      this.state.gambleStates[player.id] = nextGambleState;
+      player.draft[statToResolve] = rolledId;
+      this.pruneDraft(pIndex);
+      this.state.currentRollingStat = null;
       this.advanceTurn();
+      return;
     }
+
+    const emptyStats = REQUIRED_STATS.filter((s) => player.draft[s] === null);
+    if (emptyStats.length === 0) return this.advanceTurn();
+    const randomStat = emptyStats[Math.floor(Math.random() * emptyStats.length)];
+    const randomId = this.pickEntityFor(player, statCategoryMap[randomStat]);
+    if (!randomId) return this.advanceTurn();
+    player.draft[randomStat] = randomId;
+    this.advanceTurn();
+  }
+
+  logReject(type: string, senderId: string, reason: string) {
+    console.log(`[party][reject] type=${type} sender=${senderId} reason=${reason}`);
   }
 
   broadcastState() {
