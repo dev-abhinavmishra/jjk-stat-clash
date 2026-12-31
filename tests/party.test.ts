@@ -70,6 +70,7 @@ const makeDraft = (overrides: Partial<ClashDraft>): ClashDraft => ({
 beforeEach(() => {
   vi.useFakeTimers();
   servers = [];
+  vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -95,10 +96,55 @@ describe('PartyKit server trust and validation', () => {
     expect(server.state.players[0].name).toBe('Player 1');
 
     send(server, c1, { type: 'updateName', name: `  ${'A'.repeat(80)}\u0000 ` });
-    expect(server.state.players[0].name).toBe('A'.repeat(20));
+    expect(server.state.players[0].name).toBe('Player 1');
+    send(server, c1, { type: 'updateName', name: 'A'.repeat(21) });
+    expect(server.state.players[0].name).toBe('Player 1');
 
     send(server, c1, { type: 'updateName', name: '   ' });
-    expect(server.state.players[0].name).toBe('A'.repeat(20));
+    expect(server.state.players[0].name).toBe('Player 1');
+
+    send(server, c1, { type: 'updateName', name: '  Alice  ' });
+    expect(server.state.players[0].name).toBe('Alice');
+    const logs = (console.log as any).mock.calls.map((call: any[]) => call[0]).join('\n');
+    expect(logs).toContain('[party][reject] type=updateName');
+  });
+
+  it('logs and refuses all four old client attacks', () => {
+    const { server } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    startDrafting(server, c1, c2, 'gamble');
+
+    // 1. Bad name
+    send(server, c1, { type: 'updateName', name: '<script>'.repeat(5) });
+    expect(server.state.players[0].name).toBe('Player 1');
+
+    // 2. Mode change mid-game
+    send(server, c1, { type: 'setDraftMode', mode: 'normal' });
+    expect(server.state.draftMode).toBe('gamble');
+
+    // 3. recordWin with the wrong winner
+    send(server, c1, { type: 'recordWin', winners: [1] });
+    expect(server.state.roundWins).toEqual([0, 0]);
+
+    // 4. gambleRoll with another player's id
+    send(server, c1, {
+      type: 'gambleRoll',
+      stat: 'strength',
+      isLucky: false,
+      playerId: 'c2',
+    });
+    expect(server.state.players[0].draft.strength).toBeNull();
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(50);
+
+    const logs = (console.log as any).mock.calls.map((call: any[]) => call[0]).join('\n');
+    expect(logs).toContain('[party][reject] type=updateName');
+    expect(logs).toContain('[party][reject] type=setDraftMode');
+    expect(logs).toContain('phase=drafting game already started');
+    expect(logs).toContain('[party][reject] type=recordWin');
+    expect(logs).toContain('claimed=[1]');
+    expect(logs).toContain('[party][reject] type=gambleRoll');
+    expect(logs).toContain('spoofed playerId=c2');
   });
 
   it('enforces maxPlayers on join and validates host settings and phases', () => {

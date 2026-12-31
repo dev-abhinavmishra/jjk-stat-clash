@@ -218,6 +218,9 @@ export default class DraftServer implements PartyServer {
     // Reconnection must work even when the room is at capacity.
     const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
     if (existingPlayer) {
+      console.log(
+        `[party][connect] existing player reconnect id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
+      );
       this.broadcastState();
       return;
     }
@@ -255,6 +258,9 @@ export default class DraftServer implements PartyServer {
   }
 
   onClose(conn: Connection) {
+    console.log(
+      `[party][close] id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
+    );
     if (this.state.draftPhase === 'setup') {
       const index = this.state.players.findIndex((p: any) => p.id === conn.id);
       if (index !== -1) {
@@ -301,11 +307,21 @@ export default class DraftServer implements PartyServer {
       return;
     }
 
-    if (data.type === 'setDraftMode' && isHost && phase === 'setup') {
-      if (data.mode === 'normal' || data.mode === 'gamble') {
-        this.state.draftMode = data.mode;
-        this.broadcastState();
+    if (data.type === 'setDraftMode') {
+      if (!isHost) {
+        this.logReject('setDraftMode', sender.id, 'sender is not host');
+        return;
       }
+      if (phase !== 'setup') {
+        this.logReject('setDraftMode', sender.id, `phase=${phase} game already started`);
+        return;
+      }
+      if (data.mode !== 'normal' && data.mode !== 'gamble') {
+        this.logReject('setDraftMode', sender.id, `invalid mode=${String(data.mode)}`);
+        return;
+      }
+      this.state.draftMode = data.mode;
+      this.broadcastState();
       return;
     }
 
@@ -326,6 +342,11 @@ export default class DraftServer implements PartyServer {
         Math.min(50, totalRolls),
         Math.max(0, readInt(data.config.luckyRolls, current.luckyRolls))
       );
+      if (typeof data.config.totalRolls === 'number' && data.config.totalRolls < 12) {
+        console.log(
+          `[party][config] totalRolls below minimum: requested=${data.config.totalRolls} actual=${totalRolls} min=12`
+        );
+      }
       this.state.gambleConfig = { totalRolls, luckyRolls, rollsPerStat };
       this.state.players.forEach((p: any) => {
         this.state.gambleStates[p.id] = {
@@ -361,18 +382,36 @@ export default class DraftServer implements PartyServer {
       return;
     }
 
-    if (data.type === 'updateName' && pIndex !== -1) {
-      if (
-        !['setup', 'banning', 'drafting', 'draftComplete'].includes(phase) ||
-        typeof data.name !== 'string'
-      ) {
+    if (data.type === 'updateName') {
+      if (pIndex === -1) {
+        this.logReject('updateName', sender.id, 'player is not in room');
         return;
       }
-      const cleaned = data.name
-        .replace(/[\u0000-\u001f\u007f]/g, '')
-        .trim()
-        .slice(0, MAX_NAME_LENGTH);
-      if (!cleaned) return;
+      if (!['setup', 'banning', 'drafting', 'draftComplete'].includes(phase)) {
+        this.logReject('updateName', sender.id, `phase=${phase}`);
+        return;
+      }
+      if (typeof data.name !== 'string') {
+        this.logReject('updateName', sender.id, 'name is not a string');
+        return;
+      }
+      if (/[\u0000-\u001f\u007f]/.test(data.name)) {
+        this.logReject('updateName', sender.id, 'name has control characters');
+        return;
+      }
+      const cleaned = data.name.trim();
+      if (!cleaned) {
+        this.logReject('updateName', sender.id, 'name is empty');
+        return;
+      }
+      if (cleaned.length > MAX_NAME_LENGTH) {
+        this.logReject(
+          'updateName',
+          sender.id,
+          `name too long (${cleaned.length} > ${MAX_NAME_LENGTH})`
+        );
+        return;
+      }
       this.state.players[pIndex].name = cleaned;
       this.broadcastState();
       return;
@@ -482,16 +521,61 @@ export default class DraftServer implements PartyServer {
     }
 
     if (data.type === 'gambleRoll') {
+      // Clients may only roll for themselves. Reject any spoofed player identity.
+      const idFields = [
+        'playerId',
+        'targetId',
+        'targetPlayerId',
+        'forPlayerId',
+        'userId',
+        'socketId',
+      ];
+      for (const field of idFields) {
+        if (data[field] !== undefined && data[field] !== null && data[field] !== sender.id) {
+          this.logReject(
+            'gambleRoll',
+            sender.id,
+            `spoofed ${field}=${String(data[field])} actual=${sender.id}`
+          );
+          return;
+        }
+      }
       if (
-        pIndex === -1 ||
+        data.playerIndex !== undefined &&
+        data.playerIndex !== null &&
+        data.playerIndex !== pIndex
+      ) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `spoofed playerIndex=${String(data.playerIndex)} actual=${pIndex}`
+        );
+        return;
+      }
+      if (pIndex === -1) {
+        this.logReject('gambleRoll', sender.id, 'player is not in room');
+        return;
+      }
+      if (
         pIndex !== this.state.activePlayer ||
         phase !== 'drafting' ||
         this.state.draftMode !== 'gamble'
       ) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `not allowed: activePlayer=${this.state.activePlayer} phase=${phase} mode=${this.state.draftMode}`
+        );
         return;
       }
-      if (typeof data.stat !== 'string' || !VALID_STATS.has(data.stat)) return;
-      if (typeof data.isLucky !== 'boolean') return;
+      if (typeof data.stat !== 'string' || !VALID_STATS.has(data.stat)) {
+        this.logReject('gambleRoll', sender.id, `invalid stat=${String(data.stat)}`);
+        return;
+      }
+      if (typeof data.isLucky !== 'boolean') {
+        this.logReject('gambleRoll', sender.id, 'isLucky is not a boolean');
+        return;
+      }
 
       const stat = data.stat;
       const isLucky = stat !== 'bindingVow' && data.isLucky;
@@ -507,7 +591,14 @@ export default class DraftServer implements PartyServer {
       // is no larger than the unfilled required slots, filled slots lock and
       // cannot be re-rolled.
       const emptyRequiredCount = REQUIRED_STATS.filter((s) => player.draft[s] === null).length;
-      if (gState.remainingTotal <= emptyRequiredCount && player.draft[stat] !== null) return;
+      if (gState.remainingTotal <= emptyRequiredCount && player.draft[stat] !== null) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `filled slot ${stat} locked: remainingTotal=${gState.remainingTotal} emptyRequired=${emptyRequiredCount}`
+        );
+        return;
+      }
 
       const nextGambleState = applyGambleRollCost(
         gState,
@@ -548,6 +639,14 @@ export default class DraftServer implements PartyServer {
 
     // recordWin from clients is intentionally ignored: the server calculates the
     // clash winner itself when all players confirm the reset.
+    if (data.type === 'recordWin') {
+      this.logReject(
+        'recordWin',
+        sender.id,
+        `client winners ignored: claimed=${JSON.stringify(data.winners)}`
+      );
+      return;
+    }
 
     if (data.type === 'readyToReset' && pIndex !== -1 && phase === 'comparing') {
       if (this.state.readyToReset[pIndex]) return;
@@ -750,6 +849,10 @@ export default class DraftServer implements PartyServer {
     if (!randomId) return this.advanceTurn();
     player.draft[randomStat] = randomId;
     this.advanceTurn();
+  }
+
+  logReject(type: string, senderId: string, reason: string) {
+    console.log(`[party][reject] type=${type} sender=${senderId} reason=${reason}`);
   }
 
   broadcastState() {

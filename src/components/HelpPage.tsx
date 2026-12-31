@@ -258,7 +258,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                           </li>
                           <li>
                             <span className="text-red-400">Durability:</span> Defense and staying
-                            power. Scored in its own row; physical stat with higher Black Flash odds
+                            power. Scored in its own row; Life Gamble sets it to 1
                           </li>
                           <li>
                             <span className="text-red-400">Body:</span> Physical mastery. Its
