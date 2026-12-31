@@ -1131,9 +1131,9 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       burst = k;
       camPos.lerpVectors(introCam1, v3(...preset.wideCam), k);
       camTarget.lerpVectors(introTarget1, v3(...preset.wideTarget), k);
-      fov = 34 + (preset.wideFov - 34) * k;
-      shake = 0.17 * (1 - u * 0.55);
-      roll = 0.03 * (1 - u * 0.5);
+      fov = 33.4 + (preset.wideFov - 33.4) * k;
+      shake = 0.17 * (1 - u) + 0.022 * u;
+      roll = 0.03 * smooth(clamp01(u / 0.12)) * (1 - u);
       if (fighter)
         applyPose(fighter, lerpPose(handsign, POSE_RELEASE, smooth(clamp01((t - 1.5) / 0.14))));
       auraO = 0.95;
@@ -1198,8 +1198,8 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       const settleTarget = v3(...preset.settleTarget);
       camPos.lerpVectors(wideCam, settleCam, 0.22 + u * 0.78);
       camTarget.lerpVectors(wideTarget, settleTarget, 0.22 + u * 0.78);
-      fov = preset.wideFov - 1.4;
-      shake = 0.012 * (1 - u * 0.5);
+      fov = preset.wideFov - 1.4 * smooth(clamp01((t - 3.15) / 0.6));
+      shake = 0.0132 * (1 - u * 0.5);
       if (fighter) applyPose(fighter, clamped(POSE_HERO, t, 0.85));
       auraO = 0.66 + Math.sin(t * 3.6) * 0.05;
       casterLight.intensity = 32;

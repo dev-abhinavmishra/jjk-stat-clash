@@ -502,13 +502,14 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
       camPos.lerpVectors(v3(0.16, 1.52, 4.95), v3(-0.7, 2.0, 7.35), easeOutCubic(u));
       camTarget.lerpVectors(v3(0, 1.7, 0.75), v3(0, 1.82, 0.55), u);
       fov = 31 + u * (PHASE_CAMERA.holdFov - 31);
-      shake = 0.02 * (1 - u);
+      shake = PHASE_CAMERA.impactShake * 0.55 * (1 - u);
+      roll = Math.sin(t * 62) * 0.018 * (1 - u);
     } else {
       const u = smooth(raw);
       camPos.lerpVectors(v3(-0.7, 2.0, 7.35), v3(0.05, 1.62, 6.2), u);
-      camTarget.set(0, 1.86, 0.5);
+      camTarget.lerpVectors(v3(0, 1.82, 0.55), v3(0, 1.86, 0.5), u);
       fov = PHASE_CAMERA.holdFov;
-      shake = 0.007;
+      shake = 0.007 * smooth(clamp01(raw * 8));
     }
 
     applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.68);

@@ -1,12 +1,42 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LegacyPhaseTransition } from './PhaseTransitionLegacy';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
-import { PHASE_TIMINGS, pickPhaseVariant } from '../cutscenes/phaseTransition/timings';
 
 const PhaseTransitionCutscene = lazy(
   () => import('../cutscenes/phaseTransition/PhaseTransitionCutscene')
 );
+const LegacyPhaseTransition = lazy<React.ComponentType<PhaseTransitionProps>>(async () => {
+  try {
+    const m = await import('./PhaseTransitionLegacy');
+    return { default: m.LegacyPhaseTransition };
+  } catch {
+    return {
+      default: function FailedLegacyTransition(props) {
+        const fired = React.useRef(false);
+        React.useEffect(() => {
+          if (fired.current) return;
+          fired.current = true;
+          props.onPhaseSwap();
+          props.onComplete();
+        }, [props]);
+        return null;
+      },
+    };
+  }
+});
+
+/** Safety timeout for a cutscene that stalls before/after its own swap beat. */
+const SWAP_SAFETY_TIMEOUT_MS = 6500;
+
+type PhaseVariant = 'lottery' | 'draft' | 'seal';
+
+/** Local copy of the routing regex so `timings` stays out of ordinary play. */
+function pickPhaseVariant(topKanji: string, topEnglish: string, bottomTitle: string): PhaseVariant {
+  const hay = `${topKanji} ${topEnglish} ${bottomTitle}`.toLowerCase();
+  if (/lottery|運命|抽/.test(hay)) return 'lottery';
+  if (/draft|選別|選定/.test(hay)) return 'draft';
+  return 'seal';
+}
 
 interface PhaseTransitionProps {
   onPhaseSwap: () => void;
@@ -34,8 +64,19 @@ function LoadProbe({ onLoad }: { onLoad: () => void }) {
  * (no black frame); a small hint fades in only if the wait is noticeable and
  * a tap / Space / Esc jumps straight to the classic overlay.
  */
-function PhaseLoadingFallback({ onSkip }: { onSkip: () => void }) {
+export function PhaseLoadingFallback({
+  onSkip,
+  hint = 'Loading transition',
+  timeoutMs,
+}: {
+  onSkip: () => void;
+  hint?: string;
+  /** Auto-continue if the pending chunk never arrives. */
+  timeoutMs?: number;
+}) {
   const [showHint, setShowHint] = useState(false);
+  const skipRef = useRef(onSkip);
+  skipRef.current = onSkip;
   useEffect(() => {
     const timer = window.setTimeout(() => setShowHint(true), 250);
     return () => window.clearTimeout(timer);
@@ -44,27 +85,32 @@ function PhaseLoadingFallback({ onSkip }: { onSkip: () => void }) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === 'Space' || event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
-        onSkip();
+        skipRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [onSkip]);
+  }, []);
+  useEffect(() => {
+    if (!timeoutMs) return;
+    const timer = window.setTimeout(() => skipRef.current(), timeoutMs);
+    return () => window.clearTimeout(timer);
+  }, [timeoutMs]);
   return (
     <div
       className="fixed inset-0 z-[100] cursor-pointer"
       role="status"
       aria-live="polite"
-      aria-label="Loading phase transition"
+      aria-label={hint}
       data-testid="phase-loading"
       onPointerDown={(event) => {
         event.preventDefault();
-        onSkip();
+        skipRef.current();
       }}
     >
       {showHint && (
         <div className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-red-900/40 bg-zinc-950/90 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-zinc-300">
-          Loading transition · Tap to continue
+          {hint} · Tap to continue
         </div>
       )}
     </div>
@@ -83,6 +129,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   const enabled = useMemo(() => canAutoPlayCutscenes(), []);
   const [fallback, setFallback] = useState(!enabled);
   const [loaded, setLoaded] = useState(false);
+  const [legacyLoaded, setLegacyLoaded] = useState(false);
 
   const swappedRef = useRef(false);
   const firedRef = useRef(false);
@@ -92,7 +139,6 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   completeRef.current = onComplete;
 
   const variant = pickPhaseVariant(topKanji, topEnglish, bottomTitle);
-  const timing = PHASE_TIMINGS[variant];
 
   const callSwap = useCallback(() => {
     if (swappedRef.current) return;
@@ -110,21 +156,30 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   finishRef.current = finish;
 
   const markLoaded = useCallback(() => setLoaded(true), []);
+  const markLegacyLoaded = useCallback(() => setLegacyLoaded(true), []);
   const fallbackNow = useCallback(() => setFallback(true), []);
+  const skipToEnd = useCallback(() => finishRef.current(), []);
+
+  // While the legacy chunk itself downloads (or stalls), keep a skip panel and
+  // auto-continue so the draft flow still never hangs.
+  useEffect(() => {
+    if (!fallback || legacyLoaded) return;
+    const timer = window.setTimeout(() => {
+      if (!firedRef.current) finishRef.current();
+    }, SWAP_SAFETY_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [fallback, legacyLoaded]);
 
   // Safety net for the phase swap: the cutscene fires `onSwapBeat` at its own
   // impact beat (after it has actually loaded); this timer only covers a scene
   // that stalls mid-way, and starts counting once the chunk is mounted.
   useEffect(() => {
     if (!enabled || fallback || !loaded) return;
-    const timer = window.setTimeout(
-      () => {
-        if (!firedRef.current) callSwap();
-      },
-      timing.swapAt * 1000 + 1800
-    );
+    const timer = window.setTimeout(() => {
+      if (!firedRef.current) callSwap();
+    }, SWAP_SAFETY_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [enabled, fallback, loaded, callSwap, timing.swapAt]);
+  }, [enabled, fallback, loaded, callSwap]);
 
   // Never hang on a slow or broken lazy chunk.
   useEffect(() => {
@@ -136,7 +191,14 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   }, [enabled, fallback, loaded]);
 
   if (fallback) {
-    return <LegacyPhaseTransition {...props} />;
+    return (
+      <Suspense
+        fallback={<PhaseLoadingFallback hint="Loading legacy transition" onSkip={skipToEnd} />}
+      >
+        <LoadProbe onLoad={markLegacyLoaded} />
+        <LegacyPhaseTransition {...props} />
+      </Suspense>
+    );
   }
 
   return (

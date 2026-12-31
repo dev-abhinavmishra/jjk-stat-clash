@@ -416,9 +416,9 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       const u = easeOutCubic(clamp01((t - T_LOCK1) / 0.34));
       camPos.lerpVectors(v3(0.2, 1.82, 6.9), v3(-1.05, 1.95, 5.5), u);
       camTarget.lerpVectors(v3(0, 1.85, 0.2), v3(-1.3, 2.28, 0.1), u);
-      fov = 38.5 - (1 - u) * 1.5;
+      fov = 38.5 - u * 1.3;
       shake = 0.012 + fresh[0] * 0.11;
-      roll = -0.025 + fresh[0] * 0.02;
+      roll = -0.025 + Math.sin((t - T_LOCK1) * 48) * 0.006 * fresh[0];
     } else if (beat.id === 'lock2') {
       const u = easeOutCubic(clamp01((t - T_LOCK2) / 0.32));
       camPos.lerpVectors(
@@ -429,16 +429,18 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       camTarget.lerpVectors(v3(-1.3, 2.28, 0.1), v3(0, 2.32, 0.1), 1 - Math.pow(1 - u, 2));
       fov = 37.2;
       shake = 0.01 + fresh[1] * 0.11 + fresh[0] * 0.04;
-      roll = 0.018 - fresh[1] * 0.025;
+      const rollU = smooth(clamp01((t - T_LOCK2) / 0.6));
+      roll = -0.025 + rollU * 0.043 + Math.sin((t - T_LOCK2) * 48) * 0.006 * fresh[1];
     } else if (beat.id === 'lock3') {
-      // Same close-lens impact as Barrier and Lottery, then pull back to the hero.
+      // Same close-lens impact as Barrier and Lottery, eased in so it does not pop.
       const u = smooth(clamp01((t - T_LOCK3) / 1.05));
       const punch = 1 - smooth(clamp01((t - T_LOCK3) / 0.5));
+      const lensIn = smooth(clamp01((t - T_LOCK3) / 0.22));
       camPos.lerpVectors(v3(0.35, 1.98, 5.25), v3(1.25, 1.86, 6.9), u);
       camTarget.lerpVectors(v3(0, 2.32, 0.1), v3(0.15, 2.1, 0.25), u);
-      fov = PHASE_CAMERA.impactFov + u * 10.8;
-      shake = 0.01 + fresh[2] * 0.12 + punch * 0.18;
-      roll = 0.022 * (1 - u) + Math.sin(t * 62) * 0.025 * punch;
+      fov = 37.2 - lensIn * (37.2 - PHASE_CAMERA.impactFov) + u * 10.8;
+      shake = 0.008 + fresh[2] * 0.12 * smooth(clamp01((T_WALK - t) / 0.35)) + punch * 0.18;
+      roll = 0.018 * (1 - u) + Math.sin((t - T_LOCK3) * 60) * 0.018 * punch;
     } else if (beat.id === 'walk') {
       const u = smooth(clamp01((t - T_WALK) / 0.8));
       camPos.lerpVectors(v3(1.25, 1.86, 6.9), v3(-0.1, 1.74, 7.9), u);
@@ -448,9 +450,9 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
     } else {
       const u = smooth(clamp01((t - T_HOLD) / (DURATION - T_HOLD)));
       camPos.lerpVectors(v3(-0.1, 1.74, 7.9), v3(-0.25, 1.6, 7.25), u);
-      camTarget.set(0.45, 1.9, 0.3);
+      camTarget.lerpVectors(v3(0.45, 1.88, 0.3), v3(0.45, 1.9, 0.3), u);
       fov = 38.8 - u * (38.8 - PHASE_CAMERA.holdFov);
-      shake = 0.006;
+      shake = 0.008 - u * 0.002 + pulse(t, T_HOLD - 0.1, 0.3) * 0.05;
     }
 
     applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.66);

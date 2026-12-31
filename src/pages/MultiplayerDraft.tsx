@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePartySocket from 'partysocket/react';
 import { characters, statsList, statCategoryMap, Entity } from '../data/characters';
@@ -9,8 +9,33 @@ import {
   bindingVows,
 } from '../components/PlayerCard';
 import { Comparison } from '../components/Comparison';
-import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
-import { PhaseTransition } from '../components/PhaseTransition';
+import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
+
+const CursedConvergenceTransition = lazy<
+  React.ComponentType<{
+    players?: DraftSelection[];
+    onPhaseSwap: () => void;
+    onComplete: () => void;
+  }>
+>(async () => {
+  try {
+    const m = await import('../components/CursedConvergenceTransition');
+    return { default: m.CursedConvergenceTransition };
+  } catch {
+    return {
+      default: function FailedConvergenceTransition(props) {
+        const fired = React.useRef(false);
+        React.useEffect(() => {
+          if (fired.current) return;
+          fired.current = true;
+          props.onPhaseSwap();
+          props.onComplete();
+        }, [props]);
+        return null;
+      },
+    };
+  }
+});
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
@@ -929,19 +954,33 @@ export default function MultiplayerDraft() {
           </div>
         )}
 
-        <AnimatePresence>
-          {gameState.draftPhase === 'transitioning' && (
-            <CursedConvergenceTransition
-              players={gameState.players.map((p: any) => p.draft)}
-              onPhaseSwap={() => {}}
-              onComplete={() => {
+        <Suspense
+          fallback={
+            <PhaseLoadingFallback
+              hint="Loading clash transition"
+              timeoutMs={6500}
+              onSkip={() => {
                 if (isHost) {
                   socket.send(JSON.stringify({ type: 'startComparing' }));
                 }
               }}
             />
-          )}
-        </AnimatePresence>
+          }
+        >
+          <AnimatePresence>
+            {gameState.draftPhase === 'transitioning' && (
+              <CursedConvergenceTransition
+                players={gameState.players.map((p: any) => p.draft)}
+                onPhaseSwap={() => {}}
+                onComplete={() => {
+                  if (isHost) {
+                    socket.send(JSON.stringify({ type: 'startComparing' }));
+                  }
+                }}
+              />
+            )}
+          </AnimatePresence>
+        </Suspense>
 
         {gameState.draftPhase === 'comparing' && (
           <div className="w-full flex justify-center pb-24 relative z-20">

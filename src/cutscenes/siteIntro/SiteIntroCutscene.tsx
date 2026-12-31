@@ -405,10 +405,11 @@ function setupSite(ctx: CutsceneSetupContext, preset: SitePreset) {
       arrivalK = k;
       const startCam = v3(0.55, 1.44, 4.38);
       camPos.lerpVectors(startCam, v3(0.5, 1.4, 4.12), k);
-      camTarget.set(0, 1.5, 0.85);
-      fov = 36.4;
-      shake = 0.11 * (1 - u * 0.55);
-      roll = 0.02 * (1 - u * 0.5);
+      camTarget.set(0, 1.49 + 0.01 * k, 0.85);
+      fov = 37.5 - k * 1.1;
+      shake = 0.11 - u * 0.09;
+      const flightRoll = Math.sin(1.95 * 2.4) * 0.008;
+      roll = flightRoll + (0.01 - flightRoll) * smooth(u);
       applyPose(hero, power);
       auraO = 0.9;
       heroLight.intensity = 48;
@@ -436,8 +437,9 @@ function setupSite(ctx: CutsceneSetupContext, preset: SitePreset) {
       const u = smooth((t - 2.5) / (DURATION - 2.5));
       camPos.lerpVectors(v3(0.5, 1.4, 4.12), v3(0.32, 1.35, 3.88), u);
       camTarget.set(0, 1.5, 0.85);
-      fov = 36;
-      shake = 0.01 * (1 - u * 0.6);
+      fov = 36.4 - u * 0.4;
+      shake = 0.02 - u * 0.014;
+      roll = 0.01 * (1 - u);
       applyPose(hero, lerpPose(power, heroPose, smooth(clamp01((t - 2.5) / 0.38))));
       auraO = 0.68 + Math.sin(t * 3.8) * 0.05;
       heroLight.intensity = 34;

@@ -2,8 +2,8 @@ import React, { lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Film, Play, Sparkles } from 'lucide-react';
 import { CUTSCENES } from '../cutscenes/registry';
-import { CutsceneLoader } from '../cutscenes/CutsceneLoader';
 import { isWebGLAvailable, prefersReducedMotion } from '../cutscenes/utils';
+import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
 import { primeCutsceneAudio } from '../cutscenes/core/audio';
 import { CutsceneAudioControl } from '../components/CutsceneAudioControl';
 import type { CutsceneDefinition, CutscenePickerOption, CutsceneProps } from '../cutscenes/types';
@@ -256,7 +256,7 @@ export default function CutscenesPage() {
       </div>
 
       {active && activeDefinition && (
-        <CutsceneLoader
+        <CutsceneLoaderGate
           key={`${active.id}-${active.optionId}-${active.nonce}`}
           onFallback={() => setActive(null)}
           label={`Loading ${activeDefinition.title}`}
@@ -266,7 +266,7 @@ export default function CutscenesPage() {
             props={activeOption?.props ?? {}}
             onClose={() => setActive(null)}
           />
-        </CutsceneLoader>
+        </CutsceneLoaderGate>
       )}
     </div>
   );

@@ -1223,8 +1223,9 @@ export class BlackFlashEngine {
       } else {
         shot = 'hero';
         const hp = smooth(clamp01((u - 0.8) / 1.7));
-        camPos.lerpVectors(v3(0.5, 1.02, 8.8), v3(0.38, 1.16, 8.1), hp);
-        camTarget.set(0.5, 1.6, 0.2);
+        // Frame Yuji to the right of the title lockup instead of behind it.
+        camPos.lerpVectors(v3(0.5, 1.02, 8.6), v3(0.38, 1.16, 7.5), hp);
+        camTarget.set(-2.35, 1.5, 0.72);
         fov = 37;
         shake = 0;
       }

@@ -486,10 +486,20 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       shake = 0.012 + blur * 0.02;
     } else if (beat.id === 'drop') {
       const u = smooth(raw);
-      camPos.lerpVectors(v3(-1.0, 2.1, 6.4), v3(-0.65, 2.42, 5.65), u);
-      camTarget.lerpVectors(v3(0.4, 2.3, -0.15), v3(0.45, 2.35, -0.1), u);
-      fov = 34.5 - u * 3.6;
-      shake = 0.015 + (1 - u) * 0.012 + jolt * 0.035;
+      // Continue from the spin orbit instead of cutting the wheel sideways.
+      const spinElapsed = DECEL_START - SPIN_START;
+      const spinAng = 0.35 - spinElapsed * 0.56;
+      const spinR = 7.55 - spinElapsed * 1.25;
+      const spinEnd = v3(
+        0.4 + Math.sin(spinAng) * spinR,
+        1.95 + Math.sin(DECEL_START * 2.2) * 0.2,
+        Math.cos(spinAng) * spinR
+      );
+      camPos.lerpVectors(spinEnd, v3(-0.65, 2.42, 5.65), u);
+      camTarget.lerpVectors(v3(0.25, 2.16, -0.2), v3(0.45, 2.35, -0.1), u);
+      const spinFov = 38 - spinElapsed * 2.2;
+      fov = spinFov - u * (spinFov - 30.9);
+      shake = 0.015 + (1 - u) * 0.017 + jolt * 0.035;
       roll = 0.018 - u * 0.012;
     } else if (beat.id === 'impact') {
       const k = clamp01((t - LOCK_T) / 0.34);
@@ -503,13 +513,14 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       camPos.lerpVectors(v3(0.65, 2.3, 4.95), v3(-1.35, 1.95, 7.15), u);
       camTarget.lerpVectors(v3(0.55, 2.38, -0.1), v3(-0.65, 2.02, -0.15), u);
       fov = 30.1 + u * (PHASE_CAMERA.holdFov - 30.1);
-      shake = 0.02 * (1 - u);
+      shake = PHASE_CAMERA.impactShake * 0.6 * (1 - u);
+      roll = Math.sin(t * 64) * 0.0208 * (1 - u);
     } else {
       const u = smooth(clamp01((t - HOLD_T) / (DURATION - HOLD_T)));
       camPos.lerpVectors(v3(-1.35, 1.95, 7.15), v3(-1.2, 1.74, 7.0), u);
-      camTarget.set(-0.85, 2.04, -0.15);
+      camTarget.lerpVectors(v3(-0.65, 2.02, -0.15), v3(-0.85, 2.04, -0.15), u);
       fov = PHASE_CAMERA.holdFov;
-      shake = 0.006;
+      shake = 0.006 * smooth(clamp01((t - HOLD_T) / 0.3));
     }
 
     applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.66);

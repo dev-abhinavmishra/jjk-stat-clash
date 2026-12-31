@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef, lazy } from 'react';
+import React, { Suspense, useState, useEffect, useMemo, useRef, lazy } from 'react';
 import { characters, statLabels, statsList, pairings, Pairing } from '../data/characters';
 import { DraftSelection } from './PlayerCard';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Swords, Zap, Share2, Check, Sparkles } from 'lucide-react';
 import { ClashRow } from './ClashRow';
 import { ClashReport, ClashRound } from './ClashReport';
-import { HaloRays, CursedEmbers, ShockRing } from './TransitionFX';
 import { initializePlayer, recordMatchResult } from '../utils/leaderboard';
 import {
   achievements,
@@ -15,13 +14,25 @@ import {
 } from '../utils/achievements';
 import { addMatchRecord } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
-import { CutsceneLoader } from '../cutscenes/CutsceneLoader';
+import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
 
 // Three.js is only downloaded when a cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
 const FaceoffCutscene = lazy(() => import('../cutscenes/faceoff/FaceoffCutscene'));
 const DomainExpansionCutscene = lazy(() => import('../cutscenes/domain/DomainExpansionCutscene'));
 const WinnerRevealCutscene = lazy(() => import('../cutscenes/winner/WinnerRevealCutscene'));
+const VictoryAmbient = lazy<React.ComponentType>(async () => {
+  try {
+    const m = await import('./VictoryAmbient');
+    return { default: m.default };
+  } catch {
+    return {
+      default: function EmptyVictoryAmbient() {
+        return null;
+      },
+    };
+  }
+});
 
 type ActiveCutscene =
   | { kind: 'black-flash'; hits: number }
@@ -1116,7 +1127,6 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
           {/* Rotating halo rays + victory seal watermark + embers */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <HaloRays color="rgba(234,179,8,0.10)" />
             <motion.span
               aria-hidden
               initial={{ opacity: 0, scale: 1.4, rotate: -10 }}
@@ -1127,9 +1137,10 @@ Try it yourself: https://jjk-stat-clash.vercel.app
             >
               勝
             </motion.span>
-            <CursedEmbers count={14} color="rgba(234,179,8,0.7)" maxDelay={1.6} />
+            <Suspense fallback={null}>
+              <VictoryAmbient />
+            </Suspense>
           </div>
-          <ShockRing delay={0.55} color="rgba(234,179,8,0.55)" maxScale={4} />
 
           <motion.div
             animate={{ rotate: 360 }}
@@ -1333,7 +1344,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       )}
 
       {cutscene && (
-        <CutsceneLoader
+        <CutsceneLoaderGate
           key={`${cutscene.kind}-${cutsceneResume}`}
           onFallback={handleCutsceneError}
           label="Loading cutscene"
@@ -1365,7 +1376,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               onClose={handleCutsceneClose}
             />
           )}
-        </CutsceneLoader>
+        </CutsceneLoaderGate>
       )}
     </div>
   );
