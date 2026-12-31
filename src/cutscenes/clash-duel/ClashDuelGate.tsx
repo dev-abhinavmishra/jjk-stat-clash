@@ -1,11 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { duelSupported } from './guards';
+import {
+  clashRendererPreference,
+  clipsSupported,
+  duelSupported,
+  prefersReducedMotion,
+} from './guards';
 import type { ClashDuelHandle } from './index';
 
 type GatePhase = 'loading' | 'playing' | 'fallback' | 'done';
+type Renderer = 'clips' | '3d' | 'legacy' | null;
+
+type ActiveHandle = {
+  play(): void;
+  pause?(): void;
+  skip(): void;
+  dispose(): void;
+  readonly duration?: number;
+};
+
+/** Give up on a stalled chunk or first clip and fall through to the fallback. */
+const LOAD_WATCHDOG_MS = 9000;
 
 interface ClashDuelGateProps {
-  /** The existing clash transition, rendered when the duel is skipped by guards or errors. */
+  /** The existing clash transition, rendered when clips, the duel and guards all fail. */
   fallback: React.ReactNode;
   onPhaseSwap: () => void;
   onComplete: () => void;
@@ -14,10 +31,14 @@ interface ClashDuelGateProps {
 }
 
 /**
- * Drop-in replacement around the legacy clash transition. It calls onPhaseSwap
- * right away (so scoring/phase logic never waits on the duel), loads the 3D duel
- * lazily only when supported, and falls back to the legacy animation on any guard
- * failure or error. onComplete fires exactly once, on finish, skip or fallback.
+ * Drop-in wrapper around the legacy clash transition.
+ *
+ * Default renderer: the clip cutscene (real anime clips, its own lazy chunk and
+ * lazy video files). If the clips fail to load or prepare, the 3D duel takes
+ * over automatically; `?clash3d=1` or localStorage 'jjk-clash-renderer' = '3d'
+ * forces the 3D duel directly. If the 3D duel is unsupported (reduced motion,
+ * no WebGL) or fails, the legacy CSS transition runs. onPhaseSwap fires
+ * immediately and onComplete fires exactly once (finish, skip or fallback).
  */
 export function ClashDuelGate({
   fallback,
@@ -26,20 +47,23 @@ export function ClashDuelGate({
   className,
 }: ClashDuelGateProps) {
   const [phase, setPhase] = useState<GatePhase>('loading');
+  const [renderer, setRenderer] = useState<Renderer>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const handleRef = useRef<ClashDuelHandle | null>(null);
+  const handleRef = useRef<ActiveHandle | null>(null);
   const completedRef = useRef(false);
   const swappedRef = useRef(false);
   const skippedRef = useRef(false);
   const phaseRef = useRef<GatePhase>('loading');
+  const runRef = useRef(0);
+  const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCompleteRef = useRef(onComplete);
   const onPhaseSwapRef = useRef(onPhaseSwap);
   onCompleteRef.current = onComplete;
   onPhaseSwapRef.current = onPhaseSwap;
   phaseRef.current = phase;
 
-  // Single completion owner: duel finish/skip, fallback finish and every error
-  // path all funnel through here, so the parent's onComplete fires exactly once.
+  // Single completion owner: clips finish/skip, 3D finish/skip, fallback finish
+  // and every error path all funnel through here, so onComplete fires once.
   const finishOnce = useCallback((_reason: 'complete' | 'skip' | 'fallback' | 'error') => {
     if (completedRef.current) return;
     completedRef.current = true;
@@ -47,57 +71,82 @@ export function ClashDuelGate({
   }, []);
 
   useEffect(() => {
-    // phase swap happens immediately — the duel is purely cosmetic
+    // phase swap happens immediately — the cutscene is purely cosmetic
     if (!swappedRef.current) {
       swappedRef.current = true;
       onPhaseSwapRef.current();
     }
-    // guards: reduced motion or missing WebGL -> skip the 3D duel entirely
-    if (!duelSupported()) {
+    // Reduced motion skips every animated clash renderer, as before.
+    if (!clipsSupported()) {
+      setRenderer('legacy');
       setPhase('fallback');
       return;
     }
+
     let cancelled = false;
-    let watchdog: ReturnType<typeof setTimeout> | null = null;
-    const startFallback = () => {
-      if (cancelled || completedRef.current) return;
+    const clearWatchdog = () => {
+      if (watchdogRef.current) {
+        clearTimeout(watchdogRef.current);
+        watchdogRef.current = null;
+      }
+    };
+    const disposeHandle = () => {
       try {
         handleRef.current?.dispose();
       } catch {
         /* ignore */
       }
       handleRef.current = null;
+    };
+    const nextRun = () => ++runRef.current;
+
+    const showLegacy = (run: number) => {
+      if (cancelled || run !== runRef.current || completedRef.current) return;
+      clearWatchdog();
+      disposeHandle();
+      setRenderer('legacy');
       setPhase('fallback');
     };
 
-    const boot = async () => {
+    const start3D = async (run: number) => {
+      if (cancelled || run !== runRef.current || completedRef.current) return;
+      setRenderer('3d');
+      setPhase('loading');
+      if (!duelSupported()) {
+        showLegacy(run);
+        return;
+      }
+      clearWatchdog();
+      watchdogRef.current = setTimeout(() => {
+        if (!cancelled && run === runRef.current && phaseRef.current === 'loading') {
+          showLegacy(run);
+        }
+      }, LOAD_WATCHDOG_MS);
       try {
         const mod = await import('./index');
-        if (cancelled || skippedRef.current || phaseRef.current !== 'loading') return;
+        if (cancelled || run !== runRef.current || skippedRef.current) return;
         const el = containerRef.current;
         if (!el) throw new Error('no-duel-container');
-        const handle = await mod.mountClashDuel(el, {
+        const handle: ClashDuelHandle = await mod.mountClashDuel(el, {
           keys: false,
           quality: 'auto',
           debug: false,
           onDone: (reason) => {
-            if (cancelled) return;
-            try {
-              handleRef.current?.dispose();
-            } catch {
-              /* ignore */
-            }
-            handleRef.current = null;
+            if (cancelled || run !== runRef.current) return;
+            clearWatchdog();
+            disposeHandle();
             setPhase('done');
             finishOnce(reason);
           },
           onError: () => {
-            if (!cancelled && phaseRef.current === 'playing') startFallback();
+            if (!cancelled && run === runRef.current && phaseRef.current === 'playing') {
+              showLegacy(run);
+            }
           },
         });
-        // The watchdog may have switched to the legacy fallback while the chunk or
-        // models were still loading: never start an invisible duel on a detached node.
-        if (cancelled || skippedRef.current || phaseRef.current !== 'loading') {
+        // The watchdog may have switched to the legacy fallback while the chunk
+        // or models were still loading: never start an invisible duel.
+        if (cancelled || run !== runRef.current || skippedRef.current) {
           try {
             handle.dispose();
           } catch {
@@ -106,32 +155,86 @@ export function ClashDuelGate({
           return;
         }
         handleRef.current = handle;
+        clearWatchdog();
         setPhase('playing');
         handle.play();
-      } catch (err) {
-        if (!cancelled) {
-          // dynamic import failed, WebGL context failed, GLB failed to load, etc.
-          void err;
-          startFallback();
-        }
+      } catch {
+        showLegacy(run);
       }
     };
-    watchdog = setTimeout(() => {
-      // never let a stuck loader freeze the clash transition
-      if (phaseRef.current === 'loading') startFallback();
-    }, 9000);
-    void boot();
+
+    const startClips = async (run: number) => {
+      if (cancelled || run !== runRef.current || completedRef.current) return;
+      setRenderer('clips');
+      setPhase('loading');
+      clearWatchdog();
+      // Stalled clip chunk or first clip: hand over to the 3D duel fallback.
+      watchdogRef.current = setTimeout(() => {
+        if (cancelled || run !== runRef.current || phaseRef.current !== 'loading') return;
+        disposeHandle();
+        const fallbackRun = nextRun();
+        void start3D(fallbackRun);
+      }, LOAD_WATCHDOG_MS);
+      try {
+        const mod = await import('../clips');
+        if (cancelled || run !== runRef.current || skippedRef.current) return;
+        const el = containerRef.current;
+        if (!el) throw new Error('no-clip-container');
+        const handle = await mod.mountClashClips(el, {
+          quality: 'auto',
+          onDone: (reason) => {
+            if (cancelled || run !== runRef.current) return;
+            clearWatchdog();
+            disposeHandle();
+            setPhase('done');
+            finishOnce(reason);
+          },
+          onError: () => {
+            if (cancelled || run !== runRef.current) return;
+            clearWatchdog();
+            disposeHandle();
+            const fallbackRun = nextRun();
+            void start3D(fallbackRun);
+          },
+        });
+        // Skipped or superseded while the clip chunk / first clip was loading.
+        if (cancelled || run !== runRef.current || skippedRef.current) {
+          try {
+            handle.dispose();
+          } catch {
+            /* ignore */
+          }
+          return;
+        }
+        handleRef.current = handle;
+        clearWatchdog();
+        setPhase('playing');
+        handle.play();
+      } catch {
+        if (cancelled || run !== runRef.current) return;
+        disposeHandle();
+        const fallbackRun = nextRun();
+        void start3D(fallbackRun);
+      }
+    };
+
+    const initialRun = nextRun();
+    if (clashRendererPreference() === '3d') {
+      void start3D(initialRun);
+    } else {
+      void startClips(initialRun);
+    }
 
     return () => {
       cancelled = true;
-      if (watchdog) clearTimeout(watchdog);
-      if (phaseRef.current === 'playing' || phaseRef.current === 'loading') {
-        try {
-          handleRef.current?.dispose();
-        } catch {
-          /* ignore */
-        }
-        handleRef.current = null;
+      runRef.current++;
+      clearWatchdog();
+      const handle = handleRef.current;
+      handleRef.current = null;
+      try {
+        handle?.dispose();
+      } catch {
+        /* ignore */
       }
     };
   }, [finishOnce]);
@@ -141,6 +244,17 @@ export function ClashDuelGate({
     if (completedRef.current) return;
     if (phaseRef.current === 'loading') {
       skippedRef.current = true;
+      runRef.current++;
+      if (watchdogRef.current) {
+        clearTimeout(watchdogRef.current);
+        watchdogRef.current = null;
+      }
+      try {
+        handleRef.current?.dispose();
+      } catch {
+        /* ignore */
+      }
+      handleRef.current = null;
       setPhase('done');
       finishOnce('skip');
       return;
@@ -148,7 +262,7 @@ export function ClashDuelGate({
     if (phaseRef.current === 'playing') handleRef.current?.skip();
   }, [finishOnce]);
 
-  // Esc / Space / Enter skips the duel at any point
+  // Esc / Space / Enter skips the cutscene at any point
   useEffect(() => {
     if (phase !== 'playing' && phase !== 'loading') return;
     const onKey = (e: KeyboardEvent) => {
@@ -181,13 +295,14 @@ export function ClashDuelGate({
       aria-modal="true"
       aria-label="Gojo vs Sukuna clash duel"
       data-clash-duel-gate={phase}
+      data-clash-renderer={renderer ?? undefined}
     >
       <div ref={containerRef} className="absolute inset-0" />
       {(phase === 'playing' || phase === 'loading') && (
         <div className="absolute top-0 right-0 z-10 p-3 sm:p-5">
           <button
             type="button"
-            className="cd-skip-btn"
+            className="cc-skip-btn cd-skip-btn"
             onClick={requestSkip}
             aria-label="Skip clash animation"
           >

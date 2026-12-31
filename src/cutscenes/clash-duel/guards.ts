@@ -27,3 +27,30 @@ export function hasWebGL(): boolean {
 export function duelSupported(): boolean {
   return !prefersReducedMotion() && hasWebGL();
 }
+
+/** Renderer for the in-game clash cutscene. */
+export type ClashRendererPreference = 'clips' | '3d';
+export const CLASH_RENDERER_STORAGE_KEY = 'jjk-clash-renderer';
+
+/**
+ * Clips are the default clash renderer. The 3D duel stays behind a flag as the
+ * fallback: `?clash3d=1` in the URL (wins over storage) or
+ * `localStorage['jjk-clash-renderer'] = '3d'`. `?clash3d=0` forces clips.
+ */
+export function clashRendererPreference(): ClashRendererPreference {
+  if (typeof window === 'undefined') return 'clips';
+  try {
+    const param = new URLSearchParams(window.location.search).get('clash3d');
+    if (param === '1') return '3d';
+    if (param === '0') return 'clips';
+    if (window.localStorage?.getItem(CLASH_RENDERER_STORAGE_KEY) === '3d') return '3d';
+  } catch {
+    // Restricted storage or URL: keep the default.
+  }
+  return 'clips';
+}
+
+/** Clips need no WebGL; reduced motion still skips to the legacy overlay. */
+export function clipsSupported(): boolean {
+  return !prefersReducedMotion();
+}

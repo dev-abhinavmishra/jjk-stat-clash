@@ -1,0 +1,389 @@
+@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@700;800&family=Yuji+Syuku&family=Noto+Sans+JP:wght@500;800&display=swap');
+
+.cc-root {
+  --cc-font-display:
+    'Dela Gothic One', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'MS Gothic', sans-serif;
+  --cc-font-brush: 'Yuji Syuku', 'Shippori Mincho B1', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  --cc-font-mincho: 'Shippori Mincho B1', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  --cc-font-sans: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --cc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #030308;
+  font-family: var(--cc-font-sans);
+  -webkit-user-select: none;
+  user-select: none;
+  contain: layout paint style;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.cc-stage {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  background: #030308;
+}
+
+.cc-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cc-layer.is-active {
+  opacity: 1;
+}
+.cc-layer video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  pointer-events: none;
+}
+
+.cc-fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.cc-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 36%,
+    rgba(0, 0, 0, 0.32) 76%,
+    rgba(2, 2, 8, 0.72) 100%
+  );
+  opacity: 0;
+}
+
+.cc-titles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cc-flash,
+.cc-black,
+.cc-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.cc-flash {
+  background: #fff;
+}
+.cc-black {
+  background: #030308;
+}
+.cc-fade {
+  background: #030308;
+}
+
+/* ------------------------------------------------------------- title cards */
+.cc-kanji {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 0.92;
+  will-change: transform, opacity;
+}
+.cc-pos-center {
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+}
+.cc-pos-left {
+  left: 5%;
+  top: 24%;
+}
+.cc-pos-right {
+  right: 5%;
+  top: 24%;
+  text-align: right;
+}
+.cc-pos-mid-left {
+  left: 4%;
+  top: 38%;
+}
+.cc-pos-mid-right {
+  right: 4%;
+  top: 34%;
+  text-align: right;
+}
+.cc-pos-top {
+  left: 50%;
+  top: 10%;
+  transform: translateX(-50%);
+}
+.cc-pos-bottom {
+  left: 50%;
+  bottom: 11%;
+  transform: translateX(-50%);
+}
+.cc-kanji-inner {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, clip-path;
+}
+.cc-pos-left .cc-kanji-inner,
+.cc-pos-mid-left .cc-kanji-inner {
+  transform-origin: 0 50%;
+}
+.cc-pos-right .cc-kanji-inner,
+.cc-pos-mid-right .cc-kanji-inner {
+  transform-origin: 100% 50%;
+}
+.cc-pos-center .cc-kanji-inner,
+.cc-pos-top .cc-kanji-inner,
+.cc-pos-bottom .cc-kanji-inner {
+  align-items: center;
+  text-align: center;
+}
+.cc-pos-right .cc-kanji-inner,
+.cc-pos-mid-right .cc-kanji-inner {
+  align-items: flex-end;
+}
+
+.cc-size-sm .cc-kanji-text {
+  font-size: clamp(13px, 1.5vw, 21px);
+}
+.cc-size-md .cc-kanji-text {
+  font-size: clamp(17px, 2.1vw, 30px);
+}
+.cc-size-lg .cc-kanji-text {
+  font-size: clamp(27px, 4.4vw, 62px);
+}
+.cc-size-xl .cc-kanji-text {
+  font-size: clamp(42px, 7vw, 100px);
+}
+.cc-size-giant .cc-kanji-text {
+  font-size: clamp(72px, 15.5vw, 230px);
+}
+
+.cc-kanji-sub {
+  font-family: var(--cc-font-mono);
+  font-weight: 700;
+  font-size: clamp(9px, 1vw, 15px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  margin-top: 0.7em;
+  opacity: 0.92;
+}
+
+.cc-style-slam .cc-kanji-text {
+  font-family: var(--cc-font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #fff;
+  -webkit-text-stroke: 0.055em #07070c;
+  paint-order: stroke fill;
+  text-shadow:
+    var(--cc-ca, 3px) 0 0 rgba(255, 36, 80, 0.9),
+    calc(var(--cc-ca, 3px) * -1) 0 0 rgba(40, 205, 255, 0.9),
+    0 0 0.42em var(--cc-glow, rgba(255, 60, 60, 0.9));
+}
+.cc-style-slam .cc-kanji-sub {
+  color: #fff;
+  text-shadow:
+    0 0 12px var(--cc-glow, rgba(255, 60, 60, 0.9)),
+    1px 1px 0 #000;
+}
+.cc-style-brush .cc-kanji-text {
+  font-family: var(--cc-font-brush);
+  font-weight: 400;
+  color: #fff;
+  text-shadow:
+    calc(var(--cc-ca, 3px) * 0.8) 0 0 rgba(255, 36, 80, 0.85),
+    calc(var(--cc-ca, 3px) * -0.8) 0 0 rgba(40, 205, 255, 0.85),
+    0 0 0.35em var(--cc-glow, rgba(255, 60, 60, 0.85));
+}
+.cc-style-brush .cc-kanji-sub {
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+.cc-style-ink .cc-kanji-inner {
+  background: #f2eee2;
+  border: 0.075em solid #0b0a0d;
+  outline: 0.03em solid #f2eee2;
+  padding: 0.42em 0.72em 0.36em;
+  box-shadow:
+    0.11em 0.11em 0 #d81e3c,
+    -0.05em -0.05em 0 #1a7fd4,
+    0 0 0.9em rgba(0, 0, 0, 0.55);
+}
+.cc-style-ink .cc-kanji-text {
+  font-family: var(--cc-font-display);
+  color: #0b0a0d;
+  letter-spacing: 0.04em;
+  text-shadow:
+    var(--cc-ca, 3px) 0 0 rgba(216, 30, 60, 0.32),
+    calc(var(--cc-ca, 3px) * -1) 0 0 rgba(26, 127, 212, 0.32);
+}
+.cc-style-ink .cc-kanji-sub {
+  color: #0b0a0d;
+  opacity: 0.82;
+  margin-top: 0.55em;
+}
+.cc-style-vertical .cc-kanji-inner {
+  padding: 0.1em 0.12em;
+}
+.cc-style-vertical .cc-kanji-text {
+  font-family: var(--cc-font-brush);
+  color: #fff;
+  -webkit-text-stroke: 0.04em #0b0a0d;
+  paint-order: stroke fill;
+  letter-spacing: 0.08em;
+  line-height: 1.04;
+  text-shadow:
+    calc(var(--cc-ca, 3px) * 0.8) 0 0 rgba(255, 36, 80, 0.9),
+    calc(var(--cc-ca, 3px) * -0.8) 0 0 rgba(40, 205, 255, 0.9),
+    0 0 0.3em var(--cc-glow, rgba(255, 40, 60, 0.9));
+}
+.cc-style-vertical .cc-kanji-sub {
+  display: none;
+}
+.cc-style-tag .cc-kanji-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9em;
+  background: rgba(4, 6, 14, 0.74);
+  border-left: 0.32em solid var(--cc-accent, #fff);
+  padding: 0.45em 1.05em 0.42em 0.85em;
+  box-shadow: 0 0 1.4em rgba(0, 0, 0, 0.5);
+}
+.cc-style-tag .cc-kanji-text {
+  font-family: var(--cc-font-sans);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 0.7em var(--cc-glow, rgba(255, 255, 255, 0.5));
+}
+.cc-style-tag .cc-kanji-sub {
+  margin-top: 0;
+  color: var(--cc-accent, #fff);
+  opacity: 0.95;
+}
+.cc-style-band .cc-kanji-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.1em;
+  background: linear-gradient(90deg, rgba(6, 4, 12, 0.92), rgba(6, 4, 12, 0.55));
+  border-top: 0.09em solid var(--cc-accent, #fff);
+  border-bottom: 0.09em solid var(--cc-accent, #fff);
+  padding: 0.28em 1.4em 0.24em;
+  box-shadow: 0 0 1.6em var(--cc-glow, rgba(160, 90, 255, 0.55));
+}
+.cc-style-band .cc-kanji-text {
+  font-family: var(--cc-font-display);
+  color: #fff;
+  letter-spacing: 0.06em;
+  text-shadow:
+    var(--cc-ca, 3px) 0 0 rgba(255, 36, 80, 0.85),
+    calc(var(--cc-ca, 3px) * -1) 0 0 rgba(40, 205, 255, 0.85),
+    0 0 0.35em var(--cc-glow, rgba(160, 90, 255, 0.9));
+}
+.cc-style-band .cc-kanji-sub {
+  margin-top: 0;
+  color: #fff;
+}
+.cc-style-name .cc-kanji-inner {
+  border-left: 0.3em solid var(--cc-accent, #fff);
+  padding: 0.15em 0 0.2em 0.55em;
+}
+.cc-style-name .cc-kanji-text {
+  font-family: var(--cc-font-mincho);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.08em;
+  text-shadow:
+    var(--cc-ca, 3px) 0 0 rgba(255, 36, 80, 0.75),
+    calc(var(--cc-ca, 3px) * -1) 0 0 rgba(40, 205, 255, 0.75),
+    0 0.08em 0.5em rgba(0, 0, 0, 0.75),
+    0 0 0.5em var(--cc-glow, rgba(255, 255, 255, 0.5));
+}
+.cc-style-name .cc-kanji-sub {
+  color: var(--cc-accent, #fff);
+  text-shadow: 0 1px 3px #000;
+  margin-top: 0.5em;
+}
+
+.cc-color-blue {
+  --cc-accent: #63b3ff;
+  --cc-glow: rgba(56, 140, 255, 0.95);
+}
+.cc-color-red {
+  --cc-accent: #ff4a3d;
+  --cc-glow: rgba(255, 48, 40, 0.95);
+}
+.cc-color-purple {
+  --cc-accent: #c07bff;
+  --cc-glow: rgba(160, 78, 255, 0.95);
+}
+.cc-color-white {
+  --cc-accent: #ffffff;
+  --cc-glow: rgba(220, 232, 255, 0.9);
+}
+.cc-color-crimson {
+  --cc-accent: #ff3b5c;
+  --cc-glow: rgba(230, 30, 64, 0.95);
+}
+.cc-color-gold {
+  --cc-accent: #ffd166;
+  --cc-glow: rgba(255, 190, 70, 0.95);
+}
+.cc-color-blue .cc-style-brush .cc-kanji-text,
+.cc-color-blue.cc-style-slam .cc-kanji-text {
+  color: #eaf6ff;
+}
+.cc-color-purple.cc-style-slam .cc-kanji-text {
+  color: #f3e6ff;
+}
+.cc-color-crimson.cc-style-slam .cc-kanji-text {
+  color: #ffe9e2;
+}
+
+/* Gate skip button while the clip renderer is active (same look as .cd-skip-btn). */
+.cc-skip-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(4, 5, 10, 0.66);
+  color: #fff;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  padding: 10px 18px 10px 22px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+  backdrop-filter: blur(6px);
+}
+.cc-skip-btn:hover,
+.cc-skip-btn:focus-visible {
+  background: #fff;
+  color: #06070c;
+  outline: none;
+  transform: translateY(-1px);
+}
+.cc-skip-btn kbd {
+  font: inherit;
+  opacity: 0.55;
+  margin-left: 8px;
+  font-size: 10px;
+}
