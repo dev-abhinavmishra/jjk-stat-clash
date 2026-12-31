@@ -4,31 +4,7 @@ import * as THREE from 'three';
 import { duelFont } from '../fonts';
 import { CAR_TOSSES } from '../fxEvents';
 import { EVENTS } from '../timeline';
-
-export function smooth(a: number, b: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
-export function hash(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-export function canvasTex(
-  w: number,
-  h: number,
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
-): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  if (ctx) draw(ctx, w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
+import { smooth, hash, canvasTex, makeGlowTexture } from './shared';
 
 // ------------------------------------------------------------------ textures
 function makeAsphaltTexture(): THREE.CanvasTexture {
@@ -365,20 +341,6 @@ function makeSkyTexture(domain: boolean): THREE.CanvasTexture {
     g.addColorStop(0.74, '#4b2a63');
     g.addColorStop(0.84, '#1a1530');
     g.addColorStop(1, '#05060c');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  });
-}
-
-export function makeGlowTexture(
-  inner = 'rgba(255,255,255,1)',
-  mid = 'rgba(255,255,255,0.35)'
-): THREE.CanvasTexture {
-  return canvasTex(128, 128, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    g.addColorStop(0, inner);
-    g.addColorStop(0.35, mid);
-    g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });

@@ -1,4 +1,4 @@
-# Clash duel — Gojo vs Sukuna (MAPPA-style, round 4)
+# Clash duel — Gojo vs Sukuna (MAPPA-style, round 5)
 
 A self-contained, code-built 3D duel that plays once when a clash starts (or on the preview
 route `/clash-duel`). It runs about 37.2 seconds, can be skipped at any point, and falls back to
@@ -42,7 +42,7 @@ if (duelSupported()) {
 | `blue`     | 2.4   | Gojo charges Limitless Blue (`術式順転`, `蒼`), rushes in a blue trail, palm whiff                                                                                                                                                                                                                                                                                                                           |
 | `slash`    | 4.7   | Sukuna's Dismantle slashes (`解`); Gojo dodges, jumps and rolls as the street and a car get carved                                                                                                                                                                                                                                                                                                           |
 | `brawl`    | 7.3   | Hand-to-hand exchange at landing range: jabs, crosses, hook, kick, then Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street (9.6 - 10.1); **round 4:** the throw arc lifts Gojo over Sukuna's head at 9.68 - 9.8, so his body and sleeves clear Sukuna's hands; smears and mixed impact frames                                                                         |
-| `lock`     | 10.7  | Clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, roots straining and hands trembling (`激突`, `拮抗`), then skid apart. **Round 4:** both torsos lean in and hips drop 5 cm, so the faces close to about 5 cm at the tightest point (11.1 - 11.3); the lead hands clamp the opponent's upper arm/chest and the lower hands brace below, which removes the four-hand pile |
+| `lock`     | 10.7  | Clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, roots straining and hands trembling (`激突`, `拮抗`), then skid apart. **Round 4:** both torsos lean in and hips drop 5 cm; the lead hands clamp the opponent's upper arm/chest and the lower hands brace below. **Round 5:** a root-nudge solver holds head and chest distance at 5 – 8 cm for the whole hold (11.0 - 11.86), and Gojo's lower hand now clamps Sukuna's red forearm |
 | `taunt`    | 12.5  | **New:** Sukuna's mid-fight taunt — four arms unfurl while the camera orbits (`来い`); Gojo glares                                                                                                                                                                                                                                                                                                           |
 | `barrage`  | 14.0  | Sukuna hovers and rains Dismantle slashes; **new:** over-the-shoulder attacker POV (14.6 - 15.18) cuts to the wide tracking shot; Gojo jumps and guards with Blue (`解`, `防`)                                                                                                                                                                                                                               |
 | `red`      | 16.35 | Gojo charges and fires Reversal Red (`術式反転`, `赫`); a car is thrown and Sukuna crashes                                                                                                                                                                                                                                                                                                                   |
@@ -73,6 +73,7 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 | `camera.ts`         | 48 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                                      |
 | `actors.ts`         | GLB actor: toon ramp, rim shader, inverted-hull ink outline, clip/pose sampling, allocation-free two-bone IK, four-arm rig |
 | `arena/index.ts`    | Composes the arena modules, light pool, mood, pooled ground light, `update`, `dispose`                                     |
+| `arena/shared.ts`   | Shared arena helpers: `smooth`, `hash`, `canvasTex`, `makeGlowTexture` (imported by street, domain, debris, index)        |
 | `arena/street.ts`   | Ruined Shibuya street: sky, moon, skyline, ground, facades, signs, lamps, traffic light, cables, cars, static debris       |
 | `arena/domain.ts`   | Malevolent Shrine, seals, barrier, Domain interior: rib tunnel, skull/bone field, water, reflections, ripples, foam, mist  |
 | `arena/debris.ts`   | Ambient motes and dynamic debris chunks (own scratch dummy, geometries and materials)                                      |
@@ -99,21 +100,34 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   and thumb hinges at its knuckle (flare open on the wind-up, curl shut on the swing). The rig is
   re-anchored every frame to the chest position in the holder-yaw frame with the spine tilt/twist
   damped and clamped, and its local scale cancels the bone scale, so hard torso twists neither
-  shear nor swing the shoulder pivots.
+  shear nor swing the shoulder pivots. **Round 5:** the rig draws through 14 `InstancedMesh`
+  batches (7 part kinds × fill + ink outline; palm, three fingers, thumb, forearm and upper arm,
+  two per side) instead of ~40 separate meshes. Joint groups still animate every frame and their
+  matrices are copied into the instance slots (about 72 instances when all four arms are out), so
+  the silhouette and motion are unchanged.
 - Clash lock IK (`actors.ts` + `GOJO_IK`/`SUKUNA_IK`): analytic two-bone solve on both arms of
-  both fighters. Wrists are pinned to fixed world contact points around `x = 0` — round 4 targets:
-  Gojo right `[-0.06, 1.26, 0.29]`, left `[0.13, 1.12, 0.30]`; Sukuna right `[0.08, 1.27, 0.16]`,
+  both fighters. Wrists are pinned to fixed world contact points around `x = 0` — round 5 targets:
+  Gojo right `[-0.06, 1.26, 0.29]`, left `[0.035, 1.17, 0.27]`; Sukuna right `[0.08, 1.27, 0.16]`,
   left `[-0.08, 1.28, 0.10]` — with elbows pulled toward low outward pole hints, while the roots
   push in and out against the lock (10.86 - 11.9) with y dropped by 5 cm at the lock keys. The
-  targets are spread wider and lower than round 3, so the lead hands land on the opponent's upper
-  arm/chest, the lower hands brace underneath, and the two fighters no longer stack four hands in
-  the centre. A slow strain push plus a ~6.7 - 11.8 Hz tremble is baked into the targets, and wrist
-  poses flatten the palms, so the forearm contact stays at the same point on screen for the whole
-  hold, not just at the start. Every target stays inside arm reach for the hold (measured
-  wrist-to-target error ≤ 1.5 cm from 11.04 to 11.82; it only drifts during the 0.07 s blend-out).
-  Both fighters lean in at the lock (`Spine -0.09`, `Spine1 -0.18`, `Spine2 -0.07` on x), which
-  brings the faces to about 5 cm at the tightest point (11.1 - 11.3): the head-bone centre gap is
-  0.64 m there and 0.86 m at the end of the push, against 0.78 - 0.98 m before.
+  lead hands clamp the opponent's upper arm/chest. **Round 5:** Gojo's lower (left) hand moved
+  from `[0.13, 1.12, 0.30]` (own sleeve) to `[0.035, 1.17, 0.27]` with pole `[0.55, 0.75, 0.52]`,
+  so it sits on Sukuna's red right forearm below Sukuna's open hand. A slow strain push plus a
+  ~6.7 - 11.8 Hz tremble is baked into the targets, and wrist poses flatten the palms, so the
+  forearm contact stays at the same point on screen for the whole hold, not just at the start.
+  Every target stays inside arm reach for the hold (measured wrist-to-target error ≤ 1.5 cm from
+  11.04 to 11.82; it only drifts during the 0.07 s blend-out).
+- Lock head/chest gap solver (**round 5**, `LOCK_HOLD` + `evalLockHold` in `timeline.ts`, applied in
+  `duel.ts`): both fighters lean in (`Spine -0.09`, `Spine1 -0.18`, `Spine2 -0.07` on x) and hips
+  drop 5 cm as before. Then, while the hold is active (11.02 - 11.9, 0.06 s in, 0.03 s out), the
+  runtime measures the world gap between the two `Head` bones and between the two `Spine2`
+  (chest) bones after sampling. If head gap > `headGap` (0.655 m) or chest gap > `chestGap`
+  (0.74 m), both roots are nudged symmetrically toward each other along the head-to-head ground
+  direction by `min(maxShift, excess × 0.5 × weight)` (`Actor.setRootNudge`), then both actors are
+  re-sampled and the wrist IK re-anchors. It is a pure function of `T`. Measured at 20 ms steps from
+  11.0 to 11.86: head-bone centre gap 0.636 - 0.662 m (about 5 - 8 cm face gap), chest-bone gap
+  0.678 - 0.720 m, against 0.636 → 0.86 before. After 11.86 the weight ramps out in 0.03 s and the
+  natural skid apart resumes (0.855 m at 11.9, 1.38 m at 11.92).
 - Sukuna's Domain re-staging is animated: he dashes back from the street mark to the shrine steps
   (20.40 - 21.06, `run_anime`) as the domain cuts in, and walks back out behind the camera during
   Gojo's close-up (25.08 - 26.28, `walk`), then runs in to his final-exchange mark (26.3 - 26.95).
@@ -123,11 +137,20 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   hides the night street, red sun disc + halo behind the shrine, drifting red mist, crimson cloud
   sky. Shot 30 is a hero frame of four-armed Sukuna on the shrine steps with the horned skull
   facade and red sun behind him. Water and mist animate from `T` (seek-safe), not wall-clock time.
+  **Round 5:** the rib tunnel is hidden from 22.16 on (shot 30 starts at 22.15 and looks at the
+  shrine; the tunnel is behind the camera, so it never reads in the hero frame).
 - Skull and bone field: merged procedural skulls (cranium, brow, cheekbones, maxilla, mandible,
   teeth) with dark sockets/nose and knuckled long bones, drawn as five instanced meshes: toon-shaded
   bone and skull (`MeshToonMaterial` + 3-step ramp) and inverted-hull ink outlines on both, plus a
   dark sockets mesh. 31 skulls (varied scale, yaw and tilt; hero row on the right foreground bank
-  and a pair on the left) and 84 bones; five instanced draws in total.
+  and a pair on the left) and 84 bones; five instanced draws in total. **Round 5:** the source
+  meshes were rebuilt lighter with the same silhouette: skull 192 tris (was 304: 8×4 cranium and
+  five upper + five lower teeth as 3-sided cones), sockets + nose 54 tris (was 166), bone 32 tris
+  (was 208: 4-sided shaft + two 4×2 end knobs). The shrine's static parts were merged into one
+  geometry per material (`makeShrine` + `mergeParts` in `domain.ts`): dark, dark-red, crimson,
+  bone, bone-shade, and one merged pupil mesh (animated through `glowParts`), plus the two eye
+  sprites and the halo. That takes the Domain hero frame from 176 draw calls / 107,458 triangles
+  to 74 / 66,338 (see Performance).
 - Water that reads as water: depth-graded blood-water base with swell bands, two additive
   reflection strips (broken shimmering columns of shrine/sun light scrolling toward camera), two
   scrolling ripple-line layers (bold elliptical arcs + wavy glints), and two foam strips lapping
@@ -151,20 +174,39 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 - **Round 4:** the actor sample path, IK, four-arm rig, arena update and VFX trails allocate no
   objects per frame. `poseArms`, `solveIkArm` and `solveIk` reuse module-level scratch vectors,
   quaternions and eulers (`_v1..`, `_q1..`, `_e1/_e2`, `_ikTarget/_ikPole`); each actor keeps one
-  `rootPose`, `clipState`, `poseStates` array, `ikStates` array and `armsState` object, and
-  `evalRoot`/`evalClip`/`evalPoses`/`evalIk`/`evalArms` write into them through optional `out`
+  `rootPose`, `clipState`, `poseStates` array, `ikStates` array and `armsState` object,   and `evalRoot`/`evalClip`/`evalPoses`/`evalIk`/`evalArms` write into them through optional `out`
   arguments. `updateAnchors` and `poseArms` create no closures; `cssToRgb` is memoised and the
   trail/orb scratch vectors are module-level. The arena modules and debris use indexed loops with
-  preallocated scratch objects and pooled lights.
-- Browser measurements at 1280 × 720, quality `high` (software WebGL): draw calls and triangles
-  are unchanged by the arena split — 127 / 47,200 at 11.4; 169 / 47,810 at 14.8; 176 / 107,458 at
-  22.3; 138 / 47,256 at 26.9; 124 / 46,918 at 30.8; 135 / 47,276 at 33.9. 28 shader programs on
-  the six-snapshot probe (30 after a full 37-frame sweep), 0 failed in both. No live RAF frame time
-  was captured; frame cost is measured as JS update (render stubbed, 40 seeks × 15 ms span) and as
-  a 16-seek loop with real render. JS update, median of three runs per session across three
-  sessions: lock 11.0–11.6 fell from 1.71 ms to 0.39–0.65 ms, Domain 21.9–22.5 from 0.82 to
-  0.22–0.46 ms, final 33.5–34.1 from 0.96 to 0.47–0.65 ms. Full `seek` + real render: lock 3.0 →
-  1.2–2.1 ms, Domain 3.0 → 1.1–2.0 ms, final 1.5 → 1.2–1.9 ms (baseline is one run, after is three).
+  preallocated scratch objects and pooled lights. **Round 5:** the lock gap solver reuses module
+  scratch (`_lockHold`), and the four-arm rig writes into preallocated instance matrices, so the
+  per-frame path still allocates nothing.
+- **Round 5 draw stats** at 1280 × 720, quality `high` (software WebGL). Six round 4 snapshots,
+  before → after: lock 11.4: 127 / 47,200 → 69 / 47,200; barrage 14.8: 169 / 47,810 → 111 /
+  47,810; **Domain hero 22.3: 176 / 107,458 → 74 / 66,338** (−58% calls, −38% tris); exchange
+  26.9: 138 / 47,256 → 80 / 47,256; purple 30.8: 124 / 46,918 → 124 / 46,918 (rig hidden); finish
+  33.9: 135 / 47,276 → 77 / 47,276. Extra Domain timecodes, after only: 20.85: 78 / 67,622;
+  21.5: 78 / 67,622; 21.9: 76 / 67,618; 22.15: 76 / 67,618; 22.6: 74 / 66,338; 23.1: 76 /
+  66,342; 23.4 (barrier): 133 / 68,564; 24.3: 110 / 68,244. The street beats lost the separate
+  four-arm rig meshes (14 instanced calls replace about 40); the Domain drop comes from the
+  shrine merge, the lighter skull/bone meshes and the hidden rib tunnel. Programs: 31 with
+  0 failed after the probe seeks. Old/new captures at 22.3 and 22.6 were compared side by side:
+  shrine, skulls, bones, water and rig read the same at 1280 × 720.
+- **Round 5 live frame time** (real `play()` RAF loop, no seeks, 10 s wall per beat, quality
+  `auto`, 1280 × 720 and 640 × 360 viewports, software WebGL; `devicePixelRatio` is 1 in the
+  sandbox, so the frame guard picks pixel ratio 1.0 for the canvas — `renderer.getPixelRatio()`
+  = 1.0 before and after — and switches to `lite` within the first beat, so every beat ran with
+  `lite = true`):
+
+  | Beat (start T)        | 1280 × 720 median / worst (frames) | 640 × 360 median / worst (frames) |
+  | --------------------- | ---------------------------------- | --------------------------------- |
+  | Fist fight (7.6)      | 322 ms / 702 ms (29)               | 128 ms / 271 ms (75)              |
+  | Domain (21.5)         | 667 ms / 870 ms (13)               | 224 ms / 392 ms (45)              |
+  | Final exchange (26.9) | 329 ms / 388 ms (27)               | 129 ms / 292 ms (75)              |
+
+  These are software-rendered CPU numbers (about 3 fps at 720p, 8 fps at 360p), far slower than a
+  phone GPU; they are useful as a relative cost check (the Domain is about twice the cost of the
+  street beats) and as a capture of the real loop path, not as a device frame rate. The guard's
+  pixel-ratio cap of 1.6 was not exercised because the viewport scale factor is 1.
 - Pixel ratio is capped at `min(devicePixelRatio, 1.6)` (duel canvas only).
 - Frame guard samples average frame time; under ~40 fps for ~1.1 s it switches to `lite` (no grain/CA
   layers, fewer speed lines, pixel ratio 1.0 **for the duel canvas only**). The drop is one-way for
@@ -205,29 +247,39 @@ that failed to link (empty array when all shaders compile).
   `fighting_idle`, `idle_hurt`, …).
 - Credits: see `CREDITS.md` (root and `public/cutscene-assets/`).
 
-## Round 4 limits / next round
+## Round 5 limits / next round
 
-- Real-device frame rate is still not measured in the build sandbox (software WebGL only); the
-  frame guard drops to `lite` there by design. The Domain hero frame draws about 176 calls /
-  107k triangles; the split did not change that. JS update cost fell by about half to three quarters,
-  but on real phones the triangle and draw-call count is the larger cost and needs a device profile.
-- The lock now closes to about 5 cm at 11.1 - 11.3, but after the strain push (11.5 - 11.8) the
-  gap widens back to about 20 cm as the roots start to skid apart. Gojo's lower hand still rests on
-  his own sleeve for part of the hold; it reads as bracing, not as a clean grip.
-- Hand and sleeve overlap is fixed for the overhead throw (9.62 - 10.1) and the lock pile by moving
-  the targets and the arc; there is still no physical collision, so other extreme poses are checked
-  by eye only. The throw frames at 9.7 - 9.72 are mostly covered by the white impact frame.
+- Live frame times were captured from the real RAF loop, but only on software WebGL: 3 - 6 fps at
+  1280 × 720 and 6 - 8 fps at 640 × 360, with the guard in `lite` and pixel ratio 1.0. The guard's
+  pixel-ratio cap of 1.6 was not exercised (sandbox `devicePixelRatio` is 1), so real-phone frame
+  rate is still not measured. The Domain is about twice the cost of the street beats in these
+  numbers.
+- The lock gap solver moves both roots along the head-to-head ground line during the hold, so the
+  closing comes from the roots, not from the torsos; the chest gap stays below its 0.74 m limit
+  (0.678 - 0.720 m) the whole time and the head gap holds at 0.636 - 0.662 m (about 5 - 8 cm)
+  from 11.0 to 11.86. At 11.86 - 11.9 the weight fades out and the gap opens again (0.855 m at
+  11.9). Reach is near its limit on Gojo's left wrist at the tightest point (need 0.480 m of
+  0.488 m reach) but the measured error stays ≤ 1.5 cm.
+- Gojo's lower hand now sits on Sukuna's red right forearm below Sukuna's open hand at 11.3, 11.65
+  and 11.82; it is partly covered by the two lead forearms in the middle of the hold, so it reads
+  as a low clamp rather than a full palm wrap. There is still no physical collision, so other
+  extreme poses are checked by eye only.
+- The Domain hero frame is 74 draw calls / 66,338 triangles, and the extra Domain timecodes stay
+  under 70k triangles (67.6k - 68.6k) but the barrier shots still reach 133 calls at 23.4. Skull
+  teeth use 3-sided cones and bones 4-sided shafts, which read the same at camera distance but
+  would look faceted in a close-up.
+- The shrine merge keeps the same materials and merged pupil mesh; the rib tunnel is hidden from
+  22.16 on, so the first hero frame (22.15) still has it in the scene graph but not in view.
 - The hero push-in keeps water, ripples and foam in the bottom of the frame through about 22.62;
   after 22.85 the push-in is on Sukuna and the shrine and the water leaves the bottom edge, as
   intended. A reflection strip is visible in the wide tunnel shot (20.85 - 22.25) and at the start
   of the push-in, but not in the last close-up second.
-- Water, reflection, ripple and foam planes were resized in place; the water repeat was set to
-  1.5 × 1.15 and the ripple repeats to 2.6 × 2.0 / 4.0 × 2.6 to follow the larger plane, so the
-  pattern density is kept and UV scroll speeds are unchanged.
-- The arena is split into `arena/street.ts`, `arena/domain.ts`, `arena/debris.ts` and `arena/index.ts`
-  with the same meshes and draw counts; `EVENTS` still keeps a few alias fields for the same time.
-- The debug `programs()` check and browser measurements run on software WebGL in the build sandbox,
-  not on a phone GPU. `CLASH-DUEL-REVIEW.md` at the repo root lists what to check on device.
+- `arena/shared.ts` holds `smooth`, `hash`, `canvasTex` and `makeGlowTexture`, imported by
+  `street.ts`, `domain.ts`, `debris.ts` and `index.ts`. Static street debris stays in `street.ts`
+  and dynamic debris in `debris.ts`; `EVENTS` still keeps a few alias fields for the same time.
+- The debug `programs()` check, draw stats and live frame times run on software WebGL in the build
+  sandbox, not on a phone GPU. `CLASH-DUEL-REVIEW.md` at the repo root lists what to check on
+  device.
 - Next round ideas: per-fighter custom fist/finger poses, a dedicated four-arm flurry clip,
   per-impact colour grading, optional music/SFX through the existing audio system, and a device
-  frame-time pass on the Domain interior.
+  frame-time pass for the Domain and barrier shots.

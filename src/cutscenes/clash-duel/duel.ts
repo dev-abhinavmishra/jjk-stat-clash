@@ -15,6 +15,8 @@ import {
   SUKUNA_ARMS,
   GOJO_IK,
   SUKUNA_IK,
+  LOCK_HOLD,
+  evalLockHold,
   EVENTS,
   beatAt,
   beatT,
@@ -179,13 +181,48 @@ export async function mountClashDuel(
   let lastBeat = '';
   let lastInvert: '' | 'invert' | 'white' | 'black' = '';
   let fps = 60;
+  const _lockHold = { w: 0, headGap: 0, chestGap: 0 };
 
   const applyRuntime = (T: number, time: number) => {
     if (!actors) return;
+    actors.gojo.setRootNudge(0, 0);
+    actors.sukuna.setRootNudge(0, 0);
     actors.gojo.sample(T);
     actors.sukuna.sample(T);
     actors.gojo.updateAnchors();
     actors.sukuna.updateAnchors();
+    // Round 5: hold the head and chest gap through the lock the same way the wrists are
+    // pinned. Both actors are sampled, the gaps are measured, the roots are nudged toward
+    // each other along the head-to-head line, then both are sampled again (IK re-pins the
+    // wrists to their fixed targets). Pure function of T, so seeking stays exact.
+    const hold = evalLockHold(T, _lockHold);
+    if (hold.w > 0) {
+      const gh = actors.gojo.hand.head;
+      const sh = actors.sukuna.hand.head;
+      const gc = actors.gojo.hand.chest;
+      const sc = actors.sukuna.hand.chest;
+      const hx = gh.x - sh.x;
+      const hy = gh.y - sh.y;
+      const hz = gh.z - sh.z;
+      const cx = gc.x - sc.x;
+      const cy = gc.y - sc.y;
+      const cz = gc.z - sc.z;
+      const headGap = Math.sqrt(hx * hx + hy * hy + hz * hz);
+      const chestGap = Math.sqrt(cx * cx + cy * cy + cz * cz);
+      const excess = Math.max(headGap - hold.headGap, chestGap - hold.chestGap);
+      if (excess > 0.0005) {
+        const hLen = Math.sqrt(hx * hx + hz * hz) || 1e-6;
+        const ux = hx / hLen;
+        const uz = hz / hLen;
+        const shift = Math.min(LOCK_HOLD.maxShift, excess * 0.5 * hold.w);
+        actors.gojo.setRootNudge(-ux * shift, -uz * shift);
+        actors.sukuna.setRootNudge(ux * shift, uz * shift);
+        actors.gojo.sample(T);
+        actors.sukuna.sample(T);
+        actors.gojo.updateAnchors();
+        actors.sukuna.updateAnchors();
+      }
+    }
     // subtle face acting: Sukuna scowls through the fight
     actors.sukuna.setMorph('angry', T > 1.4 && T < 35 ? 0.55 : 0.1);
     actors.gojo.setMorph('angry', T > 8.4 && T < 34.6 ? 0.35 : 0);

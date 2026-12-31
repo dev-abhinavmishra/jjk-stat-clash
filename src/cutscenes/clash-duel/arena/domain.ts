@@ -2,7 +2,7 @@
 // and the Domain interior (rib tunnel, skull/bone field, blood water, sun, mist).
 import * as THREE from 'three';
 import { EVENTS } from '../timeline';
-import { canvasTex, hash, smooth, makeGlowTexture } from './street';
+import { canvasTex, hash, smooth, makeGlowTexture } from './shared';
 
 function makeToonRamp(): THREE.DataTexture {
   // 3-step toon ramp (shadow / half-tone / lit) for the bone field.
@@ -55,10 +55,12 @@ function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 // Stylised human skull (cranium, brow, cheekbones, maxilla, mandible, teeth) facing +Z.
+// Round 5: 192 tris (was 304) - the same silhouette and teeth count with fewer sphere and
+// cone segments - so the instanced field draws about a third of the old triangles.
 function makeSkullGeometry(): { skull: THREE.BufferGeometry; sockets: THREE.BufferGeometry } {
   const parts: THREE.BufferGeometry[] = [];
   parts.push(
-    new THREE.SphereGeometry(0.185, 10, 8).scale(1.0, 1.02, 1.12).translate(0, 0.09, -0.03)
+    new THREE.SphereGeometry(0.185, 8, 4).scale(1.0, 1.02, 1.12).translate(0, 0.09, -0.03)
   );
   parts.push(new THREE.BoxGeometry(0.27, 0.05, 0.09).translate(0, 0.052, 0.125));
   for (const s of [-1, 1]) {
@@ -68,33 +70,33 @@ function makeSkullGeometry(): { skull: THREE.BufferGeometry; sockets: THREE.Buff
   parts.push(new THREE.BoxGeometry(0.15, 0.11, 0.11).translate(0, -0.075, 0.115));
   for (let i = -2; i <= 2; i++) {
     parts.push(
-      new THREE.ConeGeometry(0.021, 0.07, 4).rotateX(Math.PI).translate(i * 0.033, -0.158, 0.15)
+      new THREE.ConeGeometry(0.021, 0.07, 3).rotateX(Math.PI).translate(i * 0.033, -0.158, 0.15)
     );
   }
   parts.push(new THREE.BoxGeometry(0.19, 0.085, 0.12).translate(0, -0.235, 0.06));
   for (let i = -2; i <= 2; i++) {
-    parts.push(new THREE.ConeGeometry(0.018, 0.055, 4).translate(i * 0.03, -0.185, 0.132));
+    parts.push(new THREE.ConeGeometry(0.018, 0.055, 3).translate(i * 0.03, -0.185, 0.132));
   }
   const skull = mergeParts(parts);
   const sock: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
     sock.push(
-      new THREE.SphereGeometry(0.068, 8, 6).scale(1.05, 0.95, 0.6).translate(s * 0.084, 0.014, 0.15)
+      new THREE.SphereGeometry(0.068, 6, 3).scale(1.05, 0.95, 0.6).translate(s * 0.084, 0.014, 0.15)
     );
   }
   sock.push(new THREE.ConeGeometry(0.034, 0.085, 3).rotateX(Math.PI).translate(0, -0.07, 0.172));
   return { skull, sockets: mergeParts(sock) };
 }
 
-// Long bone with knuckled ends, lying along its local X axis.
+// Long bone with knuckled ends, lying along its local X axis (32 tris, was 208): a 4-sided
+// shaft and two faceted end knobs, which read the same at water level.
 function makeBoneGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(new THREE.CylinderGeometry(0.03, 0.036, 0.44, 6).rotateZ(Math.PI / 2));
+  parts.push(new THREE.CylinderGeometry(0.03, 0.036, 0.44, 4).rotateZ(Math.PI / 2));
   for (const s of [-1, 1]) {
     parts.push(
-      new THREE.SphereGeometry(0.052, 7, 5).scale(1.2, 0.95, 1.0).translate(s * 0.225, 0, 0)
+      new THREE.SphereGeometry(0.056, 4, 2).scale(1.25, 0.95, 1.0).translate(s * 0.225, 0, 0)
     );
-    parts.push(new THREE.SphereGeometry(0.034, 6, 4).translate(s * 0.172, 0.026, 0.012));
   }
   return mergeParts(parts);
 }
@@ -106,15 +108,47 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
   const crimson = new THREE.MeshBasicMaterial({ color: 0x8f0d24 });
   const bone = new THREE.MeshBasicMaterial({ color: 0xd9cdbf });
   const boneShade = new THREE.MeshBasicMaterial({ color: 0x8f8378 });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const glowParts: THREE.Mesh[] = [];
 
+  // Round 5: every static shrine part is baked into one merged mesh per material, so the
+  // shrine is 6 draws instead of ~59 separate meshes. Only the eye-glow sprites stay separate.
+  const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const _p = new THREE.Vector3();
+  const _q = new THREE.Quaternion();
+  const _s = new THREE.Vector3();
+  const _e = new THREE.Euler();
+  const _m = new THREE.Matrix4();
+  const add = (
+    mat: THREE.Material,
+    geo: THREE.BufferGeometry,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+    sx = 1,
+    sy = 1,
+    sz = 1
+  ) => {
+    _e.set(rx, ry, rz);
+    _q.setFromEuler(_e);
+    _p.set(x, y, z);
+    _s.set(sx, sy, sz);
+    _m.compose(_p, _q, _s);
+    geo.applyMatrix4(_m);
+    let list = parts.get(mat);
+    if (!list) {
+      list = [];
+      parts.set(mat, list);
+    }
+    list.push(geo);
+  };
+
   // platform
-  const base = new THREE.Mesh(new THREE.BoxGeometry(11, 1.2, 7), dark);
-  base.position.y = 0.6;
-  g.add(base);
-  const steps = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, 1.6), darker);
-  steps.position.set(0, 0.3, 4.1);
-  g.add(steps);
+  add(dark, new THREE.BoxGeometry(11, 1.2, 7), 0, 0.6, 0);
+  add(darker, new THREE.BoxGeometry(5, 0.6, 1.6), 0, 0.3, 4.1);
 
   // pillars
   for (const [px, pz, ph] of [
@@ -125,9 +159,7 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
     [-2.4, 2.9, 5.6],
     [2.4, 2.9, 5.6],
   ]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, ph, 8), crimson);
-    p.position.set(px, 1.2 + ph / 2, pz);
-    g.add(p);
+    add(crimson, new THREE.CylinderGeometry(0.34, 0.42, ph, 8), px, 1.2 + ph / 2, pz);
   }
 
   // tiered pagoda-style roof (three shrinking curved-ish slabs)
@@ -137,64 +169,73 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
     [5.4, 0.6, 4.2, 10.1],
   ];
   for (const [rw, rh, rd, ry] of roofTiers) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rd), darker);
-    r.position.set(0, ry, -0.2);
-    g.add(r);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(rw * 0.94, 0.14, rd * 0.94), crimson);
-    trim.position.set(0, ry - rh / 2 - 0.07, -0.2);
-    g.add(trim);
+    add(darker, new THREE.BoxGeometry(rw, rh, rd), 0, ry, -0.2);
+    add(crimson, new THREE.BoxGeometry(rw * 0.94, 0.14, rd * 0.94), 0, ry - rh / 2 - 0.07, -0.2);
     // upturned eave tips
     for (const s of [-1, 1]) {
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.0), darker);
-      tip.position.set(s * (rw / 2 + 0.5), ry + 0.22, 0.9);
-      tip.rotation.z = s * 0.42;
-      g.add(tip);
-      const tip2 = tip.clone();
-      tip2.position.z = -1.3;
-      g.add(tip2);
+      add(
+        darker,
+        new THREE.BoxGeometry(1.5, 0.22, 1.0),
+        s * (rw / 2 + 0.5),
+        ry + 0.22,
+        0.9,
+        0,
+        0,
+        s * 0.42
+      );
+      add(
+        darker,
+        new THREE.BoxGeometry(1.5, 0.22, 1.0),
+        s * (rw / 2 + 0.5),
+        ry + 0.22,
+        -1.3,
+        0,
+        0,
+        s * 0.42
+      );
     }
   }
   // spire
-  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 2.6, 6), crimson);
-  spire.position.set(0, 12.2, -0.2);
-  g.add(spire);
+  add(crimson, new THREE.CylinderGeometry(0.12, 0.3, 2.6, 6), 0, 12.2, -0.2);
 
-  // giant horned skull facade
-  const skull = new THREE.Group();
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(2.35, 18, 14), bone);
-  cranium.scale.set(1, 1.05, 0.82);
-  skull.add(cranium);
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.7, 1.2), bone);
-  brow.position.set(0, 0.55, 1.55);
-  brow.rotation.x = 0.18;
-  skull.add(brow);
-  const jaw = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.25, 1.6), boneShade);
-  jaw.position.set(0, -1.85, 0.9);
-  skull.add(jaw);
+  // giant horned skull facade (skull group sits at 0, 3.9, 2.55)
+  const skx = 0;
+  const sky = 3.9;
+  const skz = 2.55;
+  add(bone, new THREE.SphereGeometry(2.35, 18, 14), skx, sky, skz, 0, 0, 0, 1, 1.05, 0.82);
+  add(bone, new THREE.BoxGeometry(4.6, 0.7, 1.2), skx, sky + 0.55, skz + 1.55, 0.18, 0, 0);
+  add(boneShade, new THREE.BoxGeometry(2.7, 1.25, 1.6), skx, sky - 1.85, skz + 0.9);
   // teeth
   for (let i = -4; i <= 4; i++) {
-    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.62, 4), bone);
-    tooth.position.set(i * 0.3, -1.12 + (i % 2) * 0.04, 1.62 + (i % 2) * 0.05);
-    tooth.rotation.x = Math.PI;
-    skull.add(tooth);
-    const low = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.46, 4), boneShade);
-    low.position.set(i * 0.3, -1.42, 1.66);
-    skull.add(low);
+    add(
+      bone,
+      new THREE.ConeGeometry(0.17, 0.62, 4),
+      skx + i * 0.3,
+      sky - 1.12 + (i % 2) * 0.04,
+      skz + 1.62 + (i % 2) * 0.05,
+      Math.PI,
+      0,
+      0
+    );
+    add(boneShade, new THREE.ConeGeometry(0.16, 0.46, 4), skx + i * 0.3, sky - 1.42, skz + 1.66);
   }
   // eye sockets + burning pupils
   const glowTex = makeGlowTexture('rgba(255,240,220,1)', 'rgba(255,80,60,0.5)');
   for (const s of [-1, 1]) {
-    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), darker);
-    socket.position.set(s * 0.95, 0.22, 1.82);
-    socket.scale.set(1.05, 0.8, 0.55);
-    skull.add(socket);
-    const pupil = new THREE.Mesh(
-      new THREE.SphereGeometry(0.21, 10, 8),
-      new THREE.MeshBasicMaterial({ color: 0xff3a2a })
+    add(
+      darker,
+      new THREE.SphereGeometry(0.62, 12, 10),
+      skx + s * 0.95,
+      sky + 0.22,
+      skz + 1.82,
+      0,
+      0,
+      0,
+      1.05,
+      0.8,
+      0.55
     );
-    pupil.position.set(s * 0.95, 0.22, 2.12);
-    skull.add(pupil);
-    glowParts.push(pupil);
+    add(pupilMat, new THREE.SphereGeometry(0.21, 10, 8), skx + s * 0.95, sky + 0.22, skz + 2.12);
     const spr = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTex,
@@ -205,27 +246,34 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
         opacity: 0.9,
       })
     );
-    spr.position.set(s * 0.95, 0.22, 2.2);
+    spr.position.set(skx + s * 0.95, sky + 0.22, skz + 2.2);
     spr.scale.set(1.7, 1.7, 1);
-    skull.add(spr);
+    g.add(spr);
   }
   // nose hollow
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.66, 3), darker);
-  nose.position.set(0, -0.42, 2.16);
-  nose.rotation.x = Math.PI;
-  skull.add(nose);
+  add(darker, new THREE.ConeGeometry(0.36, 0.66, 3), skx, sky - 0.42, skz + 2.16, Math.PI, 0, 0);
   // horns
   for (const s of [-1, 1]) {
     for (let k = 0; k < 3; k++) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.42 - k * 0.08, 1.5, 6), crimson);
-      horn.position.set(s * (2.0 + k * 0.35), 1.9 + k * 0.72, 0.2 - k * 0.1);
-      horn.rotation.z = s * (-0.5 - k * 0.22);
-      skull.add(horn);
+      add(
+        crimson,
+        new THREE.ConeGeometry(0.42 - k * 0.08, 1.5, 6),
+        skx + s * (2.0 + k * 0.35),
+        sky + 1.9 + k * 0.72,
+        skz + 0.2 - k * 0.1,
+        0,
+        0,
+        s * (-0.5 - k * 0.22)
+      );
     }
   }
-  skull.position.set(0, 3.9, 2.55);
-  skull.scale.set(1.0, 1.0, 1.0);
-  g.add(skull);
+  // bake one merged mesh per material
+  for (const [mat, list] of parts) {
+    const mesh = new THREE.Mesh(mergeParts(list), mat);
+    mesh.frustumCulled = false;
+    g.add(mesh);
+    if (mat === pupilMat) glowParts.push(mesh);
+  }
 
   // crimson halo behind the shrine
   const haloTex = makeGlowTexture('rgba(255,70,50,0.85)', 'rgba(160,10,30,0.45)');
@@ -326,6 +374,7 @@ export function createDomain(group: THREE.Group): Domain {
       return s / 4294967296;
     };
   })();
+  let tunnel: THREE.Group | null = null;
   {
     // rib tunnel: P0 (behind the dolly start) → P1 (overlooking the bone field and shrine)
     const p0 = new THREE.Vector3(1.8, 0, 9.0);
@@ -333,7 +382,7 @@ export function createDomain(group: THREE.Group): Domain {
     const dir = p1.clone().sub(p0);
     const len = dir.length();
     dir.normalize();
-    const tunnel = new THREE.Group();
+    tunnel = new THREE.Group();
     tunnel.position.copy(p0);
     tunnel.rotation.y = Math.atan2(dir.x, dir.z);
     const archSegs = 9;
@@ -831,6 +880,9 @@ export function createDomain(group: THREE.Group): Domain {
     // hard cut back to the street: the interior never lingers in the street shots
     const interiorVisible = T > EVENTS.domainCast && T < EVENTS.interiorEnd;
     interior.visible = interiorVisible;
+    // Round 5: the rib tunnel only reads during the tunnel dolly (to 22.15); cut it once
+    // shot 30 looks at the shrine, it is behind the camera from there on.
+    if (tunnel) tunnel.visible = T < 22.16;
     if (interiorVisible) {
       const iRise = 1 - Math.pow(1 - smooth(EVENTS.interiorRise[0], EVENTS.interiorRise[1], T), 3);
       const iSink = smooth(EVENTS.interiorSink[0], EVENTS.interiorSink[1], T);

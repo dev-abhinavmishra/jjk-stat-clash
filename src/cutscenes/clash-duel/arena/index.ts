@@ -2,7 +2,8 @@
 // the pooled ground light and disposal.
 import * as THREE from 'three';
 import { EVENTS } from '../timeline';
-import { smooth, createStreet } from './street';
+import { smooth } from './shared';
+import { createStreet } from './street';
 import { createDomain } from './domain';
 import { createDebris } from './debris';
 

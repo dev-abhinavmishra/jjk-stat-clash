@@ -42,6 +42,16 @@ const _e2 = new THREE.Euler();
 const _ikTarget = new THREE.Vector3();
 const _ikPole = new THREE.Vector3();
 const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+const _m1 = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4();
+const _m3 = new THREE.Matrix4();
+const _m4 = new THREE.Matrix4();
+const _armMats = [
+  new THREE.Matrix4(),
+  new THREE.Matrix4(),
+  new THREE.Matrix4(),
+  new THREE.Matrix4(),
+];
 
 export interface ActorConfig {
   id: 'gojo' | 'sukuna';
@@ -189,6 +199,14 @@ export class Actor {
     sgn: number;
   }[] = [];
   private armDisposables: { dispose?: () => void }[] = [];
+  private armMeshes: {
+    mesh: THREE.InstancedMesh;
+    joints: THREE.Object3D[];
+    armOf: number[];
+  }[] = [];
+  private armsShown = false;
+  private nudgeX = 0;
+  private nudgeZ = 0;
 
   constructor(gltf: GLTF, anims: THREE.AnimationClip[], cfg: ActorConfig) {
     this.cfg = cfg;
@@ -285,74 +303,125 @@ export class Actor {
     const dark = new THREE.MeshBasicMaterial({ color: 0x1c070c });
     const palm = new THREE.MeshBasicMaterial({ color: 0x8a2431 });
     this.armDisposables.push(skin, dark, palm);
-    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material) => {
-      this.armDisposables.push(geo);
-      const m = new THREE.Mesh(geo, mat);
-      m.frustumCulled = false;
-      parent.add(m);
-      if (mat !== inkMat) {
-        const o = new THREE.Mesh(geo, inkMat);
-        o.frustumCulled = false;
-        o.renderOrder = -1;
-        parent.add(o);
-      }
-      return m;
-    };
+
+    // Round 5: the rig is drawn with InstancedMesh parts shared across the four arms -
+    // 7 parts x (fill + ink outline) = 14 draws instead of 72 separate meshes. The joint
+    // groups still drive the motion; each instance matrix copies its joint's world matrix.
+    const shoulders: THREE.Group[] = [];
+    const elbows: THREE.Group[] = [];
+    const wrists: THREE.Group[] = [];
+    const fingersAll: THREE.Group[] = [];
+    const fingerArm: number[] = [];
+    const thumbs: THREE.Group[] = [];
     for (const top of [true, false]) {
       for (const sgn of [-1, 1]) {
+        const ri = shoulders.length;
         const shoulder = new THREE.Group();
         shoulder.position.set(sgn * (top ? 0.29 : 0.27), top ? 0.08 : -0.05, top ? -0.14 : -0.16);
         root.add(shoulder);
-        // upper arm hangs along -Y from the shoulder pivot
-        add(
-          shoulder,
-          new THREE.CylinderGeometry(0.052, 0.068, 0.3, 7).translate(0, -0.15, 0),
-          skin
-        );
-        add(
-          shoulder,
-          new THREE.CylinderGeometry(0.073, 0.073, 0.034, 7).translate(0, -0.19, 0),
-          dark
-        );
+        shoulders.push(shoulder);
         const elbow = new THREE.Group();
         elbow.position.set(0, -0.3, 0);
         shoulder.add(elbow);
-        add(elbow, new THREE.CylinderGeometry(0.042, 0.056, 0.28, 7).translate(0, -0.14, 0), skin);
-        add(elbow, new THREE.CylinderGeometry(0.06, 0.06, 0.028, 7).translate(0, -0.085, 0), dark);
+        elbows.push(elbow);
         // wrist pivot: palm box, three clawed fingers and a thumb, each hinged at its knuckle
         const wrist = new THREE.Group();
         wrist.position.set(0, -0.29, 0);
         elbow.add(wrist);
-        add(wrist, new THREE.BoxGeometry(0.1, 0.1, 0.055).translate(0, -0.055, 0.004), palm);
+        wrists.push(wrist);
         const fingers: THREE.Group[] = [];
         for (const fx of [-0.036, 0, 0.036]) {
           const fg = new THREE.Group();
           fg.position.set(fx, -0.105, 0.008);
           wrist.add(fg);
-          const claw = new THREE.ConeGeometry(0.017, 0.135, 4);
-          claw.rotateX(Math.PI);
-          claw.translate(0, -0.0675, 0);
-          add(fg, claw, dark);
           fingers.push(fg);
+          fingersAll.push(fg);
+          fingerArm.push(ri);
         }
         const thumb = new THREE.Group();
         thumb.position.set(sgn * 0.058, -0.05, 0.02);
         thumb.rotation.z = sgn * 0.6;
         wrist.add(thumb);
-        const tg = new THREE.ConeGeometry(0.018, 0.12, 4);
-        tg.rotateX(Math.PI);
-        tg.translate(0, -0.06, 0.006);
-        add(thumb, tg, dark);
+        thumbs.push(thumb);
         this.armRigs.push({ shoulder, elbow, wrist, fingers, thumb, top, sgn });
       }
     }
+    const inst = (
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material,
+      joints: THREE.Object3D[],
+      armOf: number[]
+    ) => {
+      this.armDisposables.push(geo);
+      const mats = mat === inkMat ? [mat] : [mat, inkMat];
+      for (let mi = 0; mi < mats.length; mi++) {
+        const im = new THREE.InstancedMesh(geo, mats[mi], joints.length);
+        im.frustumCulled = false;
+        im.matrixAutoUpdate = false;
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        if (mats[mi] === inkMat) im.renderOrder = -1;
+        im.visible = false;
+        this.holder.add(im);
+        this.armMeshes.push({ mesh: im, joints, armOf });
+      }
+    };
+    const armOf = (arr: THREE.Object3D[]) => arr.map((_, i) => i);
+    // upper arm hangs along -Y from the shoulder pivot
+    inst(
+      new THREE.CylinderGeometry(0.052, 0.068, 0.3, 7).translate(0, -0.15, 0),
+      skin,
+      shoulders,
+      armOf(shoulders)
+    );
+    inst(
+      new THREE.CylinderGeometry(0.073, 0.073, 0.034, 7).translate(0, -0.19, 0),
+      dark,
+      shoulders,
+      armOf(shoulders)
+    );
+    inst(
+      new THREE.CylinderGeometry(0.042, 0.056, 0.28, 7).translate(0, -0.14, 0),
+      skin,
+      elbows,
+      armOf(elbows)
+    );
+    inst(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.028, 7).translate(0, -0.085, 0),
+      dark,
+      elbows,
+      armOf(elbows)
+    );
+    inst(
+      new THREE.BoxGeometry(0.1, 0.1, 0.055).translate(0, -0.055, 0.004),
+      palm,
+      wrists,
+      armOf(wrists)
+    );
+    const claw = new THREE.ConeGeometry(0.017, 0.135, 4);
+    claw.rotateX(Math.PI);
+    claw.translate(0, -0.0675, 0);
+    inst(claw, dark, fingersAll, fingerArm);
+    const tg = new THREE.ConeGeometry(0.018, 0.12, 4);
+    tg.rotateX(Math.PI);
+    tg.translate(0, -0.06, 0.006);
+    inst(tg, dark, thumbs, armOf(thumbs));
     root.visible = false;
+  }
+
+  // Round 5: temporary root nudge used by the lock distance hold (metres, world x/z).
+  setRootNudge(x: number, z: number) {
+    this.nudgeX = x;
+    this.nudgeZ = z;
   }
 
   private poseArms(T: number) {
     if (!this.armsRoot) return;
     const st = evalArms(this.cfg.arms ?? [], T, this.armsState);
     if (!st) {
+      if (this.armsShown) {
+        for (let pi = 0; pi < this.armMeshes.length; pi++) this.armMeshes[pi].mesh.visible = false;
+        this.armsShown = false;
+      }
       if (this.armsRoot.visible) this.armsRoot.visible = false;
       return;
     }
@@ -421,9 +490,31 @@ export class Actor {
         fingers[fi].rotation.z = sgn * 0.06 * (fi - 1) * (1 - open);
       }
       thumb.rotation.x = -0.25 - 0.55 * open;
-      shoulder.scale.setScalar(0.3 + 0.7 * w);
-      shoulder.visible = w > 0.01;
     }
+    // Bake the joint transforms into the instanced parts. Each arm's parts are scaled about
+    // its shoulder by (0.3 + 0.7 * w), the same grow-in the old shoulder.scale gave them.
+    this.holder.updateMatrixWorld(true);
+    _m1.copy(this.holder.matrixWorld).invert();
+    const sc = 0.3 + 0.7 * w;
+    for (let ri = 0; ri < this.armRigs.length; ri++) {
+      const sh = this.armRigs[ri].shoulder;
+      _m2.copy(sh.matrixWorld).invert();
+      _armMats[ri]
+        .copy(_m1)
+        .multiply(sh.matrixWorld)
+        .multiply(_m3.makeScale(sc, sc, sc))
+        .multiply(_m2);
+    }
+    for (let pi = 0; pi < this.armMeshes.length; pi++) {
+      const part = this.armMeshes[pi];
+      part.mesh.visible = true;
+      for (let i = 0; i < part.joints.length; i++) {
+        _m4.multiplyMatrices(_armMats[part.armOf[i]], part.joints[i].matrixWorld);
+        part.mesh.setMatrixAt(i, _m4);
+      }
+      part.mesh.instanceMatrix.needsUpdate = true;
+    }
+    this.armsShown = true;
   }
 
   // Analytic two-bone IK on an arm chain (upper arm -> forearm), solved in world space
@@ -529,7 +620,7 @@ export class Actor {
   sample(T: number) {
     const rp = evalRoot(this.cfg.rootKeys, T, this.rootPose);
     this.rootPose = rp;
-    this.holder.position.set(rp.x, rp.y, rp.z);
+    this.holder.position.set(rp.x + this.nudgeX, rp.y, rp.z + this.nudgeZ);
     this.holder.rotation.y = rp.yaw;
 
     const clipInfo = evalClip(this.cfg.clips, T, this.durations, this.clipState);
@@ -617,6 +708,9 @@ export class Actor {
       this.armsRoot.removeFromParent();
       this.armsRoot = null;
     }
+    for (const p of this.armMeshes) p.mesh.removeFromParent();
+    this.armMeshes = [];
+    this.armsShown = false;
     for (const d of this.armDisposables) d.dispose?.();
     this.armDisposables = [];
     this.armRigs = [];

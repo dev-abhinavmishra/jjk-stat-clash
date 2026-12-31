@@ -1,7 +1,7 @@
 // Debris module for the arena: ambient haze motes and the dynamic thrown chunks.
 import * as THREE from 'three';
 import { CHUNKS } from '../fxEvents';
-import { hash } from './street';
+import { hash } from './shared';
 
 export interface Debris {
   update(T: number, time: number, dk: number): void;

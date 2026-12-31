@@ -590,9 +590,10 @@ export const GOJO_IK: IkSeg[] = [
     tremble: 0.006,
     push: 0.009,
     arms: [
-      // lead hand clamps Sukuna's upper forearm on his side of centre; rear hand braces low
+      // lead hand clamps Sukuna's chest/upper forearm; lower hand grips Sukuna's right forearm
+      // just below his wrist (round 5: moved off Gojo's own sleeve)
       { arm: 'right', target: [-0.06, 1.26, 0.29], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [0.13, 1.12, 0.3], pole: [0.6, 0.85, 0.46] },
+      { arm: 'left', target: [0.035, 1.17, 0.27], pole: [0.55, 0.75, 0.52] },
     ],
   },
 ];
@@ -612,6 +613,50 @@ export const SUKUNA_IK: IkSeg[] = [
     ],
   },
 ];
+
+// Round 5: lock distance hold, solved each frame the same way the wrists are pinned.
+// The roots are nudged toward each other so the head-bone centre gap stays at ~0.655 m
+// (about 5-8 cm between the faces) and the chest-bone gap at ~0.72 m for the whole hold,
+// from 11.02 to 11.86. A slow strain push keeps the target alive.
+export const LOCK_HOLD = {
+  t0: 11.02,
+  t1: 11.9,
+  in: 0.06,
+  out: 0.03,
+  headGap: 0.655,
+  chestGap: 0.74,
+  strain: 0.007,
+  strainRate: 5.6,
+  maxShift: 0.3,
+} as const;
+
+export interface LockHoldState {
+  w: number;
+  headGap: number;
+  chestGap: number;
+}
+
+// Pass `out` to reuse an existing state object (no per-frame allocation).
+export function evalLockHold(
+  T: number,
+  out: LockHoldState = { w: 0, headGap: 0, chestGap: 0 }
+): LockHoldState {
+  const c = LOCK_HOLD;
+  if (T < c.t0 || T > c.t1) {
+    out.w = 0;
+    out.headGap = c.headGap;
+    out.chestGap = c.chestGap;
+    return out;
+  }
+  const wIn = c.in > 0 ? Math.min(1, (T - c.t0) / c.in) : 1;
+  const wOut = c.out > 0 ? Math.min(1, (c.t1 - T) / c.out) : 1;
+  const w = Math.max(0, Math.min(1, Math.min(wIn, wOut)));
+  out.w = w * w * (3 - 2 * w);
+  const push = c.strain * Math.sin((T - c.t0) * c.strainRate);
+  out.headGap = c.headGap + push;
+  out.chestGap = c.chestGap + push;
+  return out;
+}
 
 // ------------------------------------------------------------------ evaluation
 function ease(kind: Ease | undefined, s: number): number {
