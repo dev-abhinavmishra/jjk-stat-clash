@@ -222,7 +222,6 @@ export default function Home() {
         >
           {/* Online Multiplayer Card */}
           <div className="bg-zinc-900/30 border border-purple-500/10 p-6 md:p-8 rounded-xl hover:border-purple-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-purple-600/10 rounded-full group-hover:bg-purple-600/20 transition-all"></div>
             <Users className="text-purple-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 group-hover:rotate-6 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Online Clash
@@ -238,7 +237,6 @@ export default function Home() {
 
           {/* Cursed Lottery Card */}
           <div className="bg-zinc-900/30 border border-yellow-500/10 p-6 md:p-8 rounded-xl hover:border-yellow-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-600/10 rounded-full group-hover:bg-yellow-600/20 transition-all"></div>
             <Dices className="text-yellow-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 group-hover:-rotate-6 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Cursed Lottery
@@ -254,7 +252,6 @@ export default function Home() {
 
           {/* Simulated Combat Card */}
           <div className="bg-zinc-900/30 border border-blue-500/10 p-6 md:p-8 rounded-xl hover:border-blue-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-600/10 rounded-full group-hover:bg-blue-600/20 transition-all"></div>
             <Cpu className="text-blue-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Elite AI
@@ -270,7 +267,6 @@ export default function Home() {
 
           {/* Secret Bonds Card */}
           <div className="bg-zinc-900/30 border border-red-500/10 p-6 md:p-8 rounded-xl hover:border-red-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-red-600/10 rounded-full group-hover:bg-red-600/20 transition-all"></div>
             <Zap className="text-red-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Forbidden Ties
