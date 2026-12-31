@@ -961,6 +961,10 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
   const casterLight = new THREE.PointLight(new THREE.Color(preset.primary), 18, 9, 2);
   casterLight.position.set(0, 1.55, 2.6);
   scene.add(casterLight);
+  // Warm face fill so the caster reads clearly against every domain sky.
+  const faceFill = new THREE.PointLight(0xffe6c8, 9, 8, 2);
+  faceFill.position.set(0, 2.2, 3.3);
+  scene.add(faceFill);
 
   // ---- Caster: real GLB character (code-built rig only if the GLB fails) ----
   let fighter: ReturnType<typeof buildFighter> | null = null;
@@ -973,7 +977,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
     fighter.root.rotation.y = 0.16;
     sceneRoot.add(fighter.root);
   };
-  createGlbActor(preset.glb)
+  createGlbActor(preset.glb, { glow: 0.24 })
     .then((actor) => {
       if (cancelled) {
         actor.dispose();

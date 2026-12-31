@@ -4,6 +4,8 @@ import { ArrowLeft, Film, Play, Sparkles } from 'lucide-react';
 import { CUTSCENES } from '../cutscenes/registry';
 import { CutsceneLoader } from '../cutscenes/CutsceneLoader';
 import { isWebGLAvailable, prefersReducedMotion } from '../cutscenes/utils';
+import { primeCutsceneAudio } from '../cutscenes/core/audio';
+import { CutsceneAudioControl } from '../components/CutsceneAudioControl';
 import type { CutsceneDefinition, CutscenePickerOption, CutsceneProps } from '../cutscenes/types';
 
 // Cache lazy components at module scope: a lazy() created while the subtree is
@@ -62,6 +64,8 @@ export default function CutscenesPage() {
 
   const pick = (id: string, optionId: string) => {
     if (webgl === false) return;
+    // The click is a user gesture: unlock audio here so beat cues can play later.
+    primeCutsceneAudio();
     setActive({ id, optionId, nonce: Date.now() });
   };
 
@@ -123,6 +127,7 @@ export default function CutscenesPage() {
               )}
             </div>
           )}
+          <CutsceneAudioControl />
         </header>
 
         <section className="grid grid-cols-1 gap-5">

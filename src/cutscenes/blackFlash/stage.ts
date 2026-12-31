@@ -581,6 +581,14 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
   const rimCool = new THREE.DirectionalLight(0x5b9dff, 1.0);
   rimCool.position.set(-7, 4, -4);
   scene.add(rimCool);
+  // Front fill + back rim for the GLB cast: keeps faces readable without
+  // blowing out highlights, and traces a clean edge against the night sky.
+  const faceFill = new THREE.DirectionalLight(0xffe4c8, 1.25);
+  faceFill.position.set(0, 3.2, 9);
+  scene.add(faceFill);
+  const rimBack = new THREE.DirectionalLight(0x9fb8ff, 0.95);
+  rimBack.position.set(0, 4.5, -8);
+  scene.add(rimBack);
 
   const updateAmbient = (t: number, low = false) => {
     // Low quality (device tier or frame-guard drop): drop moon glow, mist and

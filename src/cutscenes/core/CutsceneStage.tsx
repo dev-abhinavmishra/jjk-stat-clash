@@ -81,7 +81,7 @@ export function CutsceneStage({
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
       onCloseRef.current();
-    }, 260);
+    }, 400);
   };
   finishRef.current = finishNaturally;
 

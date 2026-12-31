@@ -1,4 +1,6 @@
-export type PhaseVariant = 'seal' | 'draft' | 'lottery';
+import { PHASE_DURATIONS, getSwapBeat, type PhaseVariant } from './beats';
+
+export type { PhaseVariant } from './beats';
 
 export interface PhaseTiming {
   /** Total runtime in seconds. */
@@ -7,10 +9,11 @@ export interface PhaseTiming {
   swapAt: number;
 }
 
+/** Derived from the shared beat table so the wrapper and the scene cannot drift. */
 export const PHASE_TIMINGS: Record<PhaseVariant, PhaseTiming> = {
-  seal: { duration: 6.4, swapAt: 2.85 },
-  draft: { duration: 6.6, swapAt: 2.55 },
-  lottery: { duration: 7.2, swapAt: 4.35 },
+  seal: { duration: PHASE_DURATIONS.seal, swapAt: getSwapBeat('seal').at },
+  draft: { duration: PHASE_DURATIONS.draft, swapAt: getSwapBeat('draft').at },
+  lottery: { duration: PHASE_DURATIONS.lottery, swapAt: getSwapBeat('lottery').at },
 };
 
 export function pickPhaseVariant(

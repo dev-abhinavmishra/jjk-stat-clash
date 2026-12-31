@@ -1,0 +1,165 @@
+import { prefersReducedMotion } from '../utils';
+
+/** Every sound-ready cue a cutscene can fire. Scenes never touch audio APIs directly. */
+export type CutsceneCueId =
+  'charge' | 'whoosh' | 'lock' | 'hit' | 'impact' | 'tick' | 'title' | 'resolve';
+
+export interface CutsceneAudioSettings {
+  muted: boolean;
+  volume: number;
+}
+
+/** A clip that can be swapped in later: a decoded buffer or a URL. */
+export type CutsceneAudioClip =
+  { buffer: AudioBuffer; gain?: number } | { url: string; gain?: number };
+
+const STORAGE_KEY = 'jjk-cutscene-audio';
+const DEFAULT_SETTINGS: CutsceneAudioSettings = { muted: false, volume: 0.65 };
+
+// No audio files ship yet. Every cue is a silent placeholder until a clip is
+// registered with registerCutsceneAudioClip(cue, clip).
+const clips = new Map<CutsceneCueId, CutsceneAudioClip>();
+const listeners = new Set<() => void>();
+let audioCtx: AudioContext | null = null;
+
+function readStoredSettings(): CutsceneAudioSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<CutsceneAudioSettings>;
+    return {
+      muted: typeof parsed.muted === 'boolean' ? parsed.muted : DEFAULT_SETTINGS.muted,
+      volume:
+        typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)
+          ? Math.min(1, Math.max(0, parsed.volume))
+          : DEFAULT_SETTINGS.volume,
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+let settings: CutsceneAudioSettings = readStoredSettings();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+export function getCutsceneAudioSettings(): CutsceneAudioSettings {
+  return settings;
+}
+
+/** True when the user muted cues or reduced motion is on. */
+export function isCutsceneAudioMuted(): boolean {
+  return settings.muted || prefersReducedMotion();
+}
+
+export function setCutsceneAudioSettings(
+  patch: Partial<CutsceneAudioSettings>
+): CutsceneAudioSettings {
+  settings = {
+    muted: patch.muted ?? settings.muted,
+    volume: Math.min(1, Math.max(0, patch.volume ?? settings.volume)),
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Private mode or blocked storage: keep the in-memory setting.
+  }
+  notify();
+  return settings;
+}
+
+export function subscribeCutsceneAudioSettings(listener: () => void): () => void {
+  listeners.add(listener);
+  const mq =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  const onChange = () => listener();
+  mq?.addEventListener?.('change', onChange);
+  return () => {
+    listeners.delete(listener);
+    mq?.removeEventListener?.('change', onChange);
+  };
+}
+
+/** Swap in a real clip for a cue. Without this, the cue stays silent. */
+export function registerCutsceneAudioClip(cue: CutsceneCueId, clip: CutsceneAudioClip): void {
+  clips.set(cue, clip);
+}
+
+export function unregisterCutsceneAudioClip(cue: CutsceneCueId): void {
+  clips.delete(cue);
+}
+
+/** True once at least one real clip has been registered. */
+export function hasAnyCutsceneAudioClip(): boolean {
+  return clips.size > 0;
+}
+
+function ensureContext(): AudioContext | null {
+  if (audioCtx) return audioCtx;
+  if (typeof window === 'undefined') return null;
+  const Ctor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  audioCtx = new Ctor();
+  return audioCtx;
+}
+
+/** Call from a click/tap handler so later cues can play on browsers with autoplay limits. */
+export function primeCutsceneAudio(): void {
+  if (isCutsceneAudioMuted()) return;
+  const ctx = ensureContext();
+  if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+}
+
+export interface PlayCueOptions {
+  /** Extra gain multiplier for this cue (default 1). */
+  volume?: number;
+}
+
+/**
+ * Fire a cue. Returns true when a registered clip was triggered and false when
+ * the cue is muted, reduced motion is on, or the cue is still a silent placeholder.
+ */
+export function playCutsceneCue(cue: CutsceneCueId, options: PlayCueOptions = {}): boolean {
+  if (isCutsceneAudioMuted()) return false;
+  const clip = clips.get(cue);
+  if (!clip) return false;
+  const gain = Math.min(2, Math.max(0, (options.volume ?? 1) * (clip.gain ?? 1) * settings.volume));
+  if (gain <= 0) return false;
+
+  if ('buffer' in clip) {
+    const ctx = ensureContext();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    const source = ctx.createBufferSource();
+    source.buffer = clip.buffer;
+    const node = ctx.createGain();
+    node.gain.value = gain;
+    source.connect(node);
+    node.connect(ctx.destination);
+    source.start();
+    return true;
+  }
+
+  try {
+    const el = new Audio(clip.url);
+    el.volume = Math.min(1, gain);
+    void el.play().catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Browsers only unlock audio inside a user gesture. Prime on the first gesture
+// after this module loads so cues can play even when a transition starts async.
+if (typeof window !== 'undefined') {
+  const unlock = () => primeCutsceneAudio();
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+}

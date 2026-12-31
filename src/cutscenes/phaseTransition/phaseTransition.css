@@ -805,7 +805,76 @@
   }
 }
 
+/* ---- Final beat handoff: title lands, a last slash bloom carries the eye out ---- */
+.ph-final-bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ph-final-bloom-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 48%,
+    color-mix(in srgb, var(--ph-primary) 34%, transparent),
+    transparent 62%
+  );
+  animation: ph-final-glow 1.5s ease-out both;
+}
+
+.ph-final-bar {
+  position: absolute;
+  top: 45%;
+  left: -30%;
+  width: 160%;
+  height: clamp(6px, 1.1vw, 14px);
+  background: linear-gradient(90deg, transparent, #fff 20%, var(--ph-accent) 55%, transparent);
+  opacity: 0.9;
+  animation: ph-final-slash 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ph-final-bar-b {
+  top: 56%;
+  height: 3px;
+  opacity: 0.6;
+  background: linear-gradient(90deg, transparent, var(--ph-primary) 35%, #fff 60%, transparent);
+  animation-delay: 0.08s;
+}
+
+@keyframes ph-final-glow {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ph-final-slash {
+  0% {
+    opacity: 0;
+    transform: translateX(-34%) rotate(-9deg) scaleX(0.25);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(34%) rotate(-9deg) scaleX(1.15);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ph-final-bar,
+  .ph-final-bloom-glow,
+  .ph-invert-frame,
+  .ph-impact-mark,
   .ph-invert-frame,
   .ph-impact-mark,
   .ph-name-col,

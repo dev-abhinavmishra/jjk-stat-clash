@@ -117,7 +117,7 @@ function toLitMaterial(src: THREE.Material, glow = 0): THREE.Material {
     transparent: basic.transparent,
     opacity: basic.opacity,
     side: basic.side,
-    roughness: 0.86,
+    roughness: 0.92,
     metalness: 0,
     depthWrite: basic.depthWrite,
     emissive: glow > 0 ? new THREE.Color('#ffffff') : new THREE.Color('#000000'),
@@ -137,7 +137,9 @@ export async function createGlbActor(
   const model = cloneSkinned(source) as THREE.Object3D;
   const ownedMaterials: THREE.Material[] = [];
   const lit = options.lit !== false;
-  const glow = options.glow ?? 0;
+  // A small default self-glow keeps the cast readable on the night stages
+  // without clipping faces; scenes can request more or less.
+  const glow = Math.min(0.85, Math.max(0, options.glow ?? 0.22));
   model.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;

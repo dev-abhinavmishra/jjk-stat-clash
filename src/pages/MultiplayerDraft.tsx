@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePartySocket from 'partysocket/react';
 import { characters, statsList, statCategoryMap, Entity } from '../data/characters';
@@ -14,6 +14,57 @@ import { PhaseTransition } from '../components/PhaseTransition';
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
+import { primeCutsceneAudio } from '../cutscenes/core/audio';
+
+type OnlineTransitionVariant = 'barrier' | 'draft' | 'lottery';
+
+const ONLINE_TRANSITION_COPY: Record<
+  OnlineTransitionVariant,
+  { topKanji: string; topEnglish: string; bottomPhase: string; bottomTitle: string }
+> = {
+  barrier: {
+    topKanji: '封印開始',
+    topEnglish: 'Banning Phase',
+    bottomPhase: 'Phase 1',
+    bottomTitle: 'COMMENCE SEALING',
+  },
+  draft: {
+    topKanji: '選定',
+    topEnglish: 'Draft Phase',
+    bottomPhase: 'Phase 2',
+    bottomTitle: 'COMMENCE DRAFTING',
+  },
+  lottery: {
+    topKanji: '運命',
+    topEnglish: 'Destiny Phase',
+    bottomPhase: 'Phase 2',
+    bottomTitle: 'CURSED LOTTERY',
+  },
+};
+
+/**
+ * Online phase cinematic. Uses the same PhaseTransition wrapper as local play:
+ * full runtime, same skip keys/click and same legacy fallback. The phase is
+ * already swapped on the server, so onPhaseSwap is a no-op.
+ */
+function OnlinePhaseTransition({
+  variant,
+  names,
+  onComplete,
+}: {
+  variant: OnlineTransitionVariant;
+  names: string[];
+  onComplete: () => void;
+}) {
+  return (
+    <PhaseTransition
+      {...ONLINE_TRANSITION_COPY[variant]}
+      names={names}
+      onPhaseSwap={() => {}}
+      onComplete={onComplete}
+    />
+  );
+}
 
 export default function MultiplayerDraft() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -25,6 +76,13 @@ export default function MultiplayerDraft() {
   const [connectionError, setConnectionError] = useState(false);
   const [banError, setBanError] = useState<string | null>(null);
   const [localActiveRollingStat, setLocalActiveRollingStat] = useState<string | null>(null);
+  // Server-driven phase transitions: shown when the server moves from the
+  // lobby into banning, and from banning into drafting / the lottery.
+  const [onlineOverlay, setOnlineOverlay] = useState<{
+    id: number;
+    variant: OnlineTransitionVariant;
+  } | null>(null);
+  const prevPhaseRef = useRef<string | null>(null);
 
   // Connect to PartyKit using the room ID
   const socket = usePartySocket({
@@ -56,6 +114,30 @@ export default function MultiplayerDraft() {
       }
     },
   });
+
+  useEffect(() => {
+    if (!gameState) {
+      prevPhaseRef.current = null;
+      setOnlineOverlay(null);
+      return;
+    }
+    const phase = gameState.draftPhase as string;
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phase;
+    if (prev === null || prev === phase) return;
+    if (phase === 'setup' || phase === 'transitioning' || phase === 'comparing') {
+      setOnlineOverlay(null);
+      return;
+    }
+    if (prev === 'setup' && phase === 'banning') {
+      setOnlineOverlay({ id: Date.now(), variant: 'barrier' });
+    } else if (prev === 'banning' && (phase === 'drafting' || phase === 'draftComplete')) {
+      setOnlineOverlay({
+        id: Date.now(),
+        variant: gameState.draftMode === 'gamble' ? 'lottery' : 'draft',
+      });
+    }
+  }, [gameState?.draftPhase]);
 
   const copyRoomId = () => {
     navigator.clipboard.writeText(roomId || '');
@@ -482,7 +564,10 @@ export default function MultiplayerDraft() {
                   )}
 
                   <button
-                    onClick={() => socket.send(JSON.stringify({ type: 'startGame' }))}
+                    onClick={() => {
+                      primeCutsceneAudio();
+                      socket.send(JSON.stringify({ type: 'startGame' }));
+                    }}
                     disabled={gameState.players.length < 2}
                     className={`mt-4 py-4 rounded-xl font-black uppercase tracking-[0.3em] transition-all ${gameState.players.length >= 2 ? 'bg-white text-black hover:bg-zinc-200 hover:scale-[1.02]' : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'}`}
                   >
@@ -506,11 +591,22 @@ export default function MultiplayerDraft() {
     );
   }
 
+  const playerNames = gameState.players.map((p: any, i: number) => p.name || `Player ${i + 1}`);
+
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans relative overflow-x-hidden">
       <>
         <title>{`Clash | ${roomId}`}</title>
       </>
+
+      {onlineOverlay && (
+        <OnlinePhaseTransition
+          key={`online-${onlineOverlay.variant}-${onlineOverlay.id}`}
+          variant={onlineOverlay.variant}
+          names={playerNames}
+          onComplete={() => setOnlineOverlay(null)}
+        />
+      )}
 
       {gameState.draftPhase === 'drafting' && (
         <div className="w-full bg-[#111] border-b border-zinc-800 p-4 sticky top-0 z-50 flex justify-between items-center px-8">

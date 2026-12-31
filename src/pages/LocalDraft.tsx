@@ -20,6 +20,7 @@ import { GameSettings, defaultSettings } from '../utils/gameSettings';
 import { Comparison } from '../components/Comparison';
 import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
 import { PhaseTransition } from '../components/PhaseTransition';
+import { primeCutsceneAudio } from '../cutscenes/core/audio';
 import { HelpPage } from '../components/HelpPage';
 import { FeedbackSystem } from '../components/FeedbackSystem';
 import { TutorialOverlay } from '../components/TutorialOverlay';
@@ -691,6 +692,7 @@ export default function LocalDraft() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 1.8, duration: 0.6 }}
                     onClick={() => {
+                      primeCutsceneAudio();
                       setDraftMode('normal');
                       setActiveOverlay('startToBan');
                     }}
@@ -1118,6 +1120,7 @@ export default function LocalDraft() {
                       };
                     });
                     setGambleStates(initialGambleStates);
+                    primeCutsceneAudio();
                     setActiveOverlay('startToBan');
                   }}
                   className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] shadow-[0_0_30px_rgba(234,179,8,0.3)] hover:shadow-[0_0_50px_rgba(234,179,8,0.5)] z-10 text-lg"
@@ -1150,7 +1153,10 @@ export default function LocalDraft() {
                 onNameChange={handleNameChange}
                 onRemovePlayer={players.length > 2 ? handleRemovePlayer : undefined}
                 onAddPlayer={players.length < 8 ? handleAddPlayer : undefined}
-                onBegin={() => setActiveOverlay('ban')}
+                onBegin={() => {
+                  primeCutsceneAudio();
+                  setActiveOverlay('ban');
+                }}
               />
             </motion.div>
           )}

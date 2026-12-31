@@ -551,7 +551,7 @@ export class BlackFlashEngine {
         else if (id === 'todo') this.todo = replacement;
         else this.hanami = replacement;
       };
-      createGlbActor(id, { glow: 0.78 })
+      createGlbActor(id, { glow: 0.45 })
         .then((actor) => {
           if (this.disposed || slots[id].glb) {
             actor.dispose();
