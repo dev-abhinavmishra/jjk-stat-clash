@@ -1223,8 +1223,47 @@
   .bf-title {
     padding: 0 5vw;
   }
+  /* Keep the hit/meta block in the left column so it stays off Yuji. */
+  .bf-title-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+  .bf-title-count {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 6px 14px 8px;
+  }
+  .bf-title-times {
+    font-size: 26px;
+  }
+  .bf-title-number {
+    font-size: 44px;
+  }
+  .bf-title-meta {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 96px;
+    gap: 4px;
+    padding-bottom: 0;
+  }
+  .bf-title-hits {
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+  }
+  .bf-title-mini {
+    font-size: 9px;
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+  }
   .bf-title-kanji {
+    grid-column: 1;
+    grid-row: 2;
     margin-left: 0;
+    justify-self: start;
   }
   .bf-title-flash {
     margin-left: 2vw;
