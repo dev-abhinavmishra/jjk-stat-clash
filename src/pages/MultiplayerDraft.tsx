@@ -14,7 +14,13 @@ import { PhaseTransition } from '../components/PhaseTransition';
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
-import { primeCutsceneAudio } from '../cutscenes/core/audio';
+
+/** Loads the tiny audio helper only when a click starts a match; lobby browsing stays light. */
+function primeAudio() {
+  void import('../cutscenes/core/audio')
+    .then(({ primeCutsceneAudio }) => primeCutsceneAudio())
+    .catch(() => {});
+}
 
 type OnlineTransitionVariant = 'barrier' | 'draft' | 'lottery';
 
@@ -577,7 +583,7 @@ export default function MultiplayerDraft() {
 
                   <button
                     onClick={() => {
-                      primeCutsceneAudio();
+                      primeAudio();
                       socket.send(JSON.stringify({ type: 'startGame' }));
                     }}
                     disabled={gameState.players.length < 2}

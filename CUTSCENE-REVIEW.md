@@ -1,78 +1,117 @@
-# Cutscene Review — Final Check List
+# Cutscene Review — Round 8
 
-Round 7 branch: `freebuff/abe49b1a209a0c470556a554` (on top of Round 6 commit `f02ed42`). Covers the cutscene engine, all six cutscenes, the three phase transitions, the online path, audio, fallback, reduced motion, and safety rules.
+Branch `freebuff/abe49b1a209a0c470556a554` (Round 8 on `b25fad0`). Covers all cutscenes, phase transitions, online, audio, fallback, reduced motion and safety.
 
-**Status key**
+**Status key:** **Browser** = headless Chromium unless named. **Test only** = unit/build check. **Not checked** = unverified; check it yourself.
 
-- **Browser** — run in a live headless Chromium browser unless another browser is named.
-- **Test only** — covered by unit tests or a build check, not a browser run.
-- **Not checked** — not verified. Please look at this one yourself.
+**Where to look:** `/cutscenes` (all cutscenes, 3 phase options, sound control) · `/` → **Start Playing** (Site Intro) · `/play/local`, `/play/bot`, `/play/multiplayer/draft/:roomId`.
 
-**Where to look**
+**Still weak:** real Safari, iPhone, Android, GPU and speakers untested. Camera motion not frame-reviewed. Ordinary play still loads small shared helpers (`TransitionFX` page effects, `CutsceneLoader` 2.7 kB, `timings` 1.8 kB), though no 3D, cutscene, phase, GLB, synth or audio chunk. WPE WebKit is not Safari/iOS; Firefox has no WebGL here.
 
-- `/cutscenes` — play every cutscene and all 3 phase options. Sound control is in the header.
-- `/` → **Start Playing** — plays the Site-to-Game Intro.
-- `/play/local`, `/play/bot`, `/play/multiplayer/draft/:roomId` — match paths.
+## Bundle numbers
+
+Round 8 build, raw / gzip kB. Gzip = zlib level 9; Vite report differs slightly (`index` 122.0, `quality` 70.6).
+
+- Main `index`: 376.7 / 121.8
+- Three.js, two chunks, total 633.2 / 159.3: `three.module` 366.7 / 89.1 · `quality` 266.6 / 70.2
+- Phase entry `PhaseTransitionCutscene`: 10.6 / 3.3 (overlay + CSS only, no Three import)
+- Phase 3D `PhaseScene`: 24.3 / 9.6 · Phase CSS: 17.8 / 4.0
+- Archive cutscene chunks: Black Flash 50.1 / 17.2 · Domain 18.9 / 7.6 · Faceoff 11.3 / 4.6 · Winner 10.8 / 4.5 · Site Intro 9.0 / 3.9
+- Shared: `glb` 50.3 / 15.4 · `SpeedLines` 12.0 / 4.7 · `motion` 8.3 / 3.0 · `audio` 2.4 / 1.1 · `synth` 3.8 / 1.4 · `timings` 1.8 / 0.7
+- Other: `Cutscenes` page 15.8 / 5.9 · `CutsceneLoader` 2.7 / 1.3 · main CSS 151.5 / 18.6
+
+**Round 8 split and ordinary play**
+
+- Phase entry paints the DOM overlay from a light clock, then loads `PhaseScene` and attaches 3D at the current time.
+- Barrier with `PhaseScene` delayed 2.2s: overlay 0.64s, canvas 4.5s, step 0 → 3 with no reset.
+- Lottery delayed: overlay 0.96s, canvas 4.6s at `drop`, closed at 9.9s. Wheel angle uses elapsed time, so late attach does not jump mid-spin.
+- Close-fade race: `PhaseScene` resolved 188ms into the 400ms fade; overlay closed 376ms after release, no stuck root.
+- `/`, `/play/local`, `/play/bot`, `/play/multiplayer`: zero Three.js, GLB, `PhaseScene`, synth, audio, `PhaseTransitionCutscene` or cutscene scene chunks. Draft pages load only `CutsceneLoader` + `timings`; Home and drafts use `TransitionFX` for page effects.
+- `audio` loads on start click. Standard Protocol requests `audio` and the phase entry; overlay paints before 3D.
+
+## Round 8 checks (Chromium, console + network logs)
+
+Normal flows: zero app console errors, zero page errors, zero failed app chunk requests. Preview host adds external `_vercel/insights/script.js` noise (404, sometimes `ERR_ABORTED`); ignored as hosting, not app.
+
+**Stalled loading panels**
+
+- Phase entry stalled: tap 54ms, Space 74ms, Esc 82ms to legacy (panel gone).
+- Archive Faceoff stalled: tap 61ms, Space 70ms, Esc 90ms to close panel.
+- Logs captured `console`, `pageerror`, `requestfailed` and HTTP errors: zero app errors, zero failed requests (stalled request stays pending).
+
+**Heavy-scene failure**
+
+- `PhaseScene` abort on `/cutscenes`: overlay closed in 53ms, no stuck root.
+- `PhaseScene` abort on `/play/local`: loading panel → legacy overlay by ~0.9s → Ban Phase by 4.2s. Only intentional `PhaseScene` `ERR_FAILED`; zero page errors.
+
+**Online — two clients**
+
+- **Draft room**: Barrier on both (light overlay before canvas). Bans locked. Draft overlay both with note + `00:30`. One stayed open >4s: clock stayed `00:30`, other client kept the note. Both done: note cleared, clock `00:28`. Zero app errors/failed chunks.
+- **Lottery room**: Barrier then Lottery overlay both. Note + `00:30` held while one stayed open, then `00:28`. Zero app errors/failed chunks.
+- **One client fails its chunk**: p2 aborted `PhaseTransitionCutscene` on both intros; p2 used legacy twice and reached Ban/Drafting. p1 3D held clock at `00:30`; p2 kept note. After p1 finished: note cleared, clock `00:28`. p1 zero; p2 only 2 intentional `ERR_FAILED`.
+
+**Site Intro and reduced motion**
+
+- **Site Intro** 390×844: Start Playing mounted canvas + **ENTER THE CLASH** in 1.7s; Esc → `/play`. Zero app errors/failed requests.
+- **Reduced motion** Home: skipped 3D, legacy timer, `/play`; no cutscene/Three chunk. `/cutscenes`: audio button + slider disabled, **Sound cues locked**.
+- **Reduced motion** local Standard Protocol: legacy overlay in 0.39s, no `.cs-root`/loader, reached Ban Phase; zero app errors/failed requests.
+
+**Phase series polish**
+
+- Same ink (`#fff8ec` fill, warm cream, `#050207` dark), serif 900 kanji, offset treatment on titles, marks, crests and slots. Chip row on all three; Draft gets opening burst. One dark ink base for scrims/tickers.
+- Distinct: Barrier curtain-led, Draft left-aligned with slots, Lottery wheel-led.
+- Camera: opening FOV 41, roll -0.035; main/lock-3 impact ~29 FOV + 0.24 shake; hold FOV 36. Draft slots 1-2 keep closer framing (38.5 / 37.2). Draft opening lands on lock-1 camera; lock 3 uses shared close-lens impact + pull-back.
+- 360×640 and 1440×900: titles, kanji, chips, names, tickers and slots in view; zero steady clipping; no horizontal overflow.
 
 ## Cutscene engine
 
-- **Shared 3D stage and GLB fade** — one stage shell, lazy Three.js load, GLB fade-in for actors: all six cutscenes. Status: Browser (Round 7: the four in-match cutscenes and three phase options mounted on `/cutscenes`; Site-to-Game Intro was last checked in Round 6 and has no Round 7 changes; phase transition and Black Flash mounted and closed in WPE WebKit with software GL; no error panels or stuck overlays in Round 7 Chromium runs; console events were only collected in the dedicated WebKit and guard runs, which had zero app errors).
-- **Skip controls** — click/tap, Space, or Esc skips; the loading panel also skips. Where: every cutscene. Status: Browser (Round 7: Black Flash, Phase Transition, Domain and Winner skip cleanly in archive and local match; loading-fallback timeout paths exercised in browser, while the fallback tap/Space/Esc skip handlers in `PhaseTransition` and `CutsceneLoader` are code-inspected only and were not separately exercised this round).
-- **Safety watchdog** — cutscene auto-closes after `max(6.5s, duration × 2.6 + 4s)`; phase chunk falls back after 7s; cutscene loader falls back after 6s. Status: Browser (Round 7: forced Draft Phase watchdog with CDP slow network 800ms/20kB/s plus CPU throttle 100× after the chunk was loaded; the 21,940ms timer fired at ~22.9s while the overlay was still at walk/step 4, `cs-closing` was added, and the flow reached Drafting with no stuck overlay; normal runs finished in 8.8–12.8s).
-- **Chunk-load timeout** — a stalled or failed lazy chunk must not hold the draft or match. Where: `PhaseTransition` (7s) and `CutsceneLoader` (6s). Status: Browser (Round 7: PhaseTransition chunk request held open — transparent hint at 450ms, legacy overlay after ~7s, Banning at 10.1s, no overlay left; Faceoff chunk held open — transparent host with small dark loading card, compare rows auto-started at 6.2s, zero extra audio cues; phase/Faceoff/Domain chunk aborts all reached legacy overlay or compare rows with no `.cs-error`, no stuck overlay and no black frame; `renderer.render` draw failures forced after mount: archive Phase closed in 41ms, archive Black Flash closed in 56ms, match PhaseTransition fell back to legacy and reached Banning at 5.77s with zero page errors).
-- **Clean close fade** — 0.4s opacity fade with a small brightness lift, no white pump. Where: end of every phase transition. Status: Browser (Round 6 last-600ms frames: 13/14/23 frames, smooth luma drop, title fixed; Round 7 natural closes still remove the root and resume the next screen with no jump).
-- **Three.js stays out of the main bundle** — cutscene chunks are lazy-loaded and named separately. Where: build output. Status: Test only (Round 7 build check: main entry has no `WebGLRenderer`, synth is a separate chunk).
+- **Shared 3D stage + GLB fade** — all six cutscenes. **Browser** — Round 7 mounted/skipped four in-match cutscenes + three phases on `/cutscenes`; WPE WebKit mounted Phase and Black Flash with software GL. Round 8 archive phases passed.
+- **Skip controls** — click/tap, Space, Esc; loading panels too. **Browser** — Round 7 archive/local skips + timeout paths; Round 8 all 6 stalled-panel skips and close fade passed.
+- **Safety watchdog** — auto-close `max(6.5s, duration × 2.6 + 4s)`; phase fallback 7s; loader 6s. **Browser** — Round 7 forced Draft watchdog under slow network + 100× CPU throttle fired at ~22.9s (walk/step 4), closed cleanly, reached Drafting. Round 8 runs closed/skipped cleanly.
+- **Chunk failure** — stalled/failed lazy chunk never blocks draft or match. **Browser** — Round 7 stalled/aborted Phase, Faceoff and Domain recovered with no stuck overlay/black frame; runtime draw failures closed archive Phase in 41ms, Black Flash in 56ms, match Phase fell back to legacy. Round 8 stalled skips, `PhaseScene` abort (archive closed 53ms, match legacy → Ban Phase) passed.
+- **Clean close fade** — 0.4s fade, small brightness lift, no white pump. **Browser** — Round 6 frames; Rounds 7–8 closes/skips clean; late 3D resolve during fade still closed.
+- **Three.js outside main bundle** — **Browser + Test only** — main entry has no `WebGLRenderer`; phase entry (10.6 kB) has no Three import; Three loads after overlay paint.
 
 ## Cutscenes
 
-- **Black Flash** (1–5 hits) — night duel with Yuji, Todo, and Hanami. Where: `/cutscenes` → Black Flash; in a match when a Black Flash lands during the clash. Status: Browser (Round 7 archive mount+skip in Chromium; WPE WebKit mount+skip with audio blocked; Chromium context loss closed it in 265ms with no error panel, loader or archive stuck).
-- **Clash Face-Off Intro** (3 matchups) — stare-down before the first stat. Where: `/cutscenes` → Clash Face-Off Intro; in a match: **Initiate Expansion** → **Yes, Expand!**. Status: Browser (Round 7 local match with long names `THE GREAT SORCERER` vs `SHADOW SORCERER` at 360px and 1440px: both plates and clash names in view and unclipped in steady state; entry slide-in starts off-screen by design; chunk abort loader card then compare rows; chunk stall times out to rows at 6.2s).
-- **Domain Expansion** (4 domains) — hand seal, charge, release, landmark. Where: `/cutscenes` → Domain Expansion; in a match on the biggest stat win or signature stat after expansion. Status: Browser (Round 7 local saved-draft match at 360px and 1440px: mounted on the trigger, played `Chimera Shadow Garden` cast by `SHADOW SORCERER` for 5.29s/5.38s, closed naturally, rows resumed; title, kanji, kicker, name and caster had zero steady-state clipping or out-of-view at 360px; 360px entry frame caster was 2px below the edge during its slide-in; archive 360/1440 checks passed; domain chunk abort resumed rows and the match reached the final report; no `.cs-error`, no double audio).
-- **Winner Reveal** (3 variants) — winner on a moonlit dais with halo, banners, gold flakes. Where: `/cutscenes` → Winner Reveal; in a match before the final report. Status: Browser (Round 7 local match at 360px: `THE GREAT SORCERER` and score `1225 — 1176 // VICTORY` fully in view and unclipped, visible 2.67s, closed naturally to the final report; archive all 3 variants at 360/1440 passed; no stuck overlay).
-- **Site-to-Game Intro** (3 variants) — torii tunnel to blood moon, lands on the hero. Where: `/cutscenes` → Site-to-Game Intro; or `/` → **Start Playing**. Status: Browser (Round 6 archive and Home start checked; no Round 7 changes).
-- **Barrier Phase** — ofuda curtain, burning names, title **COMMENCE SEALING**. Where: `/cutscenes` → Phase Transitions → Barrier Phase; match start (bans are about to open). Status: Browser (Round 7 archive and local match with long names at 360px: title visible ~3.2s, player names vertical at 14px fully in view, zero clipping; chunk abort fell back to legacy and reached Banning at 3.5s; chunk stall reached Banning at 10.1s; context loss fell back to legacy and reached Banning with no error panel).
-- **Draft Phase** — three draft slots lock, Yuji walks in, title **COMMENCE DRAFTING**. Where: `/cutscenes` → Phase Transitions → Draft Phase; after bans in Standard local, bot, and online rooms. Status: Browser (Round 7 archive and local match long names at 360px: title visible ~2.9s, ticker wraps in view, slot labels fit; slot EN label raised from 7px to 8px minimum; forced watchdog, chunk stall and context loss all continued cleanly to Drafting).
-- **Lottery Phase** — weighted wheel, ball drop, title **CURSED LOTTERY**. Where: `/cutscenes` → Phase Transitions → Lottery Phase; after bans in Cursed Lottery rooms. Status: Browser (Round 7 archive 360/1440 width/timing check: zero title/name clipping, team names wrap; live online Lottery was checked in Round 6, server unchanged this round).
+- **Black Flash** (1–5 hits) — **Browser** — Round 7 archive mount/skip; WPE WebKit with blocked audio; context loss closed in 265ms.
+- **Clash Face-Off Intro** (3 matchups) — **Browser** — Round 7 local match at 360/1440: plates and names in view, long names fit; chunk abort/stall resumed compare rows.
+- **Domain Expansion** (4 domains) — **Browser** — Round 7 local saved-draft match 360/1440: `Chimera Shadow Garden` by `SHADOW SORCERER` ran 5.29/5.38s, no steady clipping, abort resumed rows and reached report.
+- **Winner Reveal** (3 variants) — **Browser** — Round 7 local match 360: `THE GREAT SORCERER` + score in view for 2.67s; archive variants passed.
+- **Site-to-Game Intro** (3 variants) — **Browser** — Round 6 archive/Home; Round 8 Start Playing passed.
+- **Barrier Phase** — ofuda curtain, burning names, **COMMENCE SEALING**. **Browser** — Round 7 360/1440: title ~3.2s, names in view, no clipping; abort/context loss fell back. Round 8 polish, abort fallback and online passed.
+- **Draft Phase** — three slots lock, Yuji walks in, **COMMENCE DRAFTING**. **Browser** — Round 7 title 2.9s, ticker wraps, slot labels fit. Round 8 polish, online Draft, held clock and failed-chunk fallback passed.
+- **Lottery Phase** — wheel, ball drop, **CURSED LOTTERY**. **Browser** — Round 7 360/1440: no title/name clipping, names wrap. Round 8 polish, deferred attach and online Lottery passed.
+
+## Width and timing
+
+- **Phase titles/names** — 360×640 + 1440×900. **Browser** — Round 7 steady-state zero clipping, title holds ~3.2/2.9/3.1s; long local names fit at 360. Round 8 zero clipping, no overflow at both sizes.
+- **Four in-match moments** — 360×640 + 1440×900. **Browser** — Round 7 archive/local match: zero steady-state clipping; longest tested name 18 chars; inputs capped at 24; 23/24-char names shrink to 10px in Barrier and fit at 360.
 
 ## Online path
 
-- **Waiting note** — top bar shows `Waiting for opponent intro…` while the local player's clock is held and the opponent is still watching the intro. Status: Browser (live Lottery room Round 6: waiting client saw the note and `00:30`; note cleared when intro closed; not re-run Round 7, server unchanged).
-- **Held 30s clock** — turn clock stays at `00:30` until both players finish or skip the intro; release broadcast sets held=false before the first tick. Where: online Draft and Cursed Lottery. Status: Browser (Lottery live Round 6; Draft live Round 5) and Test only (`turnClock` tests).
-- **Slow-client heartbeat** — a mounted intro sends `introAlive` every 2.5s; the server extends the fallback window up to a 45s cap. Status: Browser (live Lottery Round 6: `00:30` and note still held at 18.3s; at 24.9s intro closed with clock `00:30`, note cleared, `00:29` 1.4s later) and Test only.
-- **Silent/old-client fallback** — after 12s with no heartbeat from any pending client, or at the 45s cap, the clock starts and the note clears. Status: Browser (live Lottery Round 6 with intro messages blocked: note + `00:30` at 8.5s; note gone and `00:29` by 13.0s) and Test only.
-- **Gate cleanup and lockout** — last pending player disconnect, host reset, and both players accepting a new round clear the gate; draft picks are ignored while held. Status: Test only (`turnClock` tests, including reset and new-round cases).
+- **Waiting note** — `Waiting for opponent intro…` while local clock is held. **Browser** — Round 6 Lottery; Round 8 Draft + Lottery showed, stayed while other client held it, cleared after both done.
+- **Held 30s clock** — stays `00:30` until both finish/skip; release before first tick. **Browser** — Round 8 Draft + Lottery held `00:30`, then `00:28`. Also **Test only** (`turnClock`).
+- **Slow-client heartbeat** — `introAlive` every 2.5s, 45s cap. **Browser** — Round 6 Lottery held to 18.3s; Round 8 held >4s past other client's finish. Also **Test only**.
+- **Silent/old-client fallback** — 12s silence or 45s cap starts clock. **Browser** — Round 6 Lottery with messages blocked: note cleared, `00:29` by 13.0s; server unchanged. Also **Test only**. Gate cleanup/lockout: **Test only**.
 
-## Audio
+## Audio and fallback
 
-- **Cue system** — eight synthesized cues (charge, whoosh, lock, hit, impact, tick, title, resolve) on a lazy synth chunk (~3.8 kB), output node disconnected on end. Where: all 3D cutscenes after unmuting on `/cutscenes`. Status: Browser in Chromium (Round 5: unmute primed one running context on first tap; cues played); Round 7 error paths added zero cues on failed Faceoff/Domain chunks (oscillator/buffer counts unchanged) and audio-guard unit test passes for throwing constructor/resume; WPE WebKit could not start an audio device (`AudioContext.resume()` rejected `InvalidStateError`) but cutscenes stayed clean because failures are guarded.
-- **Mute + volume control** — button and slider in the `/cutscenes` header; saved in localStorage; default volume 60%; master gain 0.8. Where: `/cutscenes` header. Status: Browser (Chromium and Firefox toggle works; WPE WebKit `/cutscenes` loaded; reduced motion locks it).
-- **Quiet levels and fail-safe** — every cue recipe is short and low level; zero level is silent; recorded clip overrides work; missing Web Audio fails silently. Status: Test only (`cutsceneAudio` tests now include throwing `AudioContext` constructor/resume; Chromium and WPE WebKit with a throwing `AudioContext` constructor mounted and closed Black Flash with zero app console errors).
-- **Real speaker loudness and audio resume** — actual sound on iPhone/Safari, Android, desktop Firefox with speakers, and WPE WebKit's audio device. Status: Not checked (real device needed; WPE WebKit sandbox had no audio device).
-
-## Fallback and reduced motion
-
-- **No WebGL** — 3D cutscenes are skipped; legacy TransitionFX and ClashRow flow runs; no Three.js chunks load. Where: `/cutscenes` shows no Play buttons; matches still draft. Status: Browser (Round 7 Chromium and WPE WebKit with `getContext('webgl')` returning null: all 6 archive Play buttons disabled; Standard Protocol skipped `.cs-root`, legacy overlay reached Banning at ~3.0s Chromium / 3.9s WebKit; zero errors, no stuck overlay).
-- **Reduced motion** — `prefers-reduced-motion: reduce` disables 3D cutscenes, uses the legacy match flow, and mutes all cutscene sound. Where: match paths and `/cutscenes` header. Status: Browser (Round 6 Chromium match fallback reached banning; `/cutscenes` control showed **Sound cues locked** and disabled; no Round 7 change to that path).
-- **Chunk stall or render error** — phase transition falls back to legacy after 7s; cutscene loader falls back after 6s; error boundary skips to the next step; runtime failure closes or falls back immediately. Status: Browser (Round 7 forced in Chromium: stalled/aborted PhaseTransition, Faceoff and Domain chunks all continued with no `.cs-error`, no black frame, no stuck overlay; context loss on PhaseTransition switched to legacy and reached Banning; context loss on Black Flash closed back to `/cutscenes` in 265ms; WebGL-null and throwing-audio overrides clean in Chromium and WPE WebKit).
-- **Online intro never finishes** — 12s with no heartbeat from any pending client, or the 45s cap, starts the clock and clears the note. Where: online Draft and Cursed Lottery. Status: Browser (live Lottery Round 6, see Online path; server unchanged).
+- **Cues** — 8 synthesized cues, lazy synth (~3.8 kB). **Browser** — Round 5 Chromium unmute; Round 7 failed chunks added zero cues; guard tests pass. WPE had no audio device (`InvalidStateError`) but stayed clean. Real speakers **Not checked**.
+- **Mute + volume** — `/cutscenes` header, localStorage, 60% default, master 0.8. **Browser** — Chromium/Firefox toggle; reduced motion locks button + slider (Round 8 rechecked).
+- **Quiet levels + fail-safe** — short low levels; zero silent; missing Web Audio silent. **Test only** — `cutsceneAudio` tests cover throwing AudioContext; Chromium/WPE throwing-audio override clean. Real speaker loudness + Safari/iPhone resume **Not checked**.
+- **No WebGL** — legacy flow, no Three chunks, archive Play disabled. **Browser** — Round 7 Chromium + WPE WebKit WebGL null: all 6 archive Play buttons disabled; Standard Protocol reached Banning via legacy, zero errors.
+- **Reduced motion** — no 3D cutscenes, legacy match flow, sound muted. **Browser** — Round 6 local match; Round 8 Home, `/cutscenes` control, local Standard Protocol passed.
+- **Online intro never finishes** — 12s silence/45s cap starts clock. **Browser** — Round 6 Lottery blocked-message run; server unchanged. Also **Test only**.
 
 ## Safety rules
 
-- **A cutscene never blocks a match** — skip works at any time; watchdog and fallback cover stalls; a full match reached the final report and `[ Play Again ]` with no console errors. Status: Browser (Round 7 local saved-draft match: 3D Faceoff, Domain `Chimera Shadow Garden` cast by `SHADOW SORCERER`, then Winner `THE GREAT SORCERER` all reached the final report; failed chunks and forced watchdog continued; `[ Play Again ]` → `NEW GAME?` → **Confirm** returned to the `/play/local` mode-select start screen (`STANDARD PROTOCOL`, `CURSED LOTTERY`, `VS BOT`, `ONLINE`), with no modal or stuck overlay).
-- **No white flash, jump, or cut title on close** — gentle fade to the page below; title rects stable; same title text through the fade. Status: Browser (Round 6 Barrier/Draft/Lottery last-600ms frames; Round 7 natural closes of PhaseTransition, Faceoff, Domain and Winner had no error panel or full-screen black frame).
-- **Held clock cannot lose time on a slow device** — 30s clock waits for both intros; heartbeat extends; 12s silence fallback; 45s hard cap; note clears with the clock. Status: Browser (live two-client Lottery Round 6) and Test only.
-- **Picks are locked during the intro** — draft picks sent while the intro is pending are ignored. Status: Test only.
-- **Sound is phone-safe and controllable** — low gain, mute button, volume slider, silence under reduced motion, no audio files to load; Web Audio failure never breaks a cutscene. Status: Test only (levels, guard tests) and Browser (throwing-audio Chromium/WebKit); real speaker check Not checked.
-- **Bundle safety** — Three.js and the synth stay out of the main bundle. Where: build output (`dist/assets`). Status: Test only (Round 7 build check).
+- **A cutscene never blocks a match** — **Browser** — Round 7 local saved-draft match reached final report; Play Again → Confirm returned to `/play/local` mode select. Round 8 online Draft/Lottery, failed-chunk client reached Drafting; local `PhaseScene` abort reached Ban Phase.
+- **No white flash, jump or cut title on close** — **Browser** — Round 6 last-600ms frames; Rounds 7–8 closes/skips clean; late 3D attach no longer pops the Lottery wheel.
 
-## Quality pass — 360px and 1440px
+## Browsers and devices
 
-- **Three phase transitions** — all title beats, names, kickers, subtitles and tickers at 360×640 and 1440×900. Status: Browser (Round 7 archive width/timing run: zero steady-state clipping and zero steady out-of-view for all tracked title/name elements; seal/draft/lottery title holds ~3.2s/~2.9s/~3.1s; real local match long names `THE GREAT SORCERER` / `SHADOW SORCERER` at 360px: seal title visible 3.2s and names 14px vertical in view; draft title visible 2.9s, ticker wraps in view, slot labels fit; decorative slot EN labels now 8px minimum).
-- **Four in-match cutscene moments** (Black Flash, Faceoff, Domain, Winner) — every title/name beat at 360×640 and 1440×900. Status: Browser (Round 7 archive 360/1440: zero steady-state clipping/out-of-view for all title beats; local match long names: Faceoff plates and clash names in view at both widths, Domain name/kanji/kicker/caster in view at 360px, Winner `THE GREAT SORCERER` and score in view at 360px; faceoff clash hold ~1.2s in archive, domain lockup hold ~2.1s, winner name hold ~2.7s, Black Flash outro ~2.3s; longest tested name in these in-match runs is 18 characters; player-name inputs are now capped at 24 characters in PlayerCard, BanPhase, LocalDraft and MultiplayerDraft, and 23/24-character names shrink to 10px in Barrier Phase and stay in view at 360px with no clipping).
-
-## Browser and device checks
-
-- **Headless Chromium** — archive, the four in-match cutscenes, 3 phase transitions, local saved-draft match with long names (Faceoff, Domain, Winner, Play Again), forced chunk aborts/stalls, forced watchdog, WebGL context loss, forced draw-call render failure, WebGL-off override and throwing-audio override. Status: Browser (Round 7: zero stuck overlays, `.cs-error` panels or black frames; zero page errors in the guard runs that listened for them; main Round 7 Chromium flow scripts did not attach console listeners, so the Round 6 console check stands for normal flows).
-- **Headless WebKit (WPE + llvmpipe)** — started with `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1` and env `__EGL_VENDOR_LIBRARY_DIRS=/tmp/arsys/usr/share/glvnd/egl_vendor.d`, `LIBGL_DRIVERS_PATH=/tmp/arsys/usr/lib/x86_64-linux-gnu/dri`, `LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe`, `EGL_PLATFORM=surfaceless`. Status: Browser (software GL only; WebGL 2.0 reported, renderer `Apple GPU`; `/cutscenes` loaded, phase transition mounted with canvas and closed cleanly, zero app console errors and 6 TLS/font/GTM/vercel network noise entries; `AudioContext.resume()` failed `InvalidStateError: Failed to start the audio device` because the sandbox has no audio device, context stayed suspended, cutscenes stayed clean; WebGL-off override disabled all Play buttons and skipped to legacy Banning; throwing-audio override mounted and closed Black Flash with zero errors; 360px Domain lockup beat did not reach step 3 within 18s of software GL, so WebKit width check is incomplete).
-- **Headless Firefox (Linux)** — `/cutscenes` loads with zero console errors; audio controls toggle; unmute calls `resume()`; synth cues build 5 oscillators. No WebGL in this headless Firefox, so 3D cutscenes could not run. Status: Browser (partial; Round 6 result, unchanged this round).
-- **Real Safari / iPhone / Android / devices** — WPE WebKit is not Safari or iOS; real Safari, iPhone and Android were not run. Status: Not checked (real device needed; real speaker loudness and audio resume on Safari/iPhone are still unverified).
+- **Headless Chromium** — **Browser** — Round 7 zero stuck overlays/error panels/black frames; main scripts had no console listeners. Round 8 attached console + network logs to all flows: zero app errors, zero failed app chunk requests in normal flows. Only intentional injected failures logged (2 aborted entry chunks online; 1 aborted `PhaseScene` in fallback checks).
+- **Headless WebKit (WPE + llvmpipe)** — software GL only. **Browser** — Round 7: WebGL 2.0 reported; `/cutscenes` loaded; phase mounted/closed; zero app errors (6 TLS/font/GTM/vercel noise entries); audio failed safely; WebGL-off and throwing-audio clean; 360px Domain step 3 not reached in 18s. **Not Safari/iOS.**
+- **Headless Firefox (Linux)** — **Browser (partial)** — Round 6: `/cutscenes` zero errors, audio controls toggle, synth cues build 5 oscillators. No WebGL, so 3D could not run.
+- **Real Safari / iPhone / Android / GPU / speakers** — **Not checked** — speaker loudness and Safari/iPhone audio resume unverified. WPE is not Safari/iOS.

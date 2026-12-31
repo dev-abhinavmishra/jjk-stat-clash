@@ -61,7 +61,7 @@ export function LotteryOverlay({
             }}
           />
           <InvertFrame />
-          <div className="ph-impact-mark ph-impact-mark-gold">当</div>
+          <div className="ph-impact-mark">当</div>
           <div className="cs-slashbar" style={{ top: '44%', transform: 'rotate(-11deg)' }} />
           <div
             className="cs-slashbar cs-slashbar-b"

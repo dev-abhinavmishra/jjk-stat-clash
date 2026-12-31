@@ -1,4 +1,4 @@
-import type { PhasePreset } from '../shared';
+import type { PhasePreset } from '../presets';
 
 /** Shared props for the three per-variant phase transition overlays. */
 export interface PhaseOverlayProps {

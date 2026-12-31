@@ -22,6 +22,7 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
+  PHASE_CAMERA,
   applyCameraEpilogue,
   canvasTexture,
   disposeActor,
@@ -308,13 +309,28 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
   const shock = addShockRing(sceneRoot, preset.accent, 0.95);
   const summonRing = addShockRing(sceneRoot, preset.primary, 0.85);
-  let wheelAngle = 0.4;
-  let lastT = 0;
   const SPIN_START = beatTime('lottery', 'spin');
   const DECEL_START = beatTime('lottery', 'drop');
   const LOCK_T = beatTime('lottery', 'impact');
   const RESULT_T = beatTime('lottery', 'result');
   const HOLD_T = beatTime('lottery', 'hold');
+
+  // Evaluate the spin analytically so a deferred 3D attach at any time matches
+  // the timeline from 0 with no wheel jump.
+  const wheelAngleAt = (t: number) => {
+    let angle = 0.4 + 0.5 * Math.min(t, SPIN_START);
+    if (t > SPIN_START) {
+      const span = DECEL_START - SPIN_START;
+      const u = clamp01((t - SPIN_START) / span);
+      angle += span * (3 * u + 29 * (u ** 3 - 0.5 * u ** 4));
+    }
+    if (t > DECEL_START) {
+      const span = LOCK_T - DECEL_START;
+      const k = clamp01((t - DECEL_START) / span);
+      angle += span * (32 / 3.3) * (1 - Math.pow(1 - k, 3.3));
+    }
+    return angle;
+  };
 
   const update = (t: number, dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
@@ -331,8 +347,7 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
     }
 
     // Angular velocity profile (rad/s) with real weight.
-    const dtStep = Math.max(0, t - lastT);
-    lastT = t;
+    const wheelAngle = wheelAngleAt(t);
     let omega = 0.5;
     let blur = 0;
     let jolt = 0;
@@ -352,7 +367,6 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       blur = 0;
     }
     if (t < SPIN_START) blur = 0.03;
-    wheelAngle += omega * dtStep;
     wheelMesh.rotation.z = wheelAngle;
     ghostA.rotation.z = wheelAngle - Math.min(0.35, omega * 0.012);
     ghostB.rotation.z = wheelAngle - Math.min(0.7, omega * 0.024);
@@ -458,9 +472,9 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
         Math.cos(ang) * r
       );
       camTarget.set(0.25 - (1 - u) * 0.15, 2.16 - (1 - u) * 0.7, -0.2 + (1 - u) * 0.05);
-      fov = 38 + (1 - u) * 5;
+      fov = 38 + (1 - u) * (PHASE_CAMERA.openFov - 38);
       shake = 0.012 * (1 - u) + 0.008;
-      roll = -Math.sin(ang) * 0.045 * (1.15 - 0.15 * u);
+      roll = PHASE_CAMERA.openRoll * (1 - u) - Math.sin(ang) * 0.045 * u;
     } else if (beat.id === 'spin') {
       const elapsed = t - SPIN_START;
       const ang = 0.35 - elapsed * 0.56;
@@ -481,20 +495,20 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       const k = clamp01((t - LOCK_T) / 0.34);
       camPos.set(0.65, 2.3, 4.95);
       camTarget.set(0.55, 2.38, -0.1);
-      fov = 28.5 + k * 1.6;
-      shake = 0.24 * (1 - k * 0.4);
+      fov = PHASE_CAMERA.impactFov - 0.5 + k * 1.6;
+      shake = PHASE_CAMERA.impactShake * (1 - k * 0.4);
       roll = Math.sin(t * 64) * 0.032 * (1 - k * 0.35);
     } else if (beat.id === 'result') {
       const u = smooth(clamp01((t - RESULT_T) / (HOLD_T - RESULT_T)));
       camPos.lerpVectors(v3(0.65, 2.3, 4.95), v3(-1.35, 1.95, 7.15), u);
       camTarget.lerpVectors(v3(0.55, 2.38, -0.1), v3(-0.65, 2.02, -0.15), u);
-      fov = 30.1 + u * 5.6;
+      fov = 30.1 + u * (PHASE_CAMERA.holdFov - 30.1);
       shake = 0.02 * (1 - u);
     } else {
       const u = smooth(clamp01((t - HOLD_T) / (DURATION - HOLD_T)));
       camPos.lerpVectors(v3(-1.35, 1.95, 7.15), v3(-1.2, 1.74, 7.0), u);
       camTarget.set(-0.85, 2.04, -0.15);
-      fov = 36.8;
+      fov = PHASE_CAMERA.holdFov;
       shake = 0.006;
     }
 

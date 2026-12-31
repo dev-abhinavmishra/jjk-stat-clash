@@ -36,6 +36,8 @@ export interface CutsceneEngineOptions {
   duration: number;
   callbacks: CutsceneEngineCallbacks;
   setup: (ctx: CutsceneSetupContext) => CutsceneHooks;
+  /** Starting timeline position (seconds), used when 3D attaches after a DOM clock. */
+  startAt?: number;
 }
 
 export interface ManagedCutsceneEngine {
@@ -81,6 +83,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.duration = Math.max(0.2, options.duration);
     this.callbacks = options.callbacks;
     this.lowQuality = isLowEndDevice();
+    this.elapsed = Math.min(this.duration, Math.max(0, options.startAt ?? 0));
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.lowQuality,
@@ -127,7 +130,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
       this.callbacks.onQuality?.(true);
     }
     try {
-      this.hooks.update(0, 0, this.lowQuality);
+      this.hooks.update(this.elapsed, 0, this.lowQuality);
       if (!this.safeRender()) {
         this.fail();
         return;

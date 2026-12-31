@@ -1,22 +1,18 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CutsceneProps } from '../types';
-import { CutsceneEngine, type CutsceneSetupContext } from '../core/engine';
+import type { CutsceneEngineCallbacks, CutsceneOverlayState } from '../core/engine';
 import { CutsceneStage } from '../core/CutsceneStage';
 import { playCutsceneCue } from '../core/audio';
-import { PHASE_BEATS, beatForStep, type PhaseBeat, type PhaseVariant } from './beats';
+import { PHASE_BEATS, beatAt, beatForStep, type PhaseBeat, type PhaseVariant } from './beats';
 import { PHASE_TIMINGS } from './timings';
-import { setupSeal } from './seal';
-import { setupDraft } from './draft';
-import { setupLottery } from './lottery';
-import { PHASE_PRESETS, type PhasePreset } from './shared';
+import { PHASE_PRESETS } from './presets';
 import { SealOverlay } from './overlays/SealOverlay';
 import { DraftOverlay } from './overlays/DraftOverlay';
 import { LotteryOverlay } from './overlays/LotteryOverlay';
 import type { PhaseOverlayProps } from './overlays/types';
 import './phaseTransition.css';
 
-export { PHASE_PRESETS };
-export type { PhasePreset };
+type PhaseSceneModule = typeof import('./PhaseScene');
 
 /* ------------------------------------------------------------------ */
 /* Component + overlay                                                 */
@@ -36,6 +32,17 @@ function BeatSync({ beat, onSwap }: { beat: PhaseBeat; onSwap?: () => void }) {
     playCutsceneCue(beat.cue);
   }, [beat.id, beat.swap, beat.cue, onSwap]);
   return null;
+}
+
+/** Resolves the overlay beat from a plain timeline clock (no Three.js). */
+function overlayAt(variant: PhaseVariant, elapsed: number): CutsceneOverlayState {
+  const beat = beatAt(variant, elapsed);
+  return {
+    phase: beat.id,
+    shot: beat.shot,
+    step: beat.step,
+    showTitle: !!beat.showTitle,
+  };
 }
 
 export default function PhaseTransitionCutscene({
@@ -59,11 +66,48 @@ export default function PhaseTransitionCutscene({
   const players: [string, string] = [names?.[0] || 'SORCERER ONE', names?.[1] || 'SORCERER TWO'];
   const kanjiLen: 'long' | 'short' = overlayKanji.length > 2 ? 'long' : 'short';
 
-  const setup = (ctx: CutsceneSetupContext) => {
-    if (key === 'draft') return setupDraft(ctx, preset);
-    if (key === 'lottery') return setupLottery(ctx, preset);
-    return setupSeal(ctx, preset);
-  };
+  // The overlay timeline runs on this light chunk from the first paint. The
+  // 3D scene (and Three.js) joins through a dynamic import when it arrives.
+  const [scene, setScene] = useState<PhaseSceneModule | null>(null);
+  const onErrorRef = useRef(onError);
+  const onCloseRef = useRef(onClose);
+  onErrorRef.current = onError;
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    let cancelled = false;
+    import('./PhaseScene')
+      .then((mod) => {
+        if (!cancelled) setScene(mod);
+      })
+      .catch((err) => {
+        console.warn('Phase 3D scene unavailable:', err);
+        if (cancelled) return;
+        if (onErrorRef.current) onErrorRef.current();
+        else onCloseRef.current();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const resolveOverlay = useCallback((elapsed: number) => overlayAt(key, elapsed), [key]);
+
+  const createEngine = useCallback(
+    ({
+      container,
+      callbacks,
+      startAt,
+    }: {
+      container: HTMLElement;
+      callbacks: CutsceneEngineCallbacks;
+      startAt: number;
+    }) => {
+      if (!scene) return null;
+      return scene.createPhaseEngine({ container, callbacks, variant: key, preset, startAt });
+    },
+    [scene, key, preset]
+  );
 
   return (
     <CutsceneStage
@@ -74,14 +118,9 @@ export default function PhaseTransitionCutscene({
       onError={onError}
       rootClassName={() => `ph-root ph-root-${key}`}
       canvasClassName={(state) => (state.phase === 'impact' && key === 'seal' ? 'cs-invert' : '')}
-      createEngine={({ container, callbacks }) =>
-        new CutsceneEngine({
-          container,
-          duration: timing.duration,
-          callbacks,
-          setup,
-        })
-      }
+      engineKey={scene ? '3d' : 'dom'}
+      resolveOverlay={resolveOverlay}
+      createEngine={createEngine}
       renderOverlay={(state, low) => {
         const { step, phase } = state;
         const beat = PHASE_BEATS[key].find((b) => b.id === phase) ?? beatForStep(key, step);

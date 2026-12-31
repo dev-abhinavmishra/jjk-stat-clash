@@ -12,7 +12,6 @@ import { StatsModal } from '../components/StatsModal';
 import { Comparison } from '../components/Comparison';
 import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
 import { PhaseTransition } from '../components/PhaseTransition';
-import { primeCutsceneAudio } from '../cutscenes/core/audio';
 import { HelpPage } from '../components/HelpPage';
 import { GameNavbar } from '../components/GameNavbar';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
@@ -50,6 +49,13 @@ import {
 } from '../utils/draftStorage';
 
 const TURN_TIME_SECONDS = 30;
+
+/** Loads the tiny audio helper only when a click starts a phase; ordinary play stays light. */
+function primeAudio() {
+  void import('../cutscenes/core/audio')
+    .then(({ primeCutsceneAudio }) => primeCutsceneAudio())
+    .catch(() => {});
+}
 
 const emptyDraft = (): DraftSelection => {
   const draft: Partial<DraftSelection> = {};
@@ -707,7 +713,7 @@ export default function BotDraft() {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
-                      primeCutsceneAudio();
+                      primeAudio();
                       setDraftMode('normal');
                       setActiveOverlay('startToBan');
                     }}
@@ -947,7 +953,7 @@ export default function BotDraft() {
                         };
                       });
                       setGambleStates(initialGambleStates);
-                      primeCutsceneAudio();
+                      primeAudio();
                       setActiveOverlay('startToBan');
                     }}
                     className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] shadow-[0_0_30px_rgba(234,179,8,0.3)] hover:shadow-[0_0_50px_rgba(234,179,8,0.5)] z-10 text-lg"
@@ -986,7 +992,7 @@ export default function BotDraft() {
                   }}
                   isReadOnly={(i) => i === 1}
                   onBegin={() => {
-                    primeCutsceneAudio();
+                    primeAudio();
                     setActiveOverlay(draftMode === 'gamble' ? 'startToDraft' : 'banToDraft');
                   }}
                 />

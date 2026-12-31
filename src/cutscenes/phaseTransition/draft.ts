@@ -23,6 +23,7 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
+  PHASE_CAMERA,
   applyCameraEpilogue,
   canvasTexture,
   disposeActor,
@@ -401,12 +402,16 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       beatIndex + 1 < PHASE_BEATS.draft.length ? PHASE_BEATS.draft[beatIndex + 1].at : DURATION;
     const raw = clamp01((t - beat.at) / Math.max(0.0001, nextAt - beat.at));
     if (beat.id === 'shuffle') {
-      const ang = -0.55 + t * 0.5;
-      const r = 8.5 - t * 0.65;
-      camPos.set(Math.sin(ang) * r, 1.8 + Math.sin(t * 1.6) * 0.28, Math.cos(ang) * r);
-      camTarget.set(0, 1.85, 0.1);
-      fov = 40;
-      roll = Math.sin(ang) * 0.025;
+      // Low sweeping rise that lands exactly on the lock1 camera (no pop).
+      const u = smooth(clamp01(t / T_LOCK1));
+      const ang = -0.52 + (0.029 + 0.52) * u;
+      const r = 9.7 - (9.7 - 6.9) * u;
+      const y = 1.05 + 0.77 * u + Math.sin(t * 1.6) * 0.18 * Math.sin(Math.PI * u);
+      camPos.set(Math.sin(ang) * r, y, Math.cos(ang) * r);
+      camTarget.lerpVectors(v3(0, 1.85, 0.1), v3(0, 1.85, 0.2), u);
+      fov = PHASE_CAMERA.openFov - u * (PHASE_CAMERA.openFov - 38.5);
+      shake = 0.014 * (1 - u) + 0.006;
+      roll = PHASE_CAMERA.openRoll * (1 - u) + (-0.025 + Math.sin(ang) * 0.008) * u;
     } else if (beat.id === 'lock1') {
       const u = easeOutCubic(clamp01((t - T_LOCK1) / 0.34));
       camPos.lerpVectors(v3(0.2, 1.82, 6.9), v3(-1.05, 1.95, 5.5), u);
@@ -426,23 +431,25 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       shake = 0.01 + fresh[1] * 0.11 + fresh[0] * 0.04;
       roll = 0.018 - fresh[1] * 0.025;
     } else if (beat.id === 'lock3') {
+      // Same close-lens impact as Barrier and Lottery, then pull back to the hero.
       const u = smooth(clamp01((t - T_LOCK3) / 1.05));
+      const punch = 1 - smooth(clamp01((t - T_LOCK3) / 0.5));
       camPos.lerpVectors(v3(0.35, 1.98, 5.25), v3(1.25, 1.86, 6.9), u);
       camTarget.lerpVectors(v3(0, 2.32, 0.1), v3(0.15, 2.1, 0.25), u);
-      fov = 37.2 + u * 2.6;
-      shake = 0.01 + fresh[2] * 0.12;
-      roll = 0.022 * (1 - u);
+      fov = PHASE_CAMERA.impactFov + u * 10.8;
+      shake = 0.01 + fresh[2] * 0.12 + punch * 0.18;
+      roll = 0.022 * (1 - u) + Math.sin(t * 62) * 0.025 * punch;
     } else if (beat.id === 'walk') {
       const u = smooth(clamp01((t - T_WALK) / 0.8));
       camPos.lerpVectors(v3(1.25, 1.86, 6.9), v3(-0.1, 1.74, 7.9), u);
       camTarget.lerpVectors(v3(0.15, 2.1, 0.25), v3(0.45, 1.88, 0.3), u);
-      fov = 40 - u * 1.2;
+      fov = 39.8 - u * 1.0;
       shake = 0.008 + pulse(t, T_HOLD - 0.1, 0.3) * 0.05;
     } else {
       const u = smooth(clamp01((t - T_HOLD) / (DURATION - T_HOLD)));
       camPos.lerpVectors(v3(-0.1, 1.74, 7.9), v3(-0.25, 1.6, 7.25), u);
       camTarget.set(0.45, 1.9, 0.3);
-      fov = 39.2;
+      fov = 38.8 - u * (38.8 - PHASE_CAMERA.holdFov);
       shake = 0.006;
     }
 

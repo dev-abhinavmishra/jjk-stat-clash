@@ -18,11 +18,20 @@ export interface CutsceneStageProps {
   onClose: () => void;
   /** Optional failure hook. Without it, a runtime failure closes immediately. */
   onError?: () => void;
-  /** Builds the managed engine. Called once when the overlay mounts. */
+  /**
+   * Builds the managed engine. Called once when the overlay mounts, and again
+   * when `engineKey` changes. Return null to run the light overlay clock until
+   * the real engine is ready.
+   */
   createEngine: (ctx: {
     container: HTMLElement;
     callbacks: CutsceneEngineCallbacks;
-  }) => ManagedCutsceneEngine;
+    startAt: number;
+  }) => ManagedCutsceneEngine | null;
+  /** Resolves overlay beats from elapsed time while no engine is attached. */
+  resolveOverlay?: (elapsed: number) => CutsceneOverlayState;
+  /** Changes when a deferred engine becomes ready; it attaches at the current time. */
+  engineKey?: string | number;
   /** Renders the DOM overlay for the current beat. */
   renderOverlay: (state: CutsceneOverlayState, low: boolean) => React.ReactNode;
   /** Optional extra class on the canvas wrapper (e.g. inversion frames). */
@@ -50,6 +59,8 @@ export function CutsceneStage({
   onClose,
   onError,
   createEngine,
+  resolveOverlay,
+  engineKey,
   renderOverlay,
   canvasClassName,
   rootClassName,
@@ -57,6 +68,9 @@ export function CutsceneStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const createRef = useRef(createEngine);
   createRef.current = createEngine;
+  const resolveRef = useRef(resolveOverlay);
+  resolveRef.current = resolveOverlay;
+  const elapsedRef = useRef(0);
 
   const [overlay, setOverlay] = useState<CutsceneOverlayState>(DEFAULT_STATE);
   const [low, setLow] = useState<boolean>(() => isLowEndDevice());
@@ -73,7 +87,10 @@ export function CutsceneStage({
   const skip = () => {
     if (closedRef.current) return;
     closedRef.current = true;
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     onCloseRef.current();
   };
 
@@ -82,7 +99,10 @@ export function CutsceneStage({
   const fail = () => {
     if (closedRef.current) return;
     closedRef.current = true;
-    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     if (onErrorRef.current) onErrorRef.current();
     else onCloseRef.current();
   };
@@ -94,18 +114,61 @@ export function CutsceneStage({
     closedRef.current = true;
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       onCloseRef.current();
     }, 400);
   };
   finishRef.current = finishNaturally;
 
+  // Own the close fade timer outside the engine effect so an engine swap
+  // during the fade cannot cancel it.
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    },
+    []
+  );
+
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || closedRef.current) return;
     let engine: ManagedCutsceneEngine | null = null;
+    let lightFrame = 0;
+
+    const startLightClock = () => {
+      const resolve = resolveRef.current;
+      if (!resolve) return;
+      let lastKey = '';
+      let lastTs = performance.now();
+      const emitLight = () => {
+        const state = resolve(elapsedRef.current);
+        const key = `${state.phase}|${state.shot}|${state.step}|${state.showTitle ? 1 : 0}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        setOverlay(state);
+      };
+      emitLight();
+      const tick = (now: number) => {
+        if (closedRef.current) return;
+        const dt = Math.min(0.2, Math.max(0, (now - lastTs) / 1000));
+        lastTs = now;
+        elapsedRef.current += dt;
+        if (elapsedRef.current >= duration) {
+          elapsedRef.current = duration;
+          emitLight();
+          finishRef.current();
+          return;
+        }
+        emitLight();
+        lightFrame = requestAnimationFrame(tick);
+      };
+      lightFrame = requestAnimationFrame(tick);
+    };
+
     try {
       engine = createRef.current({
         container,
+        startAt: elapsedRef.current,
         callbacks: {
           onState: (state) => setOverlay(state),
           onFinish: () => finishRef.current(),
@@ -113,7 +176,8 @@ export function CutsceneStage({
           onQuality: (q) => setLow(q),
         },
       });
-      engine.start();
+      if (engine) engine.start();
+      else startLightClock();
     } catch (err) {
       console.warn('Cutscene unavailable:', err);
       failRef.current();
@@ -129,10 +193,10 @@ export function CutsceneStage({
 
     return () => {
       window.clearTimeout(watchdog);
-      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      cancelAnimationFrame(lightFrame);
       engine?.dispose();
     };
-  }, [duration]);
+  }, [duration, engineKey]);
 
   // Skip with Space / Escape, or any click/tap on the overlay.
   useEffect(() => {

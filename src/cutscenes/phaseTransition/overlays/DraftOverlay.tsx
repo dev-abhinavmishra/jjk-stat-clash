@@ -1,7 +1,7 @@
 import React from 'react';
 import { SpeedLines } from '../../core/SpeedLines';
 import { beatStep } from '../beats';
-import { InvertFrame } from './parts';
+import { InvertFrame, OpeningBurst } from './parts';
 import type { PhaseOverlayProps } from './types';
 
 const DRAFT_LOCK1 = beatStep('draft', 'lock1');
@@ -30,6 +30,7 @@ export function DraftOverlay({
 }: PhaseOverlayProps) {
   return (
     <>
+      {beatId === 'shuffle' && <OpeningBurst kanji={preset.kanji} variant="draft" />}
       {step >= DRAFT_LOCK1 && step <= DRAFT_LOCK3 && (
         <SpeedLines
           key={`draft-speed-${step}`}
@@ -82,6 +83,7 @@ export function DraftOverlay({
         <div
           className={`ph-title-block ph-draft-title ${step >= DRAFT_HOLD ? 'is-settled' : 'is-slam'}`}
         >
+          <div className="ph-draft-chip">DRAFT SEALED // 選定完了</div>
           <div className={`ph-kanji is-${kanjiLen}`}>{kanji}</div>
           <div className="ph-title">{title}</div>
           <div className="ph-rule" />

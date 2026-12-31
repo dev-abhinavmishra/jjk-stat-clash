@@ -23,6 +23,7 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
+  PHASE_CAMERA,
   applyCameraEpilogue,
   canvasTexture,
   disposeActor,
@@ -479,9 +480,9 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
       const u = smooth(raw);
       camPos.lerpVectors(v3(-3.1, 0.72, 11.0), v3(-0.6, 1.75, 8.35), u);
       camTarget.lerpVectors(v3(0.1, 1.85, -0.6), v3(0, 1.62, -0.2), u);
-      fov = 40 - u * 4.4;
+      fov = PHASE_CAMERA.openFov - u * 5.4;
       shake = 0.014 * (1 - u) + 0.006;
-      roll = -0.035 * (1 - u);
+      roll = PHASE_CAMERA.openRoll * (1 - u);
     } else if (beat.id === 'curtain') {
       const u = raw;
       camPos.lerpVectors(v3(-0.6, 1.75, 8.35), v3(0.32, 1.5, 5.55), easeInCubic(u) * 0.6 + u * 0.4);
@@ -493,20 +494,20 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
       const k = raw;
       camPos.set(0.16, 1.52, 4.95);
       camTarget.set(0, 1.7, 0.75);
-      fov = 29.5 + k * 1.5;
-      shake = 0.24 * (1 - k * 0.45);
+      fov = PHASE_CAMERA.impactFov + 0.5 + k * 1.6;
+      shake = PHASE_CAMERA.impactShake * (1 - k * 0.45);
       roll = Math.sin(t * 62) * 0.03 * (1 - k * 0.4);
     } else if (beat.id === 'burn') {
       const u = smooth(raw);
       camPos.lerpVectors(v3(0.16, 1.52, 4.95), v3(-0.7, 2.0, 7.35), easeOutCubic(u));
       camTarget.lerpVectors(v3(0, 1.7, 0.75), v3(0, 1.82, 0.55), u);
-      fov = 31 + u * 3;
+      fov = 31 + u * (PHASE_CAMERA.holdFov - 31);
       shake = 0.02 * (1 - u);
     } else {
       const u = smooth(raw);
       camPos.lerpVectors(v3(-0.7, 2.0, 7.35), v3(0.05, 1.62, 6.2), u);
       camTarget.set(0, 1.86, 0.5);
-      fov = 34;
+      fov = PHASE_CAMERA.holdFov;
       shake = 0.007;
     }
 
