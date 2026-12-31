@@ -242,7 +242,8 @@ function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
   group.add(shards);
 
   const dummy = new THREE.Object3D();
-  const update = (t: number) => {
+  const update = (t: number, _burst: number, low: boolean) => {
+    shards.count = low ? Math.min(shardCount, 14) : shardCount;
     core.scale.setScalar(1 + Math.sin(t * 5.2) * 0.06);
     core.rotation.y = t * 0.5;
     const cg = 1 + Math.sin(t * 4.4) * 0.08;
@@ -500,10 +501,11 @@ function buildShrineLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   });
   group.add(embers.points);
 
-  const update = (t: number) => {
+  const update = (t: number, _burst: number, low: boolean) => {
     const pulse = 1 + Math.sin(t * 7.5) * 0.16;
     pupils.forEach((p) => p.scale.setScalar(pulse));
-    updateEmbers(embers, t, 1.5);
+    embers.points.visible = !low;
+    if (!low) updateEmbers(embers, t, 1.5);
   };
   return { group, update };
 }
@@ -645,12 +647,13 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(embers.points);
 
   const dummy = new THREE.Object3D();
-  const update = (t: number) => {
+  const update = (t: number, _burst: number, low: boolean) => {
     seal.group.rotation.z = t * 0.75;
     sealOuter.group.rotation.z = -t * 0.5;
     shadowCore.rotation.set(t * 0.4, t * 0.6, 0);
     const cg = 1 + Math.sin(t * 4.6) * 0.1;
     coreGlow.scale.set(cg, cg, 1);
+    coreGlow.visible = !low;
     for (let i = 0; i < count; i++) {
       const s = seeds[i];
       const a = s.a + t * s.speed;
@@ -665,7 +668,8 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
       chunks.setMatrixAt(i, dummy.matrix);
     }
     chunks.instanceMatrix.needsUpdate = true;
-    updateEmbers(embers, t, 1.1);
+    embers.points.visible = !low;
+    if (!low) updateEmbers(embers, t, 1.1);
   };
   return { group, update };
 }
@@ -890,6 +894,7 @@ function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
       chips.setMatrixAt(i, dummy.matrix);
     }
     chips.instanceMatrix.needsUpdate = true;
+    embers.points.visible = !low;
     if (!low) updateEmbers(embers, t, 1.3);
   };
   return { group, update };
@@ -1029,7 +1034,8 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
 
   const update = (t: number, _dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
-    updateEmbers(embers, t, t > 1.5 ? 1.7 : 1.0);
+    embers.points.visible = !low;
+    if (!low) updateEmbers(embers, t, t > 1.5 ? 1.7 : 1.0);
 
     const camPos = v3(0, 1.5, 5);
     const camTarget = v3(0, 1.44, 0.95);
@@ -1177,11 +1183,12 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
 
     // Caster extras
     aura.material.opacity = auraO;
+    aura.visible = !low;
     const as = 1 + Math.sin(t * 5.2) * 0.05;
     aura.scale.set(as, as, 1);
     if (orbOpacity > 0.01) {
       orb.visible = true;
-      orbGlow.visible = true;
+      orbGlow.visible = !low;
       orb.scale.setScalar(orbScale);
       orbMat.opacity = orbOpacity;
       orbGlow.scale.setScalar(Math.max(0.1, orbScale * 1.15));

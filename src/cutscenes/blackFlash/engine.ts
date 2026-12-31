@@ -456,6 +456,7 @@ export class BlackFlashEngine {
   private lowReported = false;
 
   private elapsed = 0;
+  private wallElapsed = 0;
   private lastTs = 0;
   private raf = 0;
   private running = false;
@@ -582,7 +583,10 @@ export class BlackFlashEngine {
 
   /** Cheap frame guard: average FPS below ~40 drops effects + caps DPR at 1. */
   private guardFrame(dt: number): void {
-    if (dt <= 0 || this.elapsed < 0.45) return;
+    if (dt <= 0) return;
+    // Wall-clock window, not the capped timeline dt, so the guard reacts fast.
+    this.wallElapsed += dt;
+    if (this.wallElapsed < 0.45) return;
     this.fpsTime += dt;
     this.fpsFrames += 1;
     if (this.fpsTime < 0.7) return;
@@ -602,12 +606,14 @@ export class BlackFlashEngine {
 
   private loop = (now: number): void => {
     if (!this.running || this.disposed) return;
-    const dt = Math.min(0.05, Math.max(0, (now - this.lastTs) / 1000));
+    const rawDt = (now - this.lastTs) / 1000;
+    const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
+    const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
     this.elapsed += dt;
 
     try {
-      this.guardFrame(dt);
+      this.guardFrame(guardDt);
       if (this.elapsed >= this.timeline.duration) {
         this.elapsed = this.timeline.duration;
         this.running = false;
@@ -680,7 +686,7 @@ export class BlackFlashEngine {
     const hanami = this.hanami;
 
     this.hideFx();
-    stage.updateAmbient(t);
+    stage.updateAmbient(t, this.lowQuality);
 
     const hitCount = tl.events.filter((e) => t >= e.impactStart).length;
     let phase: BlackFlashPhase = 'intro';

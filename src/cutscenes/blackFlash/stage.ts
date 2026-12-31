@@ -64,7 +64,7 @@ export interface StageRig {
   lightningMats: THREE.Material[];
   impactLight: THREE.PointLight;
   slashMats: THREE.Material[];
-  updateAmbient: (t: number) => void;
+  updateAmbient: (t: number, low?: boolean) => void;
 }
 
 function buildLightning(shared: SharedAssets): {
@@ -582,14 +582,21 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
   rimCool.position.set(-7, 4, -4);
   scene.add(rimCool);
 
-  const updateAmbient = (t: number) => {
+  const updateAmbient = (t: number, low = false) => {
+    // Low quality (device tier or frame-guard drop): drop moon glow, mist and
+    // half the ambient embers to cut additive fill-rate on slow GPUs.
+    moonGlow.visible = !low;
     moonGlow.scale.setScalar(1 + Math.sin(t * 0.7) * 0.035);
     for (const m of mist) {
-      m.mesh.position.x += Math.sin(t * 0.25 + m.phase) * 0.0012 * m.speed * 18;
-      (m.mesh.material as THREE.MeshBasicMaterial).opacity =
-        0.11 + Math.sin(t * 0.5 + m.phase) * 0.035;
+      m.mesh.visible = !low;
+      if (!low) {
+        m.mesh.position.x += Math.sin(t * 0.25 + m.phase) * 0.0012 * m.speed * 18;
+        (m.mesh.material as THREE.MeshBasicMaterial).opacity =
+          0.11 + Math.sin(t * 0.5 + m.phase) * 0.035;
+      }
     }
     for (const field of embers) {
+      field.points.geometry.setDrawRange(0, low ? Math.ceil(field.count / 2) : field.count);
       const attr = field.points.geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       for (let i = 0; i < field.count; i++) {

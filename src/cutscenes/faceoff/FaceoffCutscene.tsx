@@ -271,11 +271,17 @@ function setupFaceoff(
   });
   sceneRoot.add(embersRed.points, embersBlue.points, embersDust.points);
 
-  const update = (t: number) => {
-    updateToonTime(assets, t, ctx.isLow());
+  const update = (t: number, _dt: number, low: boolean) => {
+    updateToonTime(assets, t, low);
+    // Low quality (device tier or frame-guard drop): half the aura embers,
+    // no dust field and no additive glow planes.
+    const emberDraw = low ? Math.ceil(emberCount / 2) : emberCount;
+    embersRed.points.geometry.setDrawRange(0, emberDraw);
+    embersBlue.points.geometry.setDrawRange(0, emberDraw);
+    embersDust.points.visible = !low;
     updateEmbers(embersRed, t, 1.15);
     updateEmbers(embersBlue, t, 1.15);
-    if (!ctx.isLow()) updateEmbers(embersDust, t, 0.8);
+    if (!low) updateEmbers(embersDust, t, 0.8);
 
     const camPos = v3(0, 1.3, 8.2);
     const camTarget = v3(0, 1.42, 0);
@@ -292,6 +298,10 @@ function setupFaceoff(
     smear.group.visible = false;
     shockA.visible = false;
     shockB.visible = false;
+    auraA.visible = !low;
+    auraB.visible = !low;
+    poolA.visible = !low;
+    poolB.visible = !low;
 
     const idleA = clamped(POSE_IDLE, t, 0.9);
     const idleB = clamped(POSE_IDLE, t + 1.1, 0.9);

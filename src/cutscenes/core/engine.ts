@@ -63,6 +63,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   private running = false;
   private disposed = false;
   private elapsed = 0;
+  private wallElapsed = 0;
   private lastTs = 0;
   private lastStateKey = '';
 
@@ -203,7 +204,10 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   /** Checks average FPS over short windows; drops effects below ~40fps. */
   private guardFrame(dt: number): void {
     if (dt <= 0) return;
-    if (this.elapsed < 0.45) return;
+    // Measure wall-clock time (not the timeline's capped dt) so slow devices
+    // trip the guard within ~1s instead of several seconds.
+    this.wallElapsed += dt;
+    if (this.wallElapsed < 0.45) return;
     this.fpsTime += dt;
     this.fpsFrames += 1;
     if (this.fpsTime < 0.7) return;
@@ -232,11 +236,13 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     if (!this.running || this.disposed) return;
     const rawDt = (now - this.lastTs) / 1000;
     const dt = Math.min(0.05, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
+    // Ignore giant gaps (background tab); count every other real frame.
+    const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
     this.elapsed += dt;
 
     try {
-      this.guardFrame(dt);
+      this.guardFrame(guardDt);
       if (this.elapsed >= this.duration) {
         this.elapsed = this.duration;
         this.running = false;

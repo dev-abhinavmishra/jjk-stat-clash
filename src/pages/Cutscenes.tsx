@@ -1,9 +1,29 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Film, Play, Sparkles } from 'lucide-react';
 import { CUTSCENES } from '../cutscenes/registry';
+import { CutsceneLoader } from '../cutscenes/CutsceneLoader';
 import { isWebGLAvailable, prefersReducedMotion } from '../cutscenes/utils';
 import type { CutsceneDefinition, CutscenePickerOption, CutsceneProps } from '../cutscenes/types';
+
+// Cache lazy components at module scope: a lazy() created while the subtree is
+// suspended would be recreated on every retry and could suspend forever.
+const lazyCutsceneCache = new Map<
+  string,
+  React.LazyExoticComponent<React.ComponentType<CutsceneProps>>
+>();
+
+function getLazyCutscene(
+  definition: CutsceneDefinition
+): React.LazyExoticComponent<React.ComponentType<CutsceneProps>> | null {
+  if (!definition.load) return null;
+  let Component = lazyCutsceneCache.get(definition.id);
+  if (!Component) {
+    Component = lazy(definition.load);
+    lazyCutsceneCache.set(definition.id, Component);
+  }
+  return Component;
+}
 
 function CutsceneHost({
   definition,
@@ -14,26 +34,9 @@ function CutsceneHost({
   props: Partial<Omit<CutsceneProps, 'onClose'>>;
   onClose: () => void;
 }) {
-  const Component = useMemo(() => {
-    if (!definition.load) return null;
-    return lazy(definition.load);
-  }, [definition]);
-
+  const Component = getLazyCutscene(definition);
   if (!Component) return null;
-  return (
-    <Suspense
-      fallback={
-        <div className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4">
-          <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-          <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
-            Loading {definition.title}...
-          </p>
-        </div>
-      }
-    >
-      <Component {...props} onClose={onClose} />
-    </Suspense>
-  );
+  return <Component {...props} onClose={onClose} />;
 }
 
 export default function CutscenesPage() {
@@ -248,12 +251,17 @@ export default function CutscenesPage() {
       </div>
 
       {active && activeDefinition && (
-        <CutsceneHost
+        <CutsceneLoader
           key={`${active.id}-${active.optionId}-${active.nonce}`}
-          definition={activeDefinition}
-          props={activeOption?.props ?? {}}
-          onClose={() => setActive(null)}
-        />
+          onFallback={() => setActive(null)}
+          label={`Loading ${activeDefinition.title}`}
+        >
+          <CutsceneHost
+            definition={activeDefinition}
+            props={activeOption?.props ?? {}}
+            onClose={() => setActive(null)}
+          />
+        </CutsceneLoader>
       )}
     </div>
   );

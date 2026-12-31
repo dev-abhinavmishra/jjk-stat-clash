@@ -242,7 +242,8 @@ function setupPhase(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
   const update = (t: number, _dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
-    updateEmbers(embers, t, t > 1.25 ? 1.9 : 1.0);
+    embers.points.visible = !low;
+    if (!low) updateEmbers(embers, t, t > 1.25 ? 1.9 : 1.0);
 
     const camPos = v3(0.5, 1.68, 5.6);
     const camTarget = v3(0, 1.82, 0);
@@ -349,6 +350,7 @@ function setupPhase(ctx: CutsceneSetupContext, preset: PhasePreset) {
       m.opacity = 0.42 * Math.min(1, sealScale);
     });
     coreGlow.material.opacity = glowO;
+    coreGlow.visible = !low;
     const cg = 1 + Math.sin(t * 13) * 0.05 + burst * 0.25;
     coreGlow.scale.set(cg, cg, 1);
     coreLight.scale.setScalar(0.7 + burst * 0.9 + Math.sin(t * 22) * 0.06);
@@ -357,6 +359,7 @@ function setupPhase(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
     // Shards: converge during intro, hover during charge, burst outward on impact.
     const converge = burst > 0 ? 1 : t < 1.3 ? 1 - smooth(t / 1.3) * 0.35 : 0.65;
+    shards.count = low ? Math.min(shardCount, 10) : shardCount;
     for (let i = 0; i < shardCount; i++) {
       const s = shardSeeds[i];
       const a = s.angle + t * 0.34 * (burst > 0 ? 2.2 : 1);

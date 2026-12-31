@@ -5,8 +5,6 @@
  * effects (and their own pixel ratio) when a device is slow.
  */
 
-export type CutsceneQuality = 'high' | 'low';
-
 interface NetworkInformationLike {
   saveData?: boolean;
   effectiveType?: string;

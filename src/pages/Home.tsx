@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
+import React, { lazy, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -20,7 +20,7 @@ import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
 import { APP_VERSION } from '../utils/gameSettings';
 import { BarrierRings, LightningArcs, CursedEmbers, ShockRing } from '../components/TransitionFX';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
-import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
+import { CutsceneLoader } from '../cutscenes/CutsceneLoader';
 
 const SiteIntroCutscene = lazy(() => import('../cutscenes/siteIntro/SiteIntroCutscene'));
 
@@ -567,24 +567,21 @@ export default function Home() {
 
       {/* Site-to-game 3D intro (falls back to the legacy overlay above) */}
       {siteIntro && (
-        <CutsceneBoundary
-          onError={() => {
+        <CutsceneLoader
+          onFallback={() => {
             setSiteIntro(false);
             navigate('/play');
           }}
+          label="Loading opening cutscene"
         >
-          <Suspense
-            fallback={<div className="fixed inset-0 z-[20000] bg-black" aria-hidden="true" />}
-          >
-            <SiteIntroCutscene
-              variant="enter"
-              onClose={() => {
-                setSiteIntro(false);
-                navigate('/play');
-              }}
-            />
-          </Suspense>
-        </CutsceneBoundary>
+          <SiteIntroCutscene
+            variant="enter"
+            onClose={() => {
+              setSiteIntro(false);
+              navigate('/play');
+            }}
+          />
+        </CutsceneLoader>
       )}
     </div>
   );

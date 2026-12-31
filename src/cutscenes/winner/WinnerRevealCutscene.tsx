@@ -367,7 +367,10 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
 
   const update = (t: number, _dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
-    updateEmbers(embers, t, t > 1.0 ? 1.85 : 1.0);
+    // Low quality (device tier or frame-guard drop): drop particles and glows.
+    embers.points.visible = !low;
+    flakes.visible = !low;
+    if (!low) updateEmbers(embers, t, t > 1.0 ? 1.85 : 1.0);
 
     const camPos = v3(1.2, 1.3, 4.4);
     const camTarget = v3(0, 1.62, 0.3);
@@ -481,7 +484,8 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     haloMatOuter.opacity = haloO;
     haloMatInner.opacity = haloO * 0.75;
     haloGlow.material.opacity = haloO * 0.42;
-    if (rayO > 0.01) {
+    haloGlow.visible = !low;
+    if (rayO > 0.01 && !low) {
       rays.visible = true;
       rays.rotation.z = -t * 0.16;
       rayMats.forEach((m, i) => {
@@ -491,12 +495,14 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     }
 
     aura.material.opacity = auraO;
+    aura.visible = !low;
     const as = 1 + Math.sin(t * 4.8) * 0.05;
     aura.scale.set(as, as, 1);
 
     daisRingA.rotation.z = t * 0.3;
     daisRingB.rotation.z = -t * 0.45;
     daisGlow.material.opacity = 0.28 + (haloO - 0.1) * 0.34;
+    daisGlow.visible = !low;
 
     // Banners flutter
     banners.forEach(({ cloth, side }) => {
@@ -505,16 +511,18 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     });
 
     // Falling flakes
-    for (let i = 0; i < flakeCount; i++) {
-      const s = flakeSeeds[i];
-      const fall = (s.phase + t * s.speed) % 5.4;
-      dummy.position.set(s.x + Math.sin(t * 1.2 + s.phase) * 0.45, 5.3 - fall, s.z);
-      dummy.rotation.set(t * s.spin + s.phase, t * s.spin * 0.6, s.phase);
-      dummy.scale.setScalar(s.s * (0.75 + Math.sin(t * 3 + s.phase) * 0.2));
-      dummy.updateMatrix();
-      flakes.setMatrixAt(i, dummy.matrix);
+    if (!low) {
+      for (let i = 0; i < flakeCount; i++) {
+        const s = flakeSeeds[i];
+        const fall = (s.phase + t * s.speed) % 5.4;
+        dummy.position.set(s.x + Math.sin(t * 1.2 + s.phase) * 0.45, 5.3 - fall, s.z);
+        dummy.rotation.set(t * s.spin + s.phase, t * s.spin * 0.6, s.phase);
+        dummy.scale.setScalar(s.s * (0.75 + Math.sin(t * 3 + s.phase) * 0.2));
+        dummy.updateMatrix();
+        flakes.setMatrixAt(i, dummy.matrix);
+      }
+      flakes.instanceMatrix.needsUpdate = true;
     }
-    flakes.instanceMatrix.needsUpdate = true;
 
     // Camera
     const aspect = camera.aspect || 1;

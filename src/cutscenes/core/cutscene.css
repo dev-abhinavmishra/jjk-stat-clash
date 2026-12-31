@@ -462,8 +462,7 @@
 }
 
 .cs-quality-low .cs-speedlines {
-  animation: none;
-  opacity: 0.55;
+  display: none !important;
 }
 
 @media (max-width: 640px) {
