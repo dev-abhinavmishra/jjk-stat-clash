@@ -1,0 +1,41 @@
+{
+  "note": "Clip cutscene source clips, see docs/CUTSCENE-CLIPS.md",
+  "clips": [
+    {
+      "file": "01_duel_clash_start.mp4",
+      "seconds": 15.5,
+      "source": "A 1:41.5-1:57.0",
+      "beat": "clash start"
+    },
+    {
+      "file": "02_duel_red_slash.mp4",
+      "seconds": 20.0,
+      "source": "A 1:57.0-2:17.0",
+      "beat": "red slash counter"
+    },
+    {
+      "file": "03_duel_street.mp4",
+      "seconds": 26.0,
+      "source": "A 2:17.0-2:43.0",
+      "beat": "street fight"
+    },
+    {
+      "file": "04_duel_impact_flash.mp4",
+      "seconds": 14.0,
+      "source": "A 2:43.0-2:57.0",
+      "beat": "impact flash"
+    },
+    {
+      "file": "05_duel_purple.mp4",
+      "seconds": 19.0,
+      "source": "A 2:57.0-3:16.0",
+      "beat": "purple domain"
+    },
+    {
+      "file": "06_domain_clash_mono.mp4",
+      "seconds": 13.2,
+      "source": "B 0:00-0:13.2",
+      "beat": "domain clash"
+    }
+  ]
+}
