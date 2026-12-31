@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import * as THREE from 'three';
 import type { CutsceneProps } from '../types';
 import { CutsceneEngine, type CutsceneSetupContext } from '../core/engine';
@@ -7,13 +7,12 @@ import { SpeedLines } from '../core/SpeedLines';
 import {
   createToonAssets,
   disposeToonAssets,
-  flat,
   toon,
   updateToonTime,
   type ToonAssets,
 } from '../core/assets';
 import { clamp01, easeInCubic, easeOutCubic, smooth } from '../core/motion';
-import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
+import { createGlbActor, type GlbActor } from '../core/glb';
 import {
   addGlowSprite,
   addGround,
@@ -41,7 +40,6 @@ interface PhasePreset {
   primary: string;
   accent: string;
   bg: string;
-  ink: string;
   torii: string;
 }
 
@@ -55,7 +53,6 @@ export const PHASE_PRESETS: Record<PhaseVariant, PhasePreset> = {
     primary: '#ef3340',
     accent: '#f5c451',
     bg: '#05040c',
-    ink: '#1a0b14',
     torii: '#3a1420',
   },
   draft: {
@@ -67,7 +64,6 @@ export const PHASE_PRESETS: Record<PhaseVariant, PhasePreset> = {
     primary: '#4f7cff',
     accent: '#e8ecff',
     bg: '#03050e',
-    ink: '#0d1226',
     torii: '#18224a',
   },
   lottery: {
@@ -79,7 +75,6 @@ export const PHASE_PRESETS: Record<PhaseVariant, PhasePreset> = {
     primary: '#f5c451',
     accent: '#ff6a5c',
     bg: '#08050a',
-    ink: '#1e1210',
     torii: '#4a2a16',
   },
 };
@@ -113,8 +108,7 @@ function pulse(t: number, at: number, dur: number): number {
 }
 
 function disposeActor(actor: GlbActor | null | undefined) {
-  actor?.root.removeFromParent();
-  actor?.mixer.stopAllAction();
+  actor?.dispose();
 }
 
 /* ------------------------------------------------------------------ */
@@ -175,7 +169,6 @@ interface CurtainRig {
   group: THREE.Group;
   ghostNear: THREE.Mesh;
   ghostFar: THREE.Mesh;
-  ghostMats: THREE.MeshBasicMaterial[];
   glowMat: THREE.MeshBasicMaterial;
   edgeMat: THREE.MeshBasicMaterial;
 }
@@ -242,7 +235,6 @@ function buildCurtainHalf(
   parent.add(group);
 
   // Smear ghosts trailing outward while the halves accelerate inward.
-  const ghostMats: THREE.MeshBasicMaterial[] = [];
   const makeGhost = (tint: string, opacity: number) => {
     const mat = new THREE.MeshBasicMaterial({
       map: tex,
@@ -254,14 +246,13 @@ function buildCurtainHalf(
       side: THREE.DoubleSide,
       fog: false,
     });
-    ghostMats.push(mat);
     const ghost = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
     parent.add(ghost);
     return ghost;
   };
   const ghostNear = makeGhost(accent, 0);
   const ghostFar = makeGhost('#ff3340', 0);
-  return { group, ghostNear, ghostFar, ghostMats, glowMat, edgeMat };
+  return { group, ghostNear, ghostFar, glowMat, edgeMat };
 }
 
 function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
@@ -365,7 +356,10 @@ function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
   });
   createGlbActor('todo', { lit: true })
     .then((a) => {
-      if (cancelled) return;
+      if (cancelled) {
+        a.dispose();
+        return;
+      }
       actor = a;
       a.root.position.set(0.1, 0, -1.55);
       a.root.rotation.y = 0.28;
@@ -418,8 +412,6 @@ function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
   });
   sceneRoot.add(embers.points);
 
-  const leftStart = -5.55;
-  const rightStart = 5.55;
   const closedX = 1.73;
   const setCurtain = (rig: CurtainRig, side: -1 | 1, x: number, y: number, rotZ: number) => {
     rig.group.position.set(x, y, 1.0);
@@ -826,7 +818,10 @@ function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
   let cancelled = false;
   createGlbActor('yuji', { lit: true })
     .then((a) => {
-      if (cancelled) return;
+      if (cancelled) {
+        a.dispose();
+        return;
+      }
       actor = a;
       a.root.visible = false;
       a.setExpression({ angry: 0.85 });
@@ -1262,15 +1257,6 @@ function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
   const ballInk = new THREE.Mesh(ball.geometry, assets.outline);
   ballInk.scale.setScalar(1.2);
   ball.add(ballInk);
-  const ballGlow = addGlowSprite(ball, assets, {
-    color: '#fff0c8',
-    x: 0,
-    y: 0,
-    z: 0,
-    size: 0.8,
-    opacity: 0.55,
-  });
-  void ballGlow;
   wheelRoot.add(ball);
 
   // Rim-lit sorcerer silhouette (real GLB Todo, arms folded)
@@ -1286,7 +1272,10 @@ function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
   });
   createGlbActor('todo', { lit: true })
     .then((a) => {
-      if (cancelled) return;
+      if (cancelled) {
+        a.dispose();
+        return;
+      }
       actor = a;
       a.root.position.set(-2.35, 0, -0.85);
       a.root.rotation.y = 0.55;
@@ -1529,6 +1518,20 @@ function InvertFrame() {
   return <div className="ph-invert-frame" />;
 }
 
+const SWAP_BEAT: Record<PhaseVariant, string> = {
+  seal: 'impact',
+  draft: 'lock2',
+  lottery: 'impact',
+};
+
+/** Fires the phase swap exactly when the scene reaches its impact beat. */
+function SwapBeat({ active, onSwap }: { active: boolean; onSwap?: () => void }) {
+  useEffect(() => {
+    if (active && onSwap) onSwap();
+  }, [active, onSwap]);
+  return null;
+}
+
 export default function PhaseTransitionCutscene({
   variant = 'seal',
   kanji,
@@ -1536,6 +1539,7 @@ export default function PhaseTransitionCutscene({
   title,
   subtitle,
   names,
+  onSwapBeat,
   onClose,
 }: CutsceneProps) {
   const key: PhaseVariant = variant === 'draft' || variant === 'lottery' ? variant : 'seal';
@@ -1587,6 +1591,7 @@ export default function PhaseTransitionCutscene({
             }
             aria-hidden="true"
           >
+            <SwapBeat active={phase === SWAP_BEAT[key]} onSwap={onSwapBeat} />
             {/* ---------------- BARRIER ---------------- */}
             {key === 'seal' && (
               <>
@@ -1678,7 +1683,7 @@ export default function PhaseTransitionCutscene({
                 )}
                 {step === 0 && <div className="ph-charge-label">{preset.chargeLabel}</div>}
                 {[1, 2, 3].includes(step) && (
-                  <>
+                  <React.Fragment key={`draft-impact-${step}`}>
                     <div className="cs-flash-white" />
                     <InvertFrame />
                     <div
@@ -1687,7 +1692,7 @@ export default function PhaseTransitionCutscene({
                         background: `radial-gradient(circle at 50% 44%, #fff, ${preset.primary} 40%, transparent 72%)`,
                       }}
                     />
-                  </>
+                  </React.Fragment>
                 )}
                 {step >= 1 && (
                   <div className={`ph-draft-slots ${step >= 4 ? 'is-settled' : ''}`}>

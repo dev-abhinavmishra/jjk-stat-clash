@@ -292,7 +292,10 @@ function setupFaceoff(
   ([0, 1] as const).forEach((side) => {
     createGlbActor(preset.glb[side])
       .then((actor) => {
-        if (cancelled) return;
+        if (cancelled) {
+          actor.dispose();
+          return;
+        }
         actor.setExpression({ angry: 0.8 });
         actor.play('idle', { loop: true, fade: 0 });
         sceneRoot.add(actor.root);
@@ -577,10 +580,8 @@ function setupFaceoff(
     update,
     dispose: () => {
       cancelled = true;
-      glbA?.root.removeFromParent();
-      glbB?.root.removeFromParent();
-      glbA?.mixer.stopAllAction();
-      glbB?.mixer.stopAllAction();
+      glbA?.dispose();
+      glbB?.dispose();
       disposeToonAssets(assets);
     },
   };

@@ -88,8 +88,6 @@ export interface GlbPlayOptions {
   loop?: boolean;
   fade?: number;
   timeScale?: number;
-  /** Start the clip from a given time in seconds. */
-  offset?: number;
   /** Restart the clip even when it is already the active one. */
   restart?: boolean;
 }
@@ -105,11 +103,11 @@ export interface GlbActor {
   setFace: (name: string, value: number) => void;
   setExpression: (values: Record<string, number>) => void;
   getBone: (name: string) => THREE.Object3D | null;
-  currentClip: () => string | null;
-  setTimeScale: (scale: number) => void;
+  /** Removes the actor and disposes its per-actor lit materials (shared maps stay cached). */
+  dispose: () => void;
 }
 
-function toLitMaterial(src: THREE.Material, owned: THREE.Material[], glow = 0): THREE.Material {
+function toLitMaterial(src: THREE.Material, glow = 0): THREE.Material {
   const basic = src as THREE.MeshBasicMaterial;
   if (!basic.map) return src;
   const lit = new THREE.MeshStandardMaterial({
@@ -127,11 +125,11 @@ function toLitMaterial(src: THREE.Material, owned: THREE.Material[], glow = 0): 
     emissiveIntensity: glow,
   });
   lit.name = `${src.name}_Lit`;
-  owned.push(lit);
   return lit;
 }
 
-async function createGlbActorUncached(
+/** Loads the shared clip library + character GLB and returns one independent actor. */
+export async function createGlbActor(
   id: GlbCharacterId,
   options: { lit?: boolean; glow?: number } = {}
 ): Promise<GlbActor> {
@@ -148,9 +146,13 @@ async function createGlbActorUncached(
       const material = (mesh as unknown as { material?: THREE.Material | THREE.Material[] })
         .material;
       if (Array.isArray(material)) {
-        mesh.material = material.map((m) => toLitMaterial(m, ownedMaterials, glow));
+        const converted = material.map((m) => toLitMaterial(m, glow));
+        ownedMaterials.push(...converted);
+        mesh.material = converted;
       } else if (material) {
-        mesh.material = toLitMaterial(material, ownedMaterials, glow);
+        const converted = toLitMaterial(material, glow);
+        ownedMaterials.push(converted);
+        mesh.material = converted;
       }
     }
   });
@@ -163,20 +165,16 @@ async function createGlbActorUncached(
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   let current: THREE.AnimationAction | null = null;
-  let currentName: string | null = null;
+  let disposed = false;
   const body = model.getObjectByName(BODY_NAMES[id]) as THREE.Mesh | null;
-
-  const resolveClipName = (clip: string): string => {
-    if (clips.has(clip)) return clip;
-    return LOOP_CLIPS.has(clip) ? 'idle' : 'idle';
-  };
 
   const actor: GlbActor = {
     id,
     root,
     mixer,
     play(clip, opts = {}) {
-      const name = resolveClipName(clip);
+      if (disposed) return;
+      const name = clips.has(clip) ? clip : 'idle';
       const source = clips.get(name);
       if (!source) return;
       let action = actions.get(name);
@@ -195,17 +193,15 @@ async function createGlbActorUncached(
       action.clampWhenFinished = !loop;
       action.timeScale = opts.timeScale ?? 1;
       action.enabled = true;
-      if (opts.offset) action.time = opts.offset;
       action.play();
       if (current && current !== action) {
         if (fade > 0) action.crossFadeFrom(current, fade, false);
         else current.stop();
       }
       current = action;
-      currentName = name;
     },
     update(dt) {
-      if (dt > 0) mixer.update(dt);
+      if (!disposed && dt > 0) mixer.update(dt);
     },
     setFace(name, value) {
       if (!body || !body.morphTargetDictionary || !body.morphTargetInfluences) return;
@@ -218,27 +214,15 @@ async function createGlbActorUncached(
     getBone(name) {
       return model.getObjectByName(name) || null;
     },
-    currentClip() {
-      return currentName;
-    },
-    setTimeScale(scale) {
-      if (current) current.timeScale = scale;
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      mixer.stopAllAction();
+      root.removeFromParent();
+      for (const material of ownedMaterials) material.dispose();
+      ownedMaterials.length = 0;
     },
   };
 
   return actor;
-}
-
-/** Loads the shared clip library + character GLB and returns one independent actor. */
-export async function createGlbActor(
-  id: GlbCharacterId,
-  options: { lit?: boolean; glow?: number } = {}
-): Promise<GlbActor> {
-  return createGlbActorUncached(id, options);
-}
-
-/** Preloads the GLBs so later cutscenes open instantly. Failures are ignored. */
-export function preloadGlbCast(ids: GlbCharacterId[] = ['yuji', 'todo', 'hanami']) {
-  for (const id of ids) loadCharacterSource(id).catch(() => undefined);
-  loadGlbClips().catch(() => undefined);
 }

@@ -203,7 +203,10 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
   };
   createGlbActor(preset.glb)
     .then((actor) => {
-      if (cancelled) return;
+      if (cancelled) {
+        actor.dispose();
+        return;
+      }
       glbActor = actor;
       actor.root.position.set(0, 0.24, 0.2);
       actor.root.rotation.y = 0.16;
@@ -580,8 +583,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     update,
     dispose: () => {
       cancelled = true;
-      glbActor?.root.removeFromParent();
-      glbActor?.mixer.stopAllAction();
+      glbActor?.dispose();
       disposeToonAssets(assets);
     },
   };

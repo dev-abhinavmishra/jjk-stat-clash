@@ -975,7 +975,10 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
   };
   createGlbActor(preset.glb)
     .then((actor) => {
-      if (cancelled) return;
+      if (cancelled) {
+        actor.dispose();
+        return;
+      }
       glbActor = actor;
       actor.root.position.set(0, 0, 0.95);
       actor.root.rotation.y = 0.2;
@@ -1250,8 +1253,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
     update,
     dispose: () => {
       cancelled = true;
-      glbActor?.root.removeFromParent();
-      glbActor?.mixer.stopAllAction();
+      glbActor?.dispose();
       disposeToonAssets(assets);
     },
   };

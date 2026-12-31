@@ -553,7 +553,10 @@ export class BlackFlashEngine {
       };
       createGlbActor(id, { glow: 0.78 })
         .then((actor) => {
-          if (this.disposed || slots[id].glb) return;
+          if (this.disposed || slots[id].glb) {
+            actor.dispose();
+            return;
+          }
           const slot = slots[id];
           actor.setExpression({ angry: id === 'hanami' ? 0.85 : 0.95 });
           actor.play('fighting_idle', { loop: true, fade: 0 });
@@ -613,7 +616,7 @@ export class BlackFlashEngine {
       if (Array.isArray(material)) material.forEach(disposeMaterial);
       else if (material) disposeMaterial(material);
     });
-    for (const slot of [this.yuji, this.todo, this.hanami]) slot.glb?.mixer.stopAllAction();
+    for (const slot of [this.yuji, this.todo, this.hanami]) slot.glb?.dispose();
     disposeSharedAssets(this.shared);
     this.renderer.dispose();
     // Release the GL context immediately so repeated preview plays cannot
@@ -810,9 +813,13 @@ export class BlackFlashEngine {
 
   private update(t: number, dt = 0): void {
     updateSharedTime(this.shared, t, this.lowQuality);
-    this.yuji.glb?.update(dt);
-    this.todo.glb?.update(dt);
-    this.hanami.glb?.update(dt);
+    // Freeze the GLB skeletons during each impact hold (after a tiny window so
+    // the hit reaction / punch clip can take its first pose).
+    const frozen = this.timeline.events.some((e) => t >= e.impactStart + 0.05 && t < e.impactEnd);
+    const actorDt = frozen ? 0 : dt;
+    this.yuji.glb?.update(actorDt);
+    this.todo.glb?.update(actorDt);
+    this.hanami.glb?.update(actorDt);
     this.directClips(t);
     const tl = this.timeline;
     const stage = this.stage;

@@ -16,6 +16,8 @@ export interface CutsceneProps {
   subtitle?: string;
   /** Display names (face-off pair, winner name). */
   names?: string[];
+  /** Optional beat callback for scenes that swap the phase underneath (phase transitions). */
+  onSwapBeat?: () => void;
   /** Called when the cutscene ends or the player skips it. */
   onClose: () => void;
 }

@@ -69,14 +69,19 @@ export function PhaseTransition(props: PhaseTransitionProps) {
 
   const markLoaded = useCallback(() => setLoaded(true), []);
 
-  // Swap the draft phase underneath the cutscene at each variant's impact beat.
+  // Safety net for the phase swap: the cutscene fires `onSwapBeat` at its own
+  // impact beat (after it has actually loaded); this timer only covers a scene
+  // that stalls mid-way, and starts counting once the chunk is mounted.
   useEffect(() => {
-    if (!enabled || fallback) return;
-    const timer = window.setTimeout(() => {
-      if (!firedRef.current) callSwap();
-    }, timing.swapAt * 1000);
+    if (!enabled || fallback || !loaded) return;
+    const timer = window.setTimeout(
+      () => {
+        if (!firedRef.current) callSwap();
+      },
+      timing.swapAt * 1000 + 1800
+    );
     return () => window.clearTimeout(timer);
-  }, [enabled, fallback, callSwap, timing.swapAt]);
+  }, [enabled, fallback, loaded, callSwap, timing.swapAt]);
 
   // Never hang on a slow or broken lazy chunk.
   useEffect(() => {
@@ -96,6 +101,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
       <Suspense fallback={<div className="fixed inset-0 z-[100] bg-black" aria-hidden="true" />}>
         <LoadProbe onLoad={markLoaded} />
         <PhaseTransitionCutscene
+          onSwapBeat={callSwap}
           variant={variant}
           kanji={topKanji}
           eyebrow={`${topEnglish} // ${bottomPhase}`}
