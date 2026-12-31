@@ -465,6 +465,41 @@ export const SUKUNA_CLIPS: ClipSeg[] = [
 ];
 
 // --------------------------------------------------------- custom posed frames
+// Round 6: clash-lock grip. The Broadside GLBs have finger bones (the earlier docs were
+// wrong about that); curl the three fingers (index, middle, ring) and the thumb around the
+// opponent's forearm during the hold, so the hands read as a grip and not an open palm.
+// The window matches the wrist poses, so the curl fades in and out with the hand pose.
+const LOCK_GRIP_POSES: PoseSeg[] = [];
+for (const side of ['Left', 'Right']) {
+  for (const finger of ['Index', 'Middle', 'Ring']) {
+    for (const joint of ['1', '2', '3']) {
+      LOCK_GRIP_POSES.push({
+        t0: 10.94,
+        t1: 11.92,
+        bone: `${side}Hand${finger}${joint}`,
+        e: [0, 0, -0.9],
+        in: 0.1,
+        out: 0.08,
+      });
+    }
+  }
+  const thumbCurl: [string, number][] = [
+    ['1', -1.0],
+    ['2', -0.7],
+    ['3', -0.5],
+  ];
+  for (const [joint, z] of thumbCurl) {
+    LOCK_GRIP_POSES.push({
+      t0: 10.94,
+      t1: 11.92,
+      bone: `${side}HandThumb${joint}`,
+      e: [0, 0, z],
+      in: 0.1,
+      out: 0.08,
+    });
+  }
+}
+
 // Euler XYZ overrides on top of the clip, in raw bone space (VRM: front = -Z).
 export const GOJO_POSES: PoseSeg[] = [
   // Clash lock: torso leans in over the dropped hips (Spine/Spine1/Spine2), bringing the faces
@@ -476,6 +511,10 @@ export const GOJO_POSES: PoseSeg[] = [
   { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, 0.06], in: 0.16, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
   { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
+  // Round 6: left shoulder rolls forward so the lower hand reaches Sukuna's forearm below the
+  // lead arm without hiding behind it (moves the left arm root about 4 cm toward Sukuna).
+  { t0: 10.9, t1: 11.93, bone: 'LeftShoulder', e: [0, -0.42, 0.32], in: 0.12, out: 0.08 },
+  ...LOCK_GRIP_POSES,
   // Taunt reaction: chin dips, shoulders set
   { t0: 12.9, t1: 13.95, bone: 'Spine1', e: [0.08, 0, 0], in: 0.25, out: 0.1 },
   { t0: 12.9, t1: 13.95, bone: 'Head', e: [0.14, 0, 0], in: 0.25, out: 0.1 },
@@ -523,6 +562,7 @@ export const SUKUNA_POSES: PoseSeg[] = [
   { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, -0.06], in: 0.16, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
   { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
+  ...LOCK_GRIP_POSES,
   // Taunt: head tips back, chest open
   { t0: 12.6, t1: 13.9, bone: 'Spine1', e: [-0.1, 0, 0], in: 0.2, out: 0.14 },
   { t0: 12.6, t1: 13.9, bone: 'Head', e: [-0.06, 0.2, 0.1], in: 0.25, out: 0.14 },
@@ -592,9 +632,11 @@ export const GOJO_IK: IkSeg[] = [
     push: 0.009,
     arms: [
       // lead hand clamps Sukuna's chest/upper forearm; lower hand grips Sukuna's right forearm
-      // just below his wrist (round 5: moved off Gojo's own sleeve)
+      // below the lead arm (round 5: moved off Gojo's own sleeve; round 6: nudged lower and
+      // toward camera, with the left shoulder rolled forward, so it is not hidden behind the
+      // lead forearm)
       { arm: 'right', target: [-0.06, 1.26, 0.29], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [0.035, 1.17, 0.27], pole: [0.55, 0.75, 0.52] },
+      { arm: 'left', target: [0.01, 1.13, 0.31], pole: [0.55, 0.75, 0.52] },
     ],
   },
 ];

@@ -882,7 +882,30 @@ export function createDomain(group: THREE.Group): Domain {
     interior.visible = interiorVisible;
     // Round 5: the rib tunnel only reads during the tunnel dolly; cut it once shot 30
     // looks at the shrine (EVENTS.domainTunnelEnd), it is behind the camera from there on.
-    if (tunnel) tunnel.visible = T < EVENTS.domainTunnelEnd;
+    // Round 6: it also only reads from the cut (EVENTS.domainCut) on, not in the street reveal.
+    if (tunnel) tunnel.visible = T > EVENTS.domainCut && T < EVENTS.domainTunnelEnd;
+    // Round 6: sub-visibility inside the interior. Child order: 0 tunnel, 1-5 skull/bone
+    // instanced, 6-12 water / reflections / ripples / foam, 13 sun, 14-22 sun halo + mist
+    // sprites, 23 backdrop. In the street reveal only the sun disc peeks past the shrine; in
+    // the barrier shots only the water base, two ripple layers and the red backdrop show
+    // (pixel-diff checked at 20.3 and 23.4). The rest is hidden there, which saves about 20
+    // draws in the reveal and 13 in the barrier shots with no visible change.
+    const revealStage = T <= EVENTS.domainCut;
+    // Strict `>`: at exactly 23.2 the camera still resolves the hero shot (its t1 is inclusive),
+    // so the full interior must stay on for that single instant.
+    const barrierStage = T > EVENTS.domainStreetHide[1] && T < EVENTS.shots.barrierEnd;
+    if (interiorVisible && (revealStage || barrierStage)) {
+      for (let i = 0; i < interior.children.length; i++) {
+        const c = interior.children[i];
+        if (c === tunnel) continue;
+        c.visible = revealStage ? i === 13 : i === 6 || i === 9 || i === 10 || i === 23;
+      }
+    } else if (interiorVisible) {
+      // Never override the tunnel here: its visibility is timing-driven above.
+      for (let i = 0; i < interior.children.length; i++) {
+        if (interior.children[i] !== tunnel) interior.children[i].visible = true;
+      }
+    }
     if (interiorVisible) {
       const iRise = 1 - Math.pow(1 - smooth(EVENTS.interiorRise[0], EVENTS.interiorRise[1], T), 3);
       const iSink = smooth(EVENTS.interiorSink[0], EVENTS.interiorSink[1], T);

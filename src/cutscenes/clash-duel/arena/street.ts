@@ -6,6 +6,65 @@ import { CAR_TOSSES } from '../fxEvents';
 import { EVENTS } from '../timeline';
 import { smooth, hash, canvasTex, makeGlowTexture } from './shared';
 
+// ------------------------------------------------------------------ merged props
+// Round 6: static street props share a few vertex-coloured basic materials instead of one
+// material per colour. mergeColored bakes boxes/cylinders/planes with one flat colour per
+// part into a single BufferGeometry, so cars (10 parts -> 1 draw), lamps (18 -> 1), neon
+// glows (8 -> 1), storefront strips/pools (14 -> 2), moon craters (4 -> 1), traffic light
+// (4 -> 1) and rebar (8 -> 1) each draw in one call with the same colours and layout.
+interface ColoredPart {
+  geo: THREE.BufferGeometry;
+  matrix: THREE.Matrix4;
+  color: THREE.ColorRepresentation;
+}
+const _partPos = new THREE.Vector3();
+const _partQuat = new THREE.Quaternion();
+const _partScale = new THREE.Vector3();
+const _partEuler = new THREE.Euler();
+const _partColor = new THREE.Color();
+function partMatrix(
+  px: number,
+  py: number,
+  pz: number,
+  rx = 0,
+  ry = 0,
+  rz = 0,
+  sx = 1,
+  sy = 1,
+  sz = 1
+): THREE.Matrix4 {
+  _partPos.set(px, py, pz);
+  _partEuler.set(rx, ry, rz, 'XYZ');
+  _partQuat.setFromEuler(_partEuler);
+  _partScale.set(sx, sy, sz);
+  return new THREE.Matrix4().compose(_partPos, _partQuat, _partScale);
+}
+function mergeColored(parts: ColoredPart[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  let hasUv = true;
+  for (const p of parts) {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    g.applyMatrix4(p.matrix);
+    _partColor.set(p.color);
+    const pa = g.getAttribute('position');
+    const ua = g.getAttribute('uv');
+    if (!ua) hasUv = false;
+    for (let i = 0; i < pa.count; i++) {
+      pos.push(pa.getX(i), pa.getY(i), pa.getZ(i));
+      col.push(_partColor.r, _partColor.g, _partColor.b);
+      if (ua) uv.push(ua.getX(i), ua.getY(i));
+    }
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (hasUv && uv.length) out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return out;
+}
+
 // ------------------------------------------------------------------ textures
 function makeAsphaltTexture(): THREE.CanvasTexture {
   return canvasTex(2048, 1024, (ctx, w, h) => {
@@ -386,69 +445,49 @@ function makeSkylineTexture(): THREE.CanvasTexture {
 }
 
 // ------------------------------------------------------------------ low-poly props
-function makeCar(color: number, flipped: boolean, burnt = false): THREE.Group {
-  const g = new THREE.Group();
-  const bodyMat = new THREE.MeshBasicMaterial({ color: burnt ? 0x18171c : color });
-  const darkMat = new THREE.MeshBasicMaterial({ color: 0x0c0d13 });
-  const glassMat = new THREE.MeshBasicMaterial({ color: 0x1a2436 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.62, 1.5), bodyMat);
-  body.position.y = 0.62;
-  g.add(body);
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.2, 1.38), bodyMat);
-  hood.position.set(0, 0.98, 0);
-  g.add(hood);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.56, 1.32), glassMat);
-  cabin.position.set(-0.15, 1.28, 0);
-  g.add(cabin);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 1.36), bodyMat);
-  roof.position.set(-0.15, 1.58, 0);
-  g.add(roof);
+// One car = one vertex-coloured mesh (body, hood, cabin, roof, four wheels, two lights).
+// The old per-car groups were 10 meshes each; the wreck's flipped flag was overwritten by the
+// base transform before, so the merged geometry keeps the same upright wreck pose.
+function buildCarGeometry(color: number, burnt = false): THREE.BufferGeometry {
+  const body = burnt ? 0x18171c : color;
+  const light = burnt ? 0x2a2a30 : 0xffe9b0;
+  const parts: ColoredPart[] = [
+    { geo: new THREE.BoxGeometry(3.4, 0.62, 1.5), matrix: partMatrix(0, 0.62, 0), color: body },
+    { geo: new THREE.BoxGeometry(3.0, 0.2, 1.38), matrix: partMatrix(0, 0.98, 0), color: body },
+    {
+      geo: new THREE.BoxGeometry(1.7, 0.56, 1.32),
+      matrix: partMatrix(-0.15, 1.28, 0),
+      color: 0x1a2436,
+    },
+    { geo: new THREE.BoxGeometry(1.5, 0.1, 1.36), matrix: partMatrix(-0.15, 1.58, 0), color: body },
+    {
+      geo: new THREE.BoxGeometry(0.08, 0.16, 0.34),
+      matrix: partMatrix(1.71, 0.68, 0.44),
+      color: light,
+    },
+    {
+      geo: new THREE.BoxGeometry(0.08, 0.16, 0.34),
+      matrix: partMatrix(1.71, 0.68, -0.44),
+      color: light,
+    },
+  ];
   const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10);
-  wheelGeo.rotateX(Math.PI / 2);
   for (const [wx, wz] of [
     [-1.12, 0.74],
     [1.12, 0.74],
     [-1.12, -0.74],
     [1.12, -0.74],
   ]) {
-    const wheel = new THREE.Mesh(wheelGeo, darkMat);
-    wheel.position.set(wx, 0.34, wz);
-    g.add(wheel);
+    parts.push({
+      geo: wheelGeo,
+      matrix: partMatrix(wx, 0.34, wz, Math.PI / 2, 0, 0),
+      color: 0x0c0d13,
+    });
   }
-  // headlights / tail lights
-  const hl = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.16, 0.34),
-    new THREE.MeshBasicMaterial({ color: burnt ? 0x2a2a30 : 0xffe9b0 })
-  );
-  hl.position.set(1.71, 0.68, 0.44);
-  g.add(hl);
-  const hl2 = hl.clone();
-  hl2.position.z = -0.44;
-  g.add(hl2);
-  if (flipped) {
-    g.rotation.z = Math.PI * 0.96;
-    g.rotation.y = 0.5;
-    g.position.y = 1.45;
-  }
-  return g;
-}
-
-function makeLamp(): THREE.Group {
-  const g = new THREE.Group();
-  const poleMat = new THREE.MeshBasicMaterial({ color: 0x181a24 });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6), poleMat);
-  pole.position.y = 2.6;
-  g.add(pole);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.08), poleMat);
-  arm.position.set(0.65, 5.15, 0);
-  g.add(arm);
-  const head = new THREE.Mesh(
-    new THREE.BoxGeometry(0.5, 0.14, 0.26),
-    new THREE.MeshBasicMaterial({ color: 0xfff0c8 })
-  );
-  head.position.set(1.25, 5.06, 0);
-  g.add(head);
-  return g;
+  const out = mergeColored(parts);
+  wheelGeo.dispose();
+  for (const p of parts) p.geo.dispose();
+  return out;
 }
 
 export interface Street {
@@ -521,17 +560,24 @@ export function createStreet(group: THREE.Group): Street {
   moonHalo.scale.set(15, 15, 1);
   moonHalo.position.set(0, 0, -1);
   moonGroup.add(moonHalo);
-  const moonCrater = new THREE.MeshBasicMaterial({ color: 0xb9b1a0, fog: false });
-  for (const [cx, cy, cr] of [
+  // craters merged into one mesh (4 draws -> 1); the moon disc stays separate so the blood-moon
+  // colour tint in update() does not tint the craters
+  const craterParts: ColoredPart[] = [
     [-1.4, 1.2, 0.9],
     [1.2, -0.4, 0.6],
     [-0.4, -1.8, 0.5],
     [1.9, 1.7, 0.4],
-  ]) {
-    const c = new THREE.Mesh(new THREE.CircleGeometry(cr, 18), moonCrater);
-    c.position.set(cx, cy, 0.02);
-    moonGroup.add(c);
-  }
+  ].map(([cx, cy, cr]) => ({
+    geo: new THREE.CircleGeometry(cr, 18),
+    matrix: partMatrix(cx, cy, 0.02),
+    color: 0xb9b1a0,
+  }));
+  const moonCraters = new THREE.Mesh(
+    mergeColored(craterParts),
+    new THREE.MeshBasicMaterial({ color: 0xb9b1a0, fog: false })
+  );
+  moonGroup.add(moonCraters);
+  for (const p of craterParts) p.geo.dispose();
   moonGroup.position.set(0.4, 14.4, -40);
   moonGroup.lookAt(0, 1.6, 4);
   moonGroup.scale.setScalar(0.66);
@@ -546,17 +592,22 @@ export function createStreet(group: THREE.Group): Street {
     fog: false,
     opacity: 0.95,
   });
-  const skyline = new THREE.Mesh(new THREE.PlaneGeometry(110, 26), skylineMat);
-  skyline.position.set(0, 11, -44);
-  group.add(skyline);
-  const skyline2 = new THREE.Mesh(new THREE.PlaneGeometry(80, 17), skylineMat);
-  skyline2.position.set(-48, 7, -6);
-  skyline2.rotation.y = Math.PI / 2;
-  group.add(skyline2);
-  const skyline3 = new THREE.Mesh(new THREE.PlaneGeometry(80, 17), skylineMat);
-  skyline3.position.set(48, 7, -6);
-  skyline3.rotation.y = -Math.PI / 2;
-  group.add(skyline3);
+  // three skyline planes share one material: merged into one mesh (3 draws -> 1)
+  const skylineParts: ColoredPart[] = [
+    { geo: new THREE.PlaneGeometry(110, 26), matrix: partMatrix(0, 11, -44), color: 0xffffff },
+    {
+      geo: new THREE.PlaneGeometry(80, 17),
+      matrix: partMatrix(-48, 7, -6, 0, Math.PI / 2, 0),
+      color: 0xffffff,
+    },
+    {
+      geo: new THREE.PlaneGeometry(80, 17),
+      matrix: partMatrix(48, 7, -6, 0, -Math.PI / 2, 0),
+      color: 0xffffff,
+    },
+  ];
+  group.add(new THREE.Mesh(mergeColored(skylineParts), skylineMat));
+  for (const p of skylineParts) p.geo.dispose();
 
   // ---- ground
   const asphalt = makeAsphaltTexture();
@@ -663,6 +714,7 @@ export function createStreet(group: THREE.Group): Street {
 
   // ---- hanging & wall signs (neon)
   const signs: { mesh: THREE.Mesh; baseRot: number; sway: number; phase: number }[] = [];
+  const signGlowParts: ColoredPart[] = [];
   const addSign = (
     text: string,
     sub: string,
@@ -681,20 +733,12 @@ export function createStreet(group: THREE.Group): Street {
     m.position.set(...pos);
     m.rotation.y = rotY;
     group.add(m);
-    // neon glow border behind
-    const glow = new THREE.Mesh(
-      new THREE.PlaneGeometry(w * 1.25, h * 1.25),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(fg),
-        transparent: true,
-        opacity: 0.16,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    glow.position.set(pos[0], pos[1], pos[2] - 0.05);
-    glow.rotation.y = rotY;
-    group.add(glow);
+    // neon glow border behind: merged into one additive mesh after the sign loop
+    signGlowParts.push({
+      geo: new THREE.PlaneGeometry(w * 1.25, h * 1.25),
+      matrix: partMatrix(pos[0], pos[1], pos[2] - 0.05, 0, rotY, 0),
+      color: fg,
+    });
     signs.push({ mesh: m, baseRot: rotY, sway, phase: hash(pos[0] * 3.3) * 6 });
   };
   addSign('渋谷', 'SHIBUYA', '#ff4d6d', '#180a12', false, [-10.6, 7.6, -8.5], 5.2, 1.7);
@@ -705,34 +749,61 @@ export function createStreet(group: THREE.Group): Street {
   addSign('閉鎖中', 'STREET CLOSED', '#f3f0e6', '#14131a', false, [-16.2, 5.4, -8.4], 4.2, 1.4);
   addSign('呪', 'CURSE', '#c77dff', '#12081c', true, [20.2, 7.2, -8.3], 1.5, 2.6);
   addSign('薬', 'PHARMACY', '#5fd6c8', '#07120f', false, [-4.6, 10.4, -8.4], 2.1, 2.1);
-  // street-level storefront glow strips (far side, dim shop lights)
+  const signGlow = new THREE.Mesh(
+    mergeColored(signGlowParts),
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  group.add(signGlow);
+  for (const p of signGlowParts) p.geo.dispose();
+  // street-level storefront glow strips (far side, dim shop lights): 7 strips and 7 floor
+  // pools merged into two vertex-coloured meshes (14 draws -> 2)
   const stripCols = [0xff3d55, 0xffa23d, 0x37b6d6, 0xd64d6a, 0xff8a3d, 0x49c4b0];
+  const stripParts: ColoredPart[] = [];
+  const stripPoolParts: ColoredPart[] = [];
   for (let i = 0; i < 7; i++) {
     const x = -19.5 + i * 6.0 + (i % 2) * 0.9;
     const col = stripCols[i % stripCols.length];
-    const strip = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.1, 0.34),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5 })
-    );
-    strip.position.set(x, 2.55 + (i % 3) * 0.45, -8.44);
-    group.add(strip);
-    const pool = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 1.9),
-      new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: 0.075,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(x, 0.02, -7.3);
-    group.add(pool);
+    stripParts.push({
+      geo: new THREE.PlaneGeometry(2.1, 0.34),
+      matrix: partMatrix(x, 2.55 + (i % 3) * 0.45, -8.44),
+      color: col,
+    });
+    stripPoolParts.push({
+      geo: new THREE.PlaneGeometry(3.2, 1.9),
+      matrix: partMatrix(x, 0.02, -7.3, -Math.PI / 2, 0, 0),
+      color: col,
+    });
   }
+  const stripMesh = new THREE.Mesh(
+    mergeColored(stripParts),
+    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5 })
+  );
+  group.add(stripMesh);
+  for (const p of stripParts) p.geo.dispose();
+  const stripPoolMesh = new THREE.Mesh(
+    mergeColored(stripPoolParts),
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.075,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  group.add(stripPoolMesh);
+  for (const p of stripPoolParts) p.geo.dispose();
 
   // ---- street lamps + traffic light + cables
+  // all six lamps (pole, arm, head) merge into one mesh; their four floor pools merge into one
   const lampGlowTex = makeGlowTexture('rgba(255,244,214,0.95)', 'rgba(255,210,140,0.35)');
+  const lampParts: ColoredPart[] = [];
+  const lampPoolParts: ColoredPart[] = [];
   for (const [lx, lz, flip] of [
     [-13.5, -7.2, 1],
     [-4.6, -7.4, 1],
@@ -741,10 +812,23 @@ export function createStreet(group: THREE.Group): Street {
     [-8.5, 7.8, -1],
     [8.5, 7.8, -1],
   ]) {
-    const lamp = makeLamp();
-    lamp.position.set(lx, 0, lz);
-    lamp.rotation.y = flip > 0 ? 0 : Math.PI;
-    group.add(lamp);
+    const sgn = flip > 0 ? 1 : -1;
+    const ry = flip > 0 ? 0 : Math.PI;
+    lampParts.push({
+      geo: new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6),
+      matrix: partMatrix(lx, 2.6, lz),
+      color: 0x181a24,
+    });
+    lampParts.push({
+      geo: new THREE.BoxGeometry(1.4, 0.08, 0.08),
+      matrix: partMatrix(lx + sgn * 0.65, 5.15, lz, 0, ry, 0),
+      color: 0x181a24,
+    });
+    lampParts.push({
+      geo: new THREE.BoxGeometry(0.5, 0.14, 0.26),
+      matrix: partMatrix(lx + sgn * 1.25, 5.06, lz, 0, ry, 0),
+      color: 0xfff0c8,
+    });
     if (flip > 0) {
       const spr = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -759,37 +843,47 @@ export function createStreet(group: THREE.Group): Street {
       spr.position.set(lx + 1.25, 5.02, lz);
       spr.scale.set(3.4, 3.4, 1);
       group.add(spr);
-      const pool = new THREE.Mesh(
-        new THREE.PlaneGeometry(6, 4),
-        new THREE.MeshBasicMaterial({
-          map: makeGlowTexture('rgba(255,226,170,0.55)', 'rgba(255,200,140,0.2)'),
-          transparent: true,
-          opacity: 0.3,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      );
-      pool.rotation.x = -Math.PI / 2;
-      pool.position.set(lx + 1.25, 0.03, lz);
-      group.add(pool);
+      lampPoolParts.push({
+        geo: new THREE.PlaneGeometry(6, 4),
+        matrix: partMatrix(lx + 1.25, 0.03, lz, -Math.PI / 2, 0, 0),
+        color: 0xffffff,
+      });
     }
   }
-  // traffic light hanging over the road
-  const tlight = new THREE.Group();
-  const tlBox = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 0.36, 0.3),
-    new THREE.MeshBasicMaterial({ color: 0x13141c })
+  const lampMesh = new THREE.Mesh(
+    mergeColored(lampParts),
+    new THREE.MeshBasicMaterial({ vertexColors: true })
   );
-  tlight.add(tlBox);
-  const tlColors = [0xff3b30, 0xffd60a, 0x30d158];
-  tlColors.forEach((c, i) => {
-    const dot = new THREE.Mesh(
-      new THREE.CircleGeometry(0.1, 10),
-      new THREE.MeshBasicMaterial({ color: c })
-    );
-    dot.position.set(-0.34 + i * 0.34, 0, 0.16);
-    tlight.add(dot);
+  group.add(lampMesh);
+  for (const p of lampParts) p.geo.dispose();
+  const lampPoolMesh = new THREE.Mesh(
+    mergeColored(lampPoolParts),
+    new THREE.MeshBasicMaterial({
+      map: makeGlowTexture('rgba(255,226,170,0.55)', 'rgba(255,200,140,0.2)'),
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  group.add(lampPoolMesh);
+  for (const p of lampPoolParts) p.geo.dispose();
+  // traffic light hanging over the road: box + three dots in one vertex-coloured mesh
+  const tlightParts: ColoredPart[] = [
+    { geo: new THREE.BoxGeometry(1.1, 0.36, 0.3), matrix: partMatrix(0, 0, 0), color: 0x13141c },
+  ];
+  [0xff3b30, 0xffd60a, 0x30d158].forEach((c, i) => {
+    tlightParts.push({
+      geo: new THREE.CircleGeometry(0.1, 10),
+      matrix: partMatrix(-0.34 + i * 0.34, 0, 0.16),
+      color: c,
+    });
   });
+  const tlight = new THREE.Group();
+  tlight.add(
+    new THREE.Mesh(mergeColored(tlightParts), new THREE.MeshBasicMaterial({ vertexColors: true }))
+  );
+  for (const p of tlightParts) p.geo.dispose();
   tlight.position.set(2.6, 6.2, -3.4);
   tlight.rotation.z = 0.08;
   group.add(tlight);
@@ -814,7 +908,6 @@ export function createStreet(group: THREE.Group): Street {
   // ---- static debris chunks + broken barricades (instanced)
   const chunkGeo = new THREE.BoxGeometry(1, 1, 1);
   const chunkMat = new THREE.MeshBasicMaterial({ color: 0x2c2b38 });
-  const chunkMat2 = new THREE.MeshBasicMaterial({ color: 0x3a3543 });
   const staticN = 64;
   const staticDebris = new THREE.InstancedMesh(chunkGeo, chunkMat, staticN);
   for (let i = 0; i < staticN; i++) {
@@ -834,22 +927,38 @@ export function createStreet(group: THREE.Group): Street {
   }
   staticDebris.instanceMatrix.needsUpdate = true;
   group.add(staticDebris);
-  // rebar / broken pillars
+  // rebar / broken pillars: 8 separate boxes merged into one mesh
+  const pillarParts: ColoredPart[] = [];
   for (let i = 0; i < 8; i++) {
     const x = -16 + i * 4.6 + hash(i * 4.4) * 2.2;
     const z = i % 2 === 0 ? -8.0 : 8.0;
-    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5 + hash(i) * 1.6, 0.5), chunkMat2);
-    pil.position.set(x, 0.7, z);
-    pil.rotation.set((hash(i * 2.2) - 0.5) * 0.5, hash(i * 3.3) * 2, (hash(i * 5.5) - 0.5) * 0.6);
-    group.add(pil);
+    pillarParts.push({
+      geo: new THREE.BoxGeometry(0.5, 1.5 + hash(i) * 1.6, 0.5),
+      matrix: partMatrix(
+        x,
+        0.7,
+        z,
+        (hash(i * 2.2) - 0.5) * 0.5,
+        hash(i * 3.3) * 2,
+        (hash(i * 5.5) - 0.5) * 0.6
+      ),
+      color: 0x3a3543,
+    });
   }
+  const pillars = new THREE.Mesh(
+    mergeColored(pillarParts),
+    new THREE.MeshBasicMaterial({ color: 0x3a3543 })
+  );
+  group.add(pillars);
+  for (const p of pillarParts) p.geo.dispose();
 
-  // ---- cars
-  const cars: THREE.Group[] = [
-    makeCar(0x9a1e28, false), // 0: near Sukuna's crash zone
-    makeCar(0x17395c, false), // 1: behind Gojo (slashed)
-    makeCar(0xc9a227, false), // 2: near the shrine
-    makeCar(0x1c1c22, true, true), // 3: burnt wreck, flipped
+  // ---- cars (one vertex-coloured mesh each: 4 draws instead of 40)
+  const carMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const cars: THREE.Mesh[] = [
+    new THREE.Mesh(buildCarGeometry(0x9a1e28), carMat), // 0: near Sukuna's crash zone
+    new THREE.Mesh(buildCarGeometry(0x17395c), carMat), // 1: behind Gojo (slashed)
+    new THREE.Mesh(buildCarGeometry(0xc9a227), carMat), // 2: near the shrine
+    new THREE.Mesh(buildCarGeometry(0x1c1c22, true), carMat), // 3: burnt wreck
   ];
   const carBase: { p: [number, number, number]; ry: number; rz: number }[] = [
     { p: [-5.5, 0, -3.3], ry: 0.5, rz: 0 },
