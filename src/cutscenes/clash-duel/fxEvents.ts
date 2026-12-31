@@ -1172,7 +1172,7 @@ export const KANJI: KanjiFx[] = [
   k(6.04, 6.44, '解', 'crimson', 'brush', 'top', 'lg', { rot: -4 }),
   // Brawl calls
   k(8.52, 8.9, '撃', 'gold', 'slam', 'mid-left', 'xl', { sub: 'IMPACT', rot: -7 }),
-  k(9.56, 9.94, '反撃', 'gold', 'slam', 'mid-right', 'xl', { sub: 'COUNTER', rot: 6 }),
+  k(9.54, 9.78, '反撃', 'gold', 'slam', 'mid-right', 'xl', { sub: 'COUNTER', rot: 6 }),
   k(9.8, 10.3, '投', 'crimson', 'brush', 'mid-left', 'lg', { sub: 'THROW', rot: -5 }),
   k(EVENTS.throwLand, EVENTS.throwLand + 0.46, '砕', 'white', 'slam', 'center', 'md', {
     sub: 'SLAM',
@@ -1192,13 +1192,19 @@ export const KANJI: KanjiFx[] = [
   k(16.62, 17.2, '術式反転', 'red', 'tag', 'mid-left', 'md', { sub: 'CURSED TECHNIQUE REVERSAL' }),
   k(17.18, 17.98, '赫', 'red', 'slam', 'center', 'giant', { sub: 'RED' }),
   // Domain
-  k(19.82, 20.86, '領域展開', 'ink', 'ink', 'center', 'giant', { sub: 'DOMAIN EXPANSION' }),
-  k(20.7, 22.3, '伏魔御廚子', 'crimson', 'vertical', 'mid-right', 'xl', {
+  k(EVENTS.shrineRise[0] - 0.04, 20.86, '領域展開', 'ink', 'ink', 'center', 'giant', {
+    sub: 'DOMAIN EXPANSION',
+  }),
+  k(EVENTS.domainGrade[1], 22.3, '伏魔御廚子', 'crimson', 'vertical', 'mid-right', 'xl', {
     sub: 'MALEVOLENT SHRINE',
   }),
-  k(24.44, 24.9, '崩', 'blue', 'slam', 'center', 'lg', { sub: 'BARRIER BREAK' }),
+  k(EVENTS.barrierBreak + 0.02, 24.9, '崩', 'blue', 'slam', 'center', 'lg', {
+    sub: 'BARRIER BREAK',
+  }),
   // Final exchange
-  k(26.74, 27.56, '最終決戦', 'white', 'tag', 'top', 'md', { sub: 'FINAL EXCHANGE' }),
+  k(EVENTS.shrineShatter[1] - 0.01, 27.56, '最終決戦', 'white', 'tag', 'top', 'md', {
+    sub: 'FINAL EXCHANGE',
+  }),
   k(28.5, 28.94, '砕', 'gold', 'brush', 'mid-left', 'xl', { rot: -7 }),
   // Hollow Purple
   k(29.34, 29.84, '術式順転「蒼」', 'blue', 'tag', 'mid-right', 'sm'),

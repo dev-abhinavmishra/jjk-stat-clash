@@ -115,7 +115,16 @@ const SPEED: SpeedWindow[] = [
     16
   ),
   sp(EVENTS.barrierBreak2, EVENTS.barrierBreak2 + 0.64, 'horiz', '180,205,255', 0.5, 0.35),
-  sp(25.4, EVENTS.interiorEnd - 0.04, 'radial', '150,200,255', 0.5, 0.42, [0.45, 0.5], 22),
+  sp(
+    EVENTS.shots.escapeEnd + 0.1,
+    EVENTS.interiorEnd - 0.04,
+    'radial',
+    '150,200,255',
+    0.5,
+    0.42,
+    [0.45, 0.5],
+    22
+  ),
   // Domain shatter
   sp(
     EVENTS.domainStreetBack + 0.02,

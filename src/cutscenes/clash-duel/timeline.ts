@@ -73,7 +73,7 @@ export const EVENTS = {
   throwCatch: 9.6,
   throwRelease: 9.8,
   throwLand: 10.08,
-  lockEnd: 12.1,
+  lockEnd: 12.05,
   finalHot: [33.4, 34.5] as [number, number],
 } as const;
 
@@ -564,8 +564,7 @@ export const SUKUNA_ARMS: ArmsKey[] = [
   { t0: 10.88, t1: 12.0, raise: 0.5, spread: 0.4, swing: 0.15, in: 0.2, out: 0.14 },
   { t0: 12.55, t1: 14.02, raise: 0.95, spread: 0.95, swing: 0.25, in: 0.2, out: 0.12 },
   { t0: 14.02, t1: 16.42, raise: 0.9, spread: 0.75, swing: 1.0, in: 0.14, out: 0.2 },
-  { t0: 20.84, t1: 23.22, raise: 0.96, spread: 0.96, swing: 0.12, in: 0.24, out: 0.22 },
-  { t0: 23.16, t1: 26.3, raise: 0.86, spread: 0.72, swing: 0.0, in: 0.2, out: 0.16 },
+  { t0: 20.84, t1: 26.3, raise: 0.92, spread: 0.86, swing: 0.08, in: 0.24, out: 0.16 },
   { t0: 26.72, t1: 29.3, raise: 0.8, spread: 0.62, swing: 0.3, in: 0.2, out: 0.18 },
   { t0: 33.3, t1: 34.08, raise: 0.75, spread: 0.5, swing: 0.8, in: 0.14, out: 0.1 },
   { t0: 34.95, t1: DURATION + 0.2, raise: 0.16, spread: 0.22, swing: 0.0, in: 0.5, out: 0.2 },
@@ -584,7 +583,7 @@ export const GOJO_IK: IkSeg[] = [
     push: 0.009,
     arms: [
       { arm: 'right', target: [-0.03, 1.44, 0.23], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [0.09, 1.31, 0.33], pole: [0.6, 0.85, 0.46] },
+      { arm: 'left', target: [0.155, 1.32, 0.326], pole: [0.6, 0.85, 0.46] },
     ],
   },
 ];
@@ -599,7 +598,7 @@ export const SUKUNA_IK: IkSeg[] = [
     push: -0.009,
     arms: [
       { arm: 'right', target: [0.06, 1.39, 0.27], pole: [-0.42, 0.8, 0.42] },
-      { arm: 'left', target: [-0.07, 1.33, 0.21], pole: [-0.6, 0.85, 0.06] },
+      { arm: 'left', target: [-0.135, 1.33, 0.2], pole: [-0.6, 0.85, 0.06] },
     ],
   },
 ];

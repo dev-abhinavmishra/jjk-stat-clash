@@ -1,5 +1,5 @@
 // Camera shot list, snap zooms, impact shake and handheld drift (round 3, 37.2 s).
-import { DURATION, EVENTS, type Ease } from './timeline';
+import { beatT, DURATION, EVENTS, type Ease } from './timeline';
 
 export interface CamState {
   px: number;
@@ -466,7 +466,7 @@ export const SNAPS: { t: number; d: number; fov: number; push?: number }[] = [
   { t: 8.0, d: 0.22, fov: -5 },
   { t: 8.57, d: 0.32, fov: -9, push: 0.4 },
   { t: 9.34, d: 0.22, fov: -5 },
-  { t: 9.6, d: 0.32, fov: -8, push: 0.3 },
+  { t: EVENTS.throwCatch, d: 0.32, fov: -8, push: 0.3 },
   { t: EVENTS.throwLand, d: 0.26, fov: -7, push: 0.25 },
   { t: 10.92, d: 0.3, fov: -6, push: 0.3 },
   { t: 11.42, d: 0.24, fov: -4 },
@@ -524,7 +524,7 @@ export const SHAKES: { t: number; amp: number; d: number }[] = [
   { t: 8.57, amp: 0.13, d: 0.5 },
   { t: 9.22, amp: 0.03, d: 0.2 },
   { t: 9.34, amp: 0.05, d: 0.26 },
-  { t: 9.6, amp: 0.13, d: 0.5 },
+  { t: EVENTS.throwCatch, amp: 0.13, d: 0.5 },
   { t: 9.86, amp: 0.05, d: 0.24 },
   { t: EVENTS.throwLand, amp: 0.11, d: 0.4 },
   { t: 10.92, amp: 0.08, d: 0.35 },
@@ -560,7 +560,7 @@ export const SHAKES: { t: number; amp: number; d: number }[] = [
 // Continuous rumble windows: amplitude + duration (window start/end).
 export const RUMBLES: { t0: number; t1: number; amp: number }[] = [
   { t0: 14.62, t1: 16.2, amp: 0.012 },
-  { t0: 19.9, t1: EVENTS.domainHeroEnd, amp: 0.018 },
+  { t0: EVENTS.shrineRise[0] + 0.04, t1: EVENTS.domainHeroEnd, amp: 0.018 },
   { t0: EVENTS.domainHeroEnd, t1: EVENTS.barrierOff[1] - 0.02, amp: 0.014 },
   { t0: 30.38, t1: 31.6, amp: 0.03 },
   { t0: 33.86, t1: 34.7, amp: 0.02 },
@@ -618,7 +618,11 @@ export function evalCamera(T: number): CamState {
 
   // handheld drift (stronger during the brawl, the lock and the exchange)
   const drift =
-    (T > 7.3 && T < 10.7) || (T > 26.6 && T < 29.3) ? 0.018 : T > 10.7 && T < 12.3 ? 0.014 : 0.011;
+    (T > beatT('brawl') && T < beatT('lock')) || (T > beatT('exchange') && T < beatT('purple'))
+      ? 0.018
+      : T > beatT('lock') && T < EVENTS.lockEnd + 0.25
+        ? 0.014
+        : 0.011;
   out.px += noise(T * 0.9, 1) * drift;
   out.py += noise(T * 1.1, 2) * drift * 0.8;
   out.lx += noise(T * 1.3, 3) * drift * 0.5;

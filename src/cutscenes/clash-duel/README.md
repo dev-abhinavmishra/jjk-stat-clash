@@ -98,11 +98,14 @@ instead of repeating literals.
   damped and clamped, and its local scale cancels the bone scale, so hard torso twists neither
   shear nor swing the shoulder pivots.
 - Clash lock IK (`actors.ts` + `GOJO_IK`/`SUKUNA_IK`): analytic two-bone solve on both arms of
-  both fighters. Wrists are pinned to fixed world contact points around `x = 0` (lead arms crossed at
-  y ≈ 1.39 - 1.44, rear hands bracing at y ≈ 1.31 - 1.33) with elbows pulled toward low outward pole
-  hints, while the roots push in and out against the lock (10.86 - 11.9). A slow strain sway plus
-  41 - 74 Hz tremble is baked into the targets, and wrist poses flatten the palms, so the forearm
-  contact stays at the same point on screen for the whole hold, not just at the start.
+  both fighters. Wrists are pinned to fixed world contact points around `x = 0` (lead wrists at
+  x ≈ ±0.03 - 0.06, y ≈ 1.39 - 1.44; rear hands bracing at x ≈ ±0.135 - 0.155, y ≈ 1.32 - 1.33) with
+  elbows pulled toward low outward pole hints, while the roots push in and out against the lock
+  (10.86 - 11.9). A slow strain push (sin at 5.6 rad/s, ±0.9 cm) plus a ~6.7 - 11.8 Hz tremble
+  (sin at 41.9 - 73.9 rad/s, ±0.6 cm) is baked into the targets, and wrist poses flatten the palms,
+  so the forearm contact stays at the same point on screen for the whole hold, not just at the
+  start. Every target stays inside arm reach for the hold (measured wrist-to-target error ≤ 1.5 cm
+  from 11.04 to 11.82; it only drifts during the 0.07 s blend-out).
 - Sukuna's Domain re-staging is animated: he dashes back from the street mark to the shrine steps
   (20.40 - 21.06, `run_anime`) as the domain cuts in, and walks back out behind the camera during
   Gojo's close-up (25.08 - 26.28, `walk`), then runs in to his final-exchange mark (26.3 - 26.95).
@@ -116,7 +119,7 @@ instead of repeating literals.
   teeth) with dark sockets/nose and knuckled long bones, drawn as five instanced meshes: toon-shaded
   bone and skull (`MeshToonMaterial` + 3-step ramp) and inverted-hull ink outlines on both, plus a
   dark sockets mesh. 31 skulls (varied scale, yaw and tilt; hero row on the right foreground bank
-  and a pair on the left) and 84 bones; 6 draw calls total, all inside the existing frame budget.
+  and a pair on the left) and 84 bones; five instanced draws in total.
 - Water that reads as water: depth-graded blood-water base with swell bands, two additive
   reflection strips (broken shimmering columns of shrine/sun light scrolling toward camera), two
   scrolling ripple-line layers (bold elliptical arcs + wavy glints), and two foam strips lapping
@@ -187,9 +190,12 @@ that failed to link (empty array when all shaders compile).
 - The water layers are tuned for the two Domain shots (tunnel dolly and hero frame); in the last
   second of the hero push-in the ground strip leaves the bottom of the frame, so the foam and
   reflection strips are only visible from about 20.8 to 22.6.
-- `arena.ts` is still one large module (about 1,900 lines) even after moving event times into
+- `arena.ts` is still one large module (about 2,000 lines) even after moving event times into
   `EVENTS`; texture builders, the Domain interior and the street could be split into separate
-  files in a later cleanup.
+  files in a later cleanup. `EVENTS` also keeps a few alias fields for the same time (for example
+  `domainHeroEnd` and `shots.heroEnd`).
+- `poseArms` and `solveIkArm` allocate temporary vectors/quaternions on every frame (about 25 per
+  actor); this is fine at 60 fps but could be pooled in a later pass.
 - Brawl spacing was tightened so strikes land in range, but the characters still have no physical
   collision: extreme poses (the overhead throw, the lock hand pile) can overlap hands or sleeves.
 - Next round ideas: per-fighter custom fist/finger poses, a dedicated four-arm flurry clip,

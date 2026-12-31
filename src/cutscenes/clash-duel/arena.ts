@@ -771,11 +771,6 @@ export interface Arena {
 
 export function createArena(): Arena {
   const group = new THREE.Group();
-  const disposables: { dispose?: () => void }[] = [];
-  const track = <T extends { dispose?: () => void }>(x: T): T => {
-    disposables.push(x);
-    return x;
-  };
 
   // ---- sky domes (night + domain)
   const nightSkyTex = makeSkyTexture(false);
@@ -1328,21 +1323,22 @@ export function createArena(): Arena {
   {
     // skull field + long bones: instanced, toon-shaded, inked, varied in size and tilt.
     // Five instanced draws cover the whole field (skull, sockets, skull ink, bone, bone ink).
-    const ramp = track(makeToonRamp());
-    const skullToon = track(
-      new THREE.MeshToonMaterial({ color: 0xcdb8a4, gradientMap: ramp, emissive: 0x1c0607 })
-    );
-    const boneToon = track(
-      new THREE.MeshToonMaterial({ color: 0xc0a892, gradientMap: ramp, emissive: 0x160607 })
-    );
-    const sockMat = track(new THREE.MeshBasicMaterial({ color: 0x120406 }));
-    const skullInk = track(makeInkOutlineMat(0.013, 0x140609));
-    const boneInk = track(makeInkOutlineMat(0.009, 0x140609));
+    const ramp = makeToonRamp();
+    const skullToon = new THREE.MeshToonMaterial({
+      color: 0xcdb8a4,
+      gradientMap: ramp,
+      emissive: 0x1c0607,
+    });
+    const boneToon = new THREE.MeshToonMaterial({
+      color: 0xc0a892,
+      gradientMap: ramp,
+      emissive: 0x160607,
+    });
+    const sockMat = new THREE.MeshBasicMaterial({ color: 0x120406 });
+    const skullInk = makeInkOutlineMat(0.013, 0x140609);
+    const boneInk = makeInkOutlineMat(0.009, 0x140609);
     const { skull: skullGeo, sockets: sockGeo } = makeSkullGeometry();
     const boneGeo = makeBoneGeometry();
-    track(skullGeo);
-    track(sockGeo);
-    track(boneGeo);
     const N = 31;
     const skullMesh = new THREE.InstancedMesh(skullGeo, skullToon, N);
     const sockMesh = new THREE.InstancedMesh(sockGeo, sockMat, N);
@@ -1477,9 +1473,8 @@ export function createArena(): Arena {
     map: waterTex,
     transparent: true,
     opacity: 0,
-    depthWrite: false,
+    depthWrite: true,
   });
-  waterMat.depthWrite = true;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 7.6), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.position.set(-4.6, 0.045, 2.6);
@@ -2002,14 +1997,30 @@ export function createArena(): Arena {
       cableGeo.dispose();
       chunkGeo.dispose();
       bx.dispose();
-      for (const d of disposables) d.dispose?.();
+      const texKeys = ['map', 'alphaMap', 'emissiveMap', 'gradientMap'] as const;
+      const texDone = new Set<THREE.Texture>();
+      const freeTex = (x: unknown) => {
+        const tx = x as THREE.Texture | null | undefined;
+        if (tx && tx.isTexture && !texDone.has(tx)) {
+          texDone.add(tx);
+          tx.dispose();
+        }
+      };
       group.traverse((o) => {
         const anyO = o as THREE.Mesh;
         if (anyO.geometry) anyO.geometry.dispose?.();
         const m = anyO.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(m)) m.forEach((x) => x.dispose());
-        else m?.dispose?.();
+        const mats = Array.isArray(m) ? m : m ? [m] : [];
+        for (const x of mats) {
+          for (const k of texKeys) freeTex((x as unknown as Record<string, unknown>)[k]);
+          x.dispose();
+        }
       });
+      freeTex(waterTex);
+      freeTex(reflectTex);
+      freeTex(rippleTex);
+      freeTex(rippleTexB);
+      freeTex(foamTex);
     },
   };
 }
