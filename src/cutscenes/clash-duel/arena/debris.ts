@@ -5,7 +5,6 @@ import { hash } from './street';
 
 export interface Debris {
   update(T: number, time: number, dk: number): void;
-  extraTextures: THREE.Texture[];
 }
 
 export function createDebris(group: THREE.Group): Debris {
@@ -83,5 +82,5 @@ export function createDebris(group: THREE.Group): Debris {
     dynDebris.instanceMatrix.needsUpdate = true;
   }
 
-  return { update, extraTextures: [] };
+  return { update };
 }

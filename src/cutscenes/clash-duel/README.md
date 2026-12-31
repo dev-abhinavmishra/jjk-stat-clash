@@ -148,18 +148,23 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 
 - Low-poly arena built from `InstancedMesh` boxes/windows/debris (no external textures; facade
   textures are small canvases drawn at load). Effects are pooled; no post-processing pass.
-- **Round 4:** per-frame code allocates nothing in the hot paths. `poseArms`, `solveIkArm` and
-  `solveIk` reuse module-level scratch vectors, quaternions and eulers (`_v1..`, `_q1..`, `_e1/_e2`,
-  `_ikTarget/_ikPole`); each actor keeps one `ikStates` array and one `armsState` object, and
-  `evalIk`/`evalArms` write into them through optional `out` arguments. The arena modules and
-  debris use indexed loops with preallocated scratch objects and pooled lights.
+- **Round 4:** the actor sample path, IK, four-arm rig, arena update and VFX trails allocate no
+  objects per frame. `poseArms`, `solveIkArm` and `solveIk` reuse module-level scratch vectors,
+  quaternions and eulers (`_v1..`, `_q1..`, `_e1/_e2`, `_ikTarget/_ikPole`); each actor keeps one
+  `rootPose`, `clipState`, `poseStates` array, `ikStates` array and `armsState` object, and
+  `evalRoot`/`evalClip`/`evalPoses`/`evalIk`/`evalArms` write into them through optional `out`
+  arguments. `updateAnchors` and `poseArms` create no closures; `cssToRgb` is memoised and the
+  trail/orb scratch vectors are module-level. The arena modules and debris use indexed loops with
+  preallocated scratch objects and pooled lights.
 - Browser measurements at 1280 × 720, quality `high` (software WebGL): draw calls and triangles
   are unchanged by the arena split — 127 / 47,200 at 11.4; 169 / 47,810 at 14.8; 176 / 107,458 at
-  22.3; 138 / 47,256 at 26.9; 124 / 46,918 at 30.8; 135 / 47,276 at 33.9. 28 shader programs,
-  0 failed. Per-frame JS update cost (render stubbed, 40 seeks × 15 ms span): lock 11.0–11.6 fell
-  from 1.71 to 0.40 ms, Domain 21.9–22.5 from 0.82 to 0.25 ms, final 33.5–34.1 from 0.96 to
-  0.49 ms. Full `seek` + real render: lock 3.0 → 1.9 ms, Domain 3.0 → 2.0 ms, final 1.5 → 1.2 ms
-  (median of three runs after warm-up).
+  22.3; 138 / 47,256 at 26.9; 124 / 46,918 at 30.8; 135 / 47,276 at 33.9. 28 shader programs on
+  the six-snapshot probe (30 after a full 37-frame sweep), 0 failed in both. No live RAF frame time
+  was captured; frame cost is measured as JS update (render stubbed, 40 seeks × 15 ms span) and as
+  a 16-seek loop with real render. JS update, median of three runs per session across three
+  sessions: lock 11.0–11.6 fell from 1.71 ms to 0.39–0.65 ms, Domain 21.9–22.5 from 0.82 to
+  0.22–0.46 ms, final 33.5–34.1 from 0.96 to 0.47–0.65 ms. Full `seek` + real render: lock 3.0 →
+  1.2–2.1 ms, Domain 3.0 → 1.1–2.0 ms, final 1.5 → 1.2–1.9 ms (baseline is one run, after is three).
 - Pixel ratio is capped at `min(devicePixelRatio, 1.6)` (duel canvas only).
 - Frame guard samples average frame time; under ~40 fps for ~1.1 s it switches to `lite` (no grain/CA
   layers, fewer speed lines, pixel ratio 1.0 **for the duel canvas only**). The drop is one-way for
@@ -216,8 +221,9 @@ that failed to link (empty array when all shaders compile).
   after 22.85 the push-in is on Sukuna and the shrine and the water leaves the bottom edge, as
   intended. A reflection strip is visible in the wide tunnel shot (20.85 - 22.25) and at the start
   of the push-in, but not in the last close-up second.
-- Water, reflection, ripple and foam planes were resized in place, so the `waterTex` repeat is
-  stretched slightly relative to round 3; UV scroll speeds are unchanged.
+- Water, reflection, ripple and foam planes were resized in place; the water repeat was set to
+  1.5 × 1.15 and the ripple repeats to 2.6 × 2.0 / 4.0 × 2.6 to follow the larger plane, so the
+  pattern density is kept and UV scroll speeds are unchanged.
 - The arena is split into `arena/street.ts`, `arena/domain.ts`, `arena/debris.ts` and `arena/index.ts`
   with the same meshes and draw counts; `EVENTS` still keeps a few alias fields for the same time.
 - The debug `programs()` check and browser measurements run on software WebGL in the build sandbox,

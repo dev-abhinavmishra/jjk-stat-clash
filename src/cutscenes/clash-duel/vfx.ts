@@ -12,8 +12,11 @@ import {
   TRAILS,
   type FxColor,
 } from './fxEvents';
-import { actorPoint, evalRoot } from './timeline';
+import { evalRoot, type RootPose } from './timeline';
 import { GOJO_ROOT, SUKUNA_ROOT } from './timeline';
+
+const _trailRoot: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
+const _orbPos = new THREE.Vector3();
 import type { Actor } from './actors';
 
 function hash(n: number): number {
@@ -204,9 +207,15 @@ class PointWriter {
   }
 }
 
+const _rgbCache = new Map<string, [number, number, number]>();
 function cssToRgb(css: string): [number, number, number] {
-  const c = new THREE.Color(css);
-  return [c.r, c.g, c.b];
+  let v = _rgbCache.get(css);
+  if (!v) {
+    const c = new THREE.Color(css);
+    v = [c.r, c.g, c.b];
+    _rgbCache.set(css, v);
+  }
+  return v;
 }
 
 interface TrailRibbon {
@@ -496,7 +505,7 @@ export class Vfx {
     for (const o of ORBS) {
       if (T < o.t0 || T > o.t1 + 0.28) continue;
       const k = clamp01((T - o.t0) / (o.t1 - o.t0));
-      const pos = this.orbPos(o, T, actors);
+      const pos = this.orbPos(o, T, actors, _orbPos);
       const orbR = o.r0 + (o.r1 - o.r0) * Math.pow(k, o.attack ?? 1.4);
       // burst at the end (blue / red / merged purple)
       let burstR = 0;
@@ -742,19 +751,23 @@ export class Vfx {
       const n = rib.n;
       for (let k = 0; k <= n; k++) {
         const tt = T - k * 0.022;
-        const rp = evalRoot(keys, Math.max(0, tt));
-        const p = actorPoint(rp, 0, tr.h + Math.sin(time * 9 + k) * 0.05, tr.lat);
+        const rp = evalRoot(keys, Math.max(0, tt), _trailRoot);
+        const fx = Math.sin(rp.yaw);
+        const fz = Math.cos(rp.yaw);
+        const p0 = rp.x + fz * tr.lat;
+        const p1 = rp.y + tr.h + Math.sin(time * 9 + k) * 0.05;
+        const p2 = rp.z - fx * tr.lat;
         const fade =
           Math.pow(1 - k / n, 1.3) *
           smooth(tr.t0, tr.t0 + 0.08, T) *
           (1 - smooth(tr.t1, tr.t1 + 0.25, T));
         const w = tr.width * (0.35 + 0.65 * (k / n));
-        rib.pos[k * 6] = p[0];
-        rib.pos[k * 6 + 1] = p[1] - w;
-        rib.pos[k * 6 + 2] = p[2];
-        rib.pos[k * 6 + 3] = p[0];
-        rib.pos[k * 6 + 4] = p[1] + w;
-        rib.pos[k * 6 + 5] = p[2];
+        rib.pos[k * 6] = p0;
+        rib.pos[k * 6 + 1] = p1 - w;
+        rib.pos[k * 6 + 2] = p2;
+        rib.pos[k * 6 + 3] = p0;
+        rib.pos[k * 6 + 4] = p1 + w;
+        rib.pos[k * 6 + 5] = p2;
         rib.col[k * 6] = cr * fade;
         rib.col[k * 6 + 1] = cg * fade;
         rib.col[k * 6 + 2] = cb * fade;
@@ -770,20 +783,28 @@ export class Vfx {
   private orbPos(
     o: (typeof ORBS)[number],
     T: number,
-    actors: { gojo: Actor; sukuna: Actor }
+    actors: { gojo: Actor; sukuna: Actor },
+    out: THREE.Vector3
   ): THREE.Vector3 {
     if (o.follow === 'world') {
       const k = clamp01((T - o.t0) / (o.t1 - o.t0));
       const e = 1 - Math.pow(1 - k, 1.7);
-      return new THREE.Vector3(
+      out.set(
         o.pos![0] + (o.offset[0] - o.pos![0]) * e,
         o.pos![1] + (o.offset[1] - o.pos![1]) * e,
         o.pos![2] + (o.offset[2] - o.pos![2]) * e
       );
+      return out;
     }
-    const actor = o.follow === 'gojo' ? actors.gojo : actors.sukuna;
-    const p = actorPoint(actor.rootPose, o.offset[0], o.offset[1], o.offset[2]);
-    return new THREE.Vector3(p[0], p[1], p[2]);
+    const rp = (o.follow === 'gojo' ? actors.gojo : actors.sukuna).rootPose;
+    const fx = Math.sin(rp.yaw);
+    const fz = Math.cos(rp.yaw);
+    out.set(
+      rp.x + fx * o.offset[0] + fz * o.offset[2],
+      rp.y + o.offset[1],
+      rp.z + fz * o.offset[0] - fx * o.offset[2]
+    );
+    return out;
   }
 
   dispose() {

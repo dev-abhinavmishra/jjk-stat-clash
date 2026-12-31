@@ -491,7 +491,6 @@ function makeLamp(): THREE.Group {
 
 export interface Street {
   update(T: number, time: number, dk: number): void;
-  extraTextures: THREE.Texture[];
 }
 
 export function createStreet(group: THREE.Group): Street {
@@ -963,5 +962,5 @@ export function createStreet(group: THREE.Group): Street {
     }
   }
 
-  return { update, extraTextures: [] };
+  return { update };
 }

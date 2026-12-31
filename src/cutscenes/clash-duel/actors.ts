@@ -16,6 +16,8 @@ import {
   type IkSeg,
   type IkState,
   type RootPose,
+  type ActiveClip,
+  type PoseState,
 } from './timeline';
 
 // Reused scratch objects for the four-arm rig and the lock IK (no per-frame allocations).
@@ -39,6 +41,7 @@ const _e1 = new THREE.Euler();
 const _e2 = new THREE.Euler();
 const _ikTarget = new THREE.Vector3();
 const _ikPole = new THREE.Vector3();
+const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
 export interface ActorConfig {
   id: 'gojo' | 'sukuna';
@@ -171,6 +174,8 @@ export class Actor {
   private tmpQuat = new THREE.Quaternion();
   private ikStates: IkState[] = [];
   private armsState = { w: 0, raise: 0, spread: 0, swing: 0 };
+  private clipState: ActiveClip = { index: 0, seg: { t: 0, clip: '' }, local: 0 };
+  private poseStates: PoseState[] = [];
   private baseOutline = 0;
   private outlineBoost = 1;
   private armsRoot: THREE.Group | null = null;
@@ -366,10 +371,14 @@ export class Actor {
       const holderYawQ = _q2.setFromEuler(_e1);
       const rel = _q3.copy(holderYawQ).invert().multiply(sqWorld);
       const e = _e2.setFromQuaternion(rel, 'YXZ');
-      const cl = (v: number, m: number) => Math.max(-m, Math.min(m, v));
-      // Reuse _e1 for the clamped Euler and _v3/_v4 for the clamped components.
+      // Reuse _e1 for the clamped Euler and _v3 for the world position.
       const tilt = _q4.setFromEuler(
-        _e1.set(cl(e.x, 0.35) * 0.45, cl(e.y, 0.5) * 0.35, cl(e.z, 0.35) * 0.45, 'YXZ')
+        _e1.set(
+          clampAbs(e.x, 0.35) * 0.45,
+          clampAbs(e.y, 0.5) * 0.35,
+          clampAbs(e.z, 0.35) * 0.45,
+          'YXZ'
+        )
       );
       const worldQ = holderYawQ.multiply(tilt);
       const worldP = _v3.copy(spWorld);
@@ -518,12 +527,12 @@ export class Actor {
 
   // Deterministic pose evaluation for time T.
   sample(T: number) {
-    const rp = evalRoot(this.cfg.rootKeys, T);
+    const rp = evalRoot(this.cfg.rootKeys, T, this.rootPose);
     this.rootPose = rp;
     this.holder.position.set(rp.x, rp.y, rp.z);
     this.holder.rotation.y = rp.yaw;
 
-    const clipInfo = evalClip(this.cfg.clips, T, this.durations);
+    const clipInfo = evalClip(this.cfg.clips, T, this.durations, this.clipState);
     if (clipInfo.index !== this.activeClipIndex) {
       this.activeClipIndex = clipInfo.index;
       let act = this.actions.get(clipInfo.seg.clip);
@@ -551,9 +560,10 @@ export class Actor {
     }
 
     // custom posed keyframes layered on top of the clip
-    const poses = evalPoses(this.cfg.poses, T);
-    for (const [boneName, p] of poses) {
-      const bone = this.bones.get(boneName);
+    const poses = evalPoses(this.cfg.poses, T, this.poseStates);
+    for (let i = 0; i < poses.length; i++) {
+      const p = poses[i];
+      const bone = this.bones.get(p.bone);
       if (!bone) continue;
       this.tmpEuler.set(p.e[0], p.e[1], p.e[2], 'XYZ');
       this.tmpQuat.setFromEuler(this.tmpEuler);
@@ -570,20 +580,21 @@ export class Actor {
     this.holder.updateMatrixWorld(true);
   }
 
+  private anchor(name: string, out: THREE.Vector3, hx: number, hy: number, hz: number) {
+    const b = this.bones.get(name);
+    if (b) b.getWorldPosition(out);
+    else out.set(hx, hy, hz);
+  }
+
   // World positions of hands/head/chest from the evaluated pose.
   updateAnchors() {
     const hx = this.holder.position.x;
     const hy = this.holder.position.y + 1.2;
     const hz = this.holder.position.z;
-    const put = (name: string, out: THREE.Vector3) => {
-      const b = this.bones.get(name);
-      if (b) b.getWorldPosition(out);
-      else out.set(hx, hy, hz);
-    };
-    put('RightHand', this.hand.right);
-    put('LeftHand', this.hand.left);
-    put('Head', this.hand.head);
-    put('Spine2', this.hand.chest);
+    this.anchor('RightHand', this.hand.right, hx, hy, hz);
+    this.anchor('LeftHand', this.hand.left, hx, hy, hz);
+    this.anchor('Head', this.hand.head, hx, hy, hz);
+    this.anchor('Spine2', this.hand.chest, hx, hy, hz);
   }
 
   setMorph(name: string, weight: number) {

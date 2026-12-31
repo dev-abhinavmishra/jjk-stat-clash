@@ -33,7 +33,6 @@ export function createArena(): Arena {
   group.add(lightPool);
 
   const mood = { domain: 0, red: 0, purple: 0 };
-  const extraTextures = [...street.extraTextures, ...domain.extraTextures, ...debris.extraTextures];
 
   // ------------------------------------------------------------------ update
   function update(T: number, time: number) {
@@ -102,7 +101,6 @@ export function createArena(): Arena {
           x.dispose();
         }
       });
-      for (const t of extraTextures) freeTex(t);
     },
   };
 }

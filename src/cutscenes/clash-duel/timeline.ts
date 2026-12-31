@@ -634,28 +634,48 @@ export interface RootPose {
   yaw: number;
 }
 
-export function evalRoot(keys: RootKey[], T: number): RootPose {
-  if (T <= keys[0].t)
-    return { x: keys[0].x, y: keys[0].y ?? 0, z: keys[0].z, yaw: keys[0].yaw ?? 0 };
+// Pass `out` to reuse an existing pose object (no per-frame allocation).
+export function evalRoot(
+  keys: RootKey[],
+  T: number,
+  out: RootPose = { x: 0, y: 0, z: 0, yaw: 0 }
+): RootPose {
+  const k0 = keys[0];
+  if (T <= k0.t) {
+    out.x = k0.x;
+    out.y = k0.y ?? 0;
+    out.z = k0.z;
+    out.yaw = k0.yaw ?? 0;
+    return out;
+  }
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1];
     const b = keys[i];
     if (T <= b.t) {
       const span = b.t - a.t || 1e-6;
       const s = ease(b.ease, Math.min(1, Math.max(0, (T - a.t) / span)));
-      const ya = a.yaw ?? keys[0].yaw ?? 0;
+      const ya = a.yaw ?? k0.yaw ?? 0;
       const yb = b.yaw ?? ya;
-      return {
-        x: a.x + (b.x - a.x) * s,
-        y: (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * s,
-        z: a.z + (b.z - a.z) * s,
-        yaw: ya + (yb - ya) * s,
-      };
+      out.x = a.x + (b.x - a.x) * s;
+      out.y = (a.y ?? 0) + ((b.y ?? 0) - (a.y ?? 0)) * s;
+      out.z = a.z + (b.z - a.z) * s;
+      out.yaw = ya + (yb - ya) * s;
+      return out;
     }
   }
   const last = keys[keys.length - 1];
-  const yaw = [...keys].reverse().find((k) => k.yaw !== undefined)?.yaw ?? 0;
-  return { x: last.x, y: last.y ?? 0, z: last.z, yaw };
+  let yaw = 0;
+  for (let i = keys.length - 1; i >= 0; i--) {
+    if (keys[i].yaw !== undefined) {
+      yaw = keys[i].yaw as number;
+      break;
+    }
+  }
+  out.x = last.x;
+  out.y = last.y ?? 0;
+  out.z = last.z;
+  out.yaw = yaw;
+  return out;
 }
 
 export interface ActiveClip {
@@ -664,10 +684,12 @@ export interface ActiveClip {
   local: number;
 }
 
+// Pass `out` to reuse an existing clip state object (no per-frame allocation).
 export function evalClip(
   segs: ClipSeg[],
   T: number,
-  durations: Record<string, number>
+  durations: Record<string, number>,
+  out: ActiveClip = { index: 0, seg: segs[0], local: 0 }
 ): ActiveClip {
   let index = 0;
   for (let i = 0; i < segs.length; i++) if (segs[i].t <= T) index = i;
@@ -679,25 +701,54 @@ export function evalClip(
   } else {
     local = Math.min(Math.max(local, 0), Math.max(0, dur - 1e-3));
   }
-  return { index, seg, local };
+  out.index = index;
+  out.seg = seg;
+  out.local = local;
+  return out;
 }
 
-// Active pose overrides grouped by bone (strongest weight wins).
-export function evalPoses(
-  poses: PoseSeg[],
-  T: number
-): Map<string, { e: [number, number, number]; w: number }> {
-  const out = new Map<string, { e: [number, number, number]; w: number }>();
-  for (const p of poses) {
+export interface PoseState {
+  bone: string;
+  e: [number, number, number];
+  w: number;
+}
+
+// Active pose overrides, one slot per bone (strongest weight wins). Pass `out` to reuse
+// the state array and its slots (no per-frame allocation).
+export function evalPoses(poses: PoseSeg[], T: number, out: PoseState[] = []): PoseState[] {
+  let count = 0;
+  for (let i = 0; i < poses.length; i++) {
+    const p = poses[i];
     if (T < p.t0 || T > p.t1) continue;
     const fin = p.in ?? 0.12;
     const fout = p.out ?? 0.12;
     const wIn = fin > 0 ? Math.min(1, (T - p.t0) / fin) : 1;
     const wOut = fout > 0 ? Math.min(1, (p.t1 - T) / fout) : 1;
     const w = Math.max(0, Math.min(1, Math.min(wIn, wOut)));
-    const cur = out.get(p.bone);
-    if (!cur || w >= cur.w) out.set(p.bone, { e: p.e, w: w * w * (3 - 2 * w) });
+    const smoothed = w * w * (3 - 2 * w);
+    let slot = -1;
+    for (let j = 0; j < count; j++) {
+      if (out[j].bone === p.bone) {
+        slot = j;
+        break;
+      }
+    }
+    if (slot < 0) {
+      let s = out[count];
+      if (!s) {
+        s = { bone: p.bone, e: [0, 0, 0], w: 0 };
+        out[count] = s;
+      }
+      s.bone = p.bone;
+      s.e = p.e;
+      s.w = smoothed;
+      count++;
+    } else if (w >= out[slot].w) {
+      out[slot].e = p.e;
+      out[slot].w = smoothed;
+    }
   }
+  out.length = count;
   return out;
 }
 

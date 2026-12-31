@@ -248,7 +248,6 @@ function makeShrine(): { group: THREE.Group; glowParts: THREE.Mesh[] } {
 
 export interface Domain {
   update(T: number, time: number, dk: number): void;
-  extraTextures: THREE.Texture[];
 }
 
 export function createDomain(group: THREE.Group): Domain {
@@ -893,8 +892,5 @@ export function createDomain(group: THREE.Group): Domain {
     barrierRing.scale.setScalar(0.95 + 0.18 * hitPulse + 0.35 * bDrop);
   }
 
-  return {
-    update,
-    extraTextures: [waterTex, reflectTex, rippleTex, rippleTexB, foamTex],
-  };
+  return { update };
 }
