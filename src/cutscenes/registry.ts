@@ -16,7 +16,7 @@ export const CUTSCENES: CutsceneDefinition[] = [
     description:
       'Night forest duel. Yuji lands N Black Flashes on Hanami while Todo claps and swaps him into position with Boogie Woogie.',
     status: 'ready',
-    duration: '~7.5–11.8s · N = 1–5 hits',
+    duration: '~8.0–12.0s · N = 1–5 hits',
     load: () => import('./blackFlash/BlackFlashCutscene'),
   },
   {
@@ -70,9 +70,3 @@ export const CUTSCENES: CutsceneDefinition[] = [
     duration: 'Planned · ~4s',
   },
 ];
-
-export function getCutscene(id: string): CutsceneDefinition | undefined {
-  return CUTSCENES.find((cutscene) => cutscene.id === id);
-}
-
-export const READY_CUTSCENES = CUTSCENES.filter((cutscene) => cutscene.status === 'ready');

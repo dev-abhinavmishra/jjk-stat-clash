@@ -53,18 +53,17 @@ export interface StageRig {
   mist: Array<{ mesh: THREE.Mesh; speed: number; phase: number }>;
   embers: EmberField[];
   slashWave: THREE.Group;
-  slashTrail: THREE.Mesh;
   dashTrail: THREE.Mesh;
   shockRing: THREE.Mesh;
   shockRingInner: THREE.Mesh;
   dustRing: THREE.Mesh;
   dustRingInner: THREE.Mesh;
   swapRings: [THREE.Mesh, THREE.Mesh];
+  swapCores: [THREE.Mesh, THREE.Mesh];
   lightning: THREE.Group;
   lightningMats: THREE.Material[];
   impactLight: THREE.PointLight;
   slashMats: THREE.Material[];
-  miscMats: THREE.Material[];
   updateAmbient: (t: number) => void;
 }
 
@@ -160,7 +159,6 @@ function buildLightning(shared: SharedAssets): {
 
 function buildSlashWave(shared: SharedAssets): {
   group: THREE.Group;
-  trail: THREE.Mesh;
   mats: THREE.Material[];
 } {
   const group = new THREE.Group();
@@ -193,23 +191,7 @@ function buildSlashWave(shared: SharedAssets): {
   );
   group.add(outer, inner);
 
-  const trailMat = new THREE.MeshBasicMaterial({
-    color: 0x66ffa8,
-    transparent: true,
-    opacity: 0.55,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    fog: false,
-  });
-  mats.push(trailMat);
-  const trail = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.16), trailMat);
-  trail.position.set(-1.1, 0.2, -0.05);
-  trail.rotation.z = -0.18;
-  trail.visible = false;
-  group.add(trail);
-
-  return { group, trail, mats };
+  return { group, mats };
 }
 
 export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
@@ -627,18 +609,17 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
     mist,
     embers,
     slashWave: slash.group,
-    slashTrail: slash.trail,
     dashTrail,
     shockRing,
     shockRingInner,
     dustRing,
     dustRingInner,
     swapRings: [swapRingA, swapRingB],
+    swapCores: [swapCoreA, swapCoreB],
     lightning: lightning.group,
     lightningMats: lightning.mats,
     impactLight,
     slashMats: slash.mats,
-    miscMats: [dashMat, swapMats[0], swapMats[1], swapCoreA.material as THREE.Material],
     updateAmbient,
   };
 }

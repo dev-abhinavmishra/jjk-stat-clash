@@ -36,7 +36,7 @@ export interface BlackFlashTimeline {
 
 export function buildBlackFlashTimeline(rawHits: number): BlackFlashTimeline {
   const hits = clampHits(rawHits);
-  const introEnd = 3.0;
+  const introEnd = 3.55;
   const attackStart = introEnd;
   const attackEnd = attackStart + 0.95;
 
@@ -55,7 +55,7 @@ export function buildBlackFlashTimeline(rawHits: number): BlackFlashTimeline {
     const dashEnd = dashStart + (i === 1 ? 0.1 : 0.09);
     const impactStart = dashEnd;
     const impactEnd = impactStart + 0.24;
-    const recoverEnd = impactEnd + (i === 1 ? 0.45 : 0.22);
+    const recoverEnd = impactEnd + (i === 1 ? 0.38 : 0.15);
 
     events.push({
       index: i,

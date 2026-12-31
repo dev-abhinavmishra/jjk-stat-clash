@@ -192,8 +192,17 @@ export default function CutscenesPage() {
                           ))}
                         </div>
                         <button
-                          onClick={() => setActive({ id: cutscene.id, hits, nonce: Date.now() })}
-                          className="sm:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all shadow-[0_0_30px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-95"
+                          onClick={() => {
+                            if (webgl === false) return;
+                            setActive({ id: cutscene.id, hits, nonce: Date.now() });
+                          }}
+                          disabled={webgl === false}
+                          title={
+                            webgl === false
+                              ? 'WebGL is not available on this device'
+                              : 'Play the Black Flash cutscene'
+                          }
+                          className="sm:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all shadow-[0_0_30px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:from-red-600 disabled:hover:to-red-700"
                         >
                           <Play size={16} fill="currentColor" /> Play Cutscene
                         </button>

@@ -15,6 +15,7 @@ import {
 } from '../utils/achievements';
 import { addMatchRecord } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
+import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
 
 // Three.js is only downloaded when a Black Flash cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
@@ -1161,18 +1162,20 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       )}
 
       {cutscene && (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4">
-              <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-              <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
-                Loading Black Flash...
-              </p>
-            </div>
-          }
-        >
-          <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
-        </Suspense>
+        <CutsceneBoundary onError={handleCutsceneClose}>
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4">
+                <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
+                  Loading Black Flash...
+                </p>
+              </div>
+            }
+          >
+            <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
+          </Suspense>
+        </CutsceneBoundary>
       )}
     </div>
   );

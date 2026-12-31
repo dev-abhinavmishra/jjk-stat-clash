@@ -530,6 +530,9 @@ export class BlackFlashEngine {
     });
     disposeSharedAssets(this.shared);
     this.renderer.dispose();
+    // Release the GL context immediately so repeated preview plays cannot
+    // exhaust the browser's WebGL context limit.
+    this.renderer.forceContextLoss();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);
     }
@@ -619,13 +622,7 @@ export class BlackFlashEngine {
     this.stage.dustRing.visible = false;
     this.stage.dustRingInner.visible = false;
     for (const ring of this.stage.swapRings) ring.visible = false;
-    this.stage.group.children.forEach((child) => {
-      if (child instanceof THREE.Mesh && child.geometry instanceof THREE.CircleGeometry) {
-        if ((child.material as THREE.MeshBasicMaterial).blending === THREE.AdditiveBlending) {
-          child.visible = false;
-        }
-      }
-    });
+    for (const core of this.stage.swapCores) core.visible = false;
   }
 
   private update(t: number): void {
@@ -806,18 +803,12 @@ export class BlackFlashEngine {
           applyRing(stage.swapRings[0], yujiPre, 1);
           applyRing(stage.swapRings[1], todoPre, -1);
           (stage.swapRings[0].material as THREE.MeshBasicMaterial).opacity = flash * 0.95;
-          const circles = stage.group.children.filter(
-            (child): child is THREE.Mesh =>
-              child instanceof THREE.Mesh &&
-              child.geometry instanceof THREE.CircleGeometry &&
-              (child.material as THREE.MeshBasicMaterial).blending === THREE.AdditiveBlending
-          );
-          circles.forEach((circle, index) => {
+          stage.swapCores.forEach((core, index) => {
             const spot = index === 0 ? yujiPre : todoPre;
-            circle.visible = true;
-            circle.position.set(spot.x, 1.2, spot.z + 0.01);
-            circle.scale.setScalar(0.75 + k * 1.3);
-            (circle.material as THREE.MeshBasicMaterial).opacity = flash * 0.35;
+            core.visible = true;
+            core.position.set(spot.x, 1.2, spot.z + 0.01);
+            core.scale.setScalar(0.75 + k * 1.3);
+            (core.material as THREE.MeshBasicMaterial).opacity = flash * 0.35;
           });
         }
 

@@ -25,9 +25,7 @@ export interface CharacterRig {
   legR: THREE.Group;
   shinL: THREE.Group;
   shinR: THREE.Group;
-  fistL: THREE.Object3D;
   fistR: THREE.Object3D;
-  height: number;
 }
 
 export function createSharedAssets(): SharedAssets {
@@ -158,9 +156,6 @@ function buildFrame(params: FrameParams): CharacterRig {
   head.position.set(0, params.neckY, 0);
   torso.add(head);
 
-  const fistL = new THREE.Object3D();
-  fistL.position.set(0, -params.forearm - 0.02, 0);
-  foreL.add(fistL);
   const fistR = new THREE.Object3D();
   fistR.position.set(0, -params.forearm - 0.02, 0);
   foreR.add(fistR);
@@ -179,9 +174,7 @@ function buildFrame(params: FrameParams): CharacterRig {
     legR,
     shinL,
     shinR,
-    fistL,
     fistR,
-    height: 2,
   };
 }
 
@@ -435,7 +428,6 @@ export function buildYuji(shared: SharedAssets): CharacterRig {
     mouthY: 0.075,
   });
 
-  rig.height = 2.15;
   return rig;
 }
 
@@ -623,7 +615,6 @@ export function buildTodo(shared: SharedAssets): CharacterRig {
     outline: 0,
   });
 
-  rig.height = 2.4;
   return rig;
 }
 
@@ -898,6 +889,5 @@ export function buildHanami(shared: SharedAssets): CharacterRig {
     }
   }
 
-  rig.height = 3.3;
   return rig;
 }

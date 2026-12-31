@@ -8,7 +8,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
   const total = clampHits(hits);
   const timeline = React.useMemo(() => buildBlackFlashTimeline(total), [total]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const engineRef = useRef<BlackFlashEngine | null>(null);
   const closedRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
@@ -54,7 +53,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
         onState: (state) => setOverlay(state),
         onFinish: () => finishRef.current(),
       });
-      engineRef.current = engine;
       engine.start();
     } catch (err) {
       console.warn('Black Flash 3D cutscene unavailable:', err);
@@ -63,7 +61,6 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
     return () => {
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
       engine?.dispose();
-      engineRef.current = null;
     };
   }, [total]);
 
