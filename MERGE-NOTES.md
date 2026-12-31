@@ -1,6 +1,8 @@
-# Merge notes — Round 9 dry run
+# Merge notes — Round 9 dry run (merge waits on the duel branch)
 
-Dry run only: fetched `origin/assets/clash-duel-gojo-sukuna` (`db68e1b`), created throwaway local branch `tmp-merge-dry-r9` from `freebuff/abe49b1a209a0c470556a554` (`f20af95`), ran `git merge --no-commit --no-ff FETCH_HEAD`, listed conflicts, aborted and deleted the throwaway branch. Merge base: `dd4eb83`. Nothing merged; branch history unchanged.
+**Status (Round 10): the merge now waits for `assets/clash-duel-gojo-sukuna` to stop.** The dry run below is a snapshot of `db68e1b`. On Round 10, `git ls-remote` showed the branch at `71e6586` (the other agent moved it on). Do not start the merge until it stops. Then fetch the final head, re-check these conflicts and auto-merges against it, and update this file before merging. Nothing is merged and our branch has not been touched by the other branch.
+
+Dry run only: fetched `origin/assets/clash-duel-gojo-sukuna` (`db68e1b`), created throwaway local branch `tmp-merge-dry-r9` from `freebuff/abe49b1a209a0c470556a554` (`f20af95`), ran `git merge --no-commit --no-ff FETCH_HEAD`, listed conflicts, aborted and deleted the throwaway branch. Merge base: `dd4eb83`. Our branch later moved from `f20af95` to `abd607f` (Round 9 gates and audit fixes); those edits do not touch the conflict list below or `CursedConvergenceTransition.tsx`, but re-check against the final duel head anyway.
 
 ## Conflicting files (7)
 
