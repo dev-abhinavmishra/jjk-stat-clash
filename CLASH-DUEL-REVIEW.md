@@ -408,3 +408,12 @@ Code on branch `final-check-animations` at `5455c87`; frames and video in
   960×540 frames (`beat5_*`).
 - **Full duel video:** `docs/cutscene-review/round15b/duel-motion.mp4` — 960×540, 30 fps,
   37.200 s, H.264, silent, 1116 deterministic seek-rendered frames.
+
+## Round 15c — re-measured lock, arms and Domain limits (no source changes)
+
+Dev preview at `960×540`, software WebGL; screenshots and probe JSON in `docs/cutscene-review/round15c/`; full measured numbers, artifact-backed vs live-read labels and code-read limits are in `FINAL-CHECK.md` (Round 15c).
+
+- **Lock (332 arm samples, 11.04–11.86 s):** wrist error 0.0000 m on Gojo right/left and Sukuna right; Sukuna left max 0.0512 m at 11.68 s (needs 0.5221 m of 0.4789 m arm, reach clamp 0.4709 m). Gojo left slack 0.0128 m. Gaps at 11.1 / 11.3 / 11.6 / 11.82: head 0.8251 / 0.8415 / 0.8468 / 0.8544 m, chest 0.8527 / 0.8661 / 0.8596 / 0.8538 m. 48 finger bones exactly −0.900 rad, thumbs exact; wrist-to-forearm per-frame minimum 0.0154 / 0.0221 / 0.0228 m (all pairs 0.0154–0.1865 m).
+- **Four arms:** 35 boundary samples T = 1.0–35.5 with 14 arm meshes at every sample, `armsShown` true/false per the list in `FINAL-CHECK.md`, `anchorToSpine2` 0.0152–0.0625 m, 4 rigs; live read: 14 `InstancedMesh`, 72 instances when all four arms are out (13.0 shows four arms, 36.9 shows them on the ground beside prone Sukuna).
+- **Domain rise slices:** interior/skull batch counts and triangle delta read live at 24.46 / 24.9 / 26.3 (no JSON; frames `limit_domain_*.jpg`); barrier→rise boundary 24.46 = `EVENTS.shots.barrierEnd`.
+- **Preview/gate runtime:** `/clash-duel` Jump to Red `t=17.72`, Jump to Purple `t=30.74`, Play again, Skip button and Esc/Space/Enter verified; gate 9 s watchdog 9.03 s → legacy fallback → compare, context-loss fallback 0.65 s → legacy → compare 2.18 s; debug API only on preview.

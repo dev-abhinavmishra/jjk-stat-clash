@@ -446,3 +446,12 @@ that failed to link (empty array when all shaders compile).
 - Next round ideas: a device frame-time pass for the Domain and barrier shots, collision-aware
   hand poses, a dedicated four-arm flurry clip, per-impact colour grading, and optional music/SFX
   through the existing audio system.
+
+## Round 15c — measured lock, arms and Domain limits
+
+No source changes; runtime measurements on the fixed build (`docs/cutscene-review/round15c/`, full numbers and artifact-backed vs live-read notes in `FINAL-CHECK.md` Round 15c):
+
+- Lock wrist error 0.0000 m on Gojo right/left and Sukuna right; Sukuna left reach-clamped, max miss 0.0512 m at 11.68 s (needs 0.5221 m of 0.4789 m arm). Gojo left slack 0.0128 m. Gaps at 11.1 / 11.3 / 11.6 / 11.82: head 0.8251 / 0.8415 / 0.8468 / 0.8544 m, chest 0.8527 / 0.8661 / 0.8596 / 0.8538 m. 48 finger bones exactly −0.900 rad, thumbs exact; wrist-to-forearm per-frame minimum 0.0154 / 0.0221 / 0.0228 m (all pairs 0.0154–0.1865 m).
+- Four arms: `arms_probe.json` 35 boundary samples T = 1.0–35.5, 14 arm meshes every sample, 4 rigs, `anchorToSpine2` 0.0152–0.0625 m; live read 14 `InstancedMesh` / 72 instances when all four are out.
+- Domain rise: skull batches / interior counts and triangle delta read live at 24.46 / 24.9 / 26.3 (frames `limit_domain_*.jpg`); barrier→rise boundary 24.46.
+- Preview/gate: 9 s gate watchdog measured at 9.03 s → legacy fallback → compare 5.22 s later; context loss → gate gone 0.65 s → legacy → compare 2.18 s; `/clash-duel` Jump to Red 17.72, Jump to Purple 30.74, Play again and Esc/Space/Enter verified.

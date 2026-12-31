@@ -1,0 +1,435 @@
+{
+  "grid": [
+    {
+      "T": 1,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.04,
+      "armsShown": false
+    },
+    {
+      "T": 1.75,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0202,
+      "armsShown": true
+    },
+    {
+      "T": 2,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.061,
+      "armsShown": true
+    },
+    {
+      "T": 2.5,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.061,
+      "armsShown": false
+    },
+    {
+      "T": 4.75,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0162,
+      "armsShown": true
+    },
+    {
+      "T": 5,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.044,
+      "armsShown": true
+    },
+    {
+      "T": 6.5,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0188,
+      "armsShown": true
+    },
+    {
+      "T": 6.75,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0188,
+      "armsShown": false
+    },
+    {
+      "T": 9.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0425,
+      "armsShown": true
+    },
+    {
+      "T": 10.25,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0425,
+      "armsShown": false
+    },
+    {
+      "T": 10.5,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0425,
+      "armsShown": false
+    },
+    {
+      "T": 11,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0368,
+      "armsShown": true
+    },
+    {
+      "T": 11.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.04,
+      "armsShown": true
+    },
+    {
+      "T": 12,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0361,
+      "armsShown": true
+    },
+    {
+      "T": 12.25,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0361,
+      "armsShown": false
+    },
+    {
+      "T": 12.75,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0625,
+      "armsShown": true
+    },
+    {
+      "T": 14,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0185,
+      "armsShown": true
+    },
+    {
+      "T": 14.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.06,
+      "armsShown": true
+    },
+    {
+      "T": 16.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0573,
+      "armsShown": true
+    },
+    {
+      "T": 16.5,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0573,
+      "armsShown": false
+    },
+    {
+      "T": 21,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0491,
+      "armsShown": true
+    },
+    {
+      "T": 21.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.061,
+      "armsShown": true
+    },
+    {
+      "T": 26.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0257,
+      "armsShown": true
+    },
+    {
+      "T": 26.5,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0257,
+      "armsShown": false
+    },
+    {
+      "T": 26.75,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0174,
+      "armsShown": true
+    },
+    {
+      "T": 27,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.055,
+      "armsShown": true
+    },
+    {
+      "T": 29.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0225,
+      "armsShown": true
+    },
+    {
+      "T": 29.5,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0225,
+      "armsShown": false
+    },
+    {
+      "T": 33.5,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0525,
+      "armsShown": true
+    },
+    {
+      "T": 33.75,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0525,
+      "armsShown": true
+    },
+    {
+      "T": 34,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0486,
+      "armsShown": true
+    },
+    {
+      "T": 34.25,
+      "vis": false,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0486,
+      "armsShown": false
+    },
+    {
+      "T": 35,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0152,
+      "armsShown": true
+    },
+    {
+      "T": 35.25,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.0202,
+      "armsShown": true
+    },
+    {
+      "T": 35.5,
+      "vis": true,
+      "meshes": 14,
+      "counts": [null],
+      "total": null,
+      "anchorToSpine2": 0.023,
+      "armsShown": true
+    }
+  ],
+  "rigInfo": [
+    {
+      "keys": ["shoulder", "elbow", "wrist", "fingers", "thumb", "top", "sgn"],
+      "names": [
+        "shoulder:object",
+        "elbow:object",
+        "wrist:object",
+        "fingers:object",
+        "thumb:object",
+        "top:boolean",
+        "sgn:number"
+      ]
+    },
+    {
+      "keys": ["shoulder", "elbow", "wrist", "fingers", "thumb", "top", "sgn"],
+      "names": [
+        "shoulder:object",
+        "elbow:object",
+        "wrist:object",
+        "fingers:object",
+        "thumb:object",
+        "top:boolean",
+        "sgn:number"
+      ]
+    },
+    {
+      "keys": ["shoulder", "elbow", "wrist", "fingers", "thumb", "top", "sgn"],
+      "names": [
+        "shoulder:object",
+        "elbow:object",
+        "wrist:object",
+        "fingers:object",
+        "thumb:object",
+        "top:boolean",
+        "sgn:number"
+      ]
+    },
+    {
+      "keys": ["shoulder", "elbow", "wrist", "fingers", "thumb", "top", "sgn"],
+      "names": [
+        "shoulder:object",
+        "elbow:object",
+        "wrist:object",
+        "fingers:object",
+        "thumb:object",
+        "top:boolean",
+        "sgn:number"
+      ]
+    }
+  ],
+  "mount": [
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    },
+    {
+      "inst": null
+    }
+  ],
+  "lockHand": {
+    "gojoLeftHand": [0.03587280232631479, 1.1821091318723274, 0.3024746825489706],
+    "gojoRightHand": [-0.022071987588689, 1.2752539416546675, 0.2767540788701612],
+    "gojoLeftXltRight": 0.0579,
+    "gojoLeftYltRight": -0.0931,
+    "gojoLeftYltRightFore": 0.0011,
+    "gojoLeftZvsRight": 0.0257
+  },
+  "gaps": {
+    "11.1": {
+      "head": 0.8251,
+      "chest": 0.8527,
+      "gojoRootX": 0.4066,
+      "sukunaRootX": -0.4064
+    },
+    "11.6": {
+      "head": 0.8468,
+      "chest": 0.8596,
+      "gojoRootX": 0.3949,
+      "sukunaRootX": -0.3921
+    }
+  }
+}
