@@ -300,14 +300,15 @@ export const SHOTS: Shot[] = [
     a: { p: [1.2, 1.5, 8.2], l: [-5.2, 2.72, 0.8], fov: 48, roll: 0.02 },
     b: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.35, 0.7], fov: 44, roll: -0.02 },
   },
-  // 30. Sanctuary: Sukuna on the shrine steps, four arms spread, skull facade and sun behind
+  // 30. Sanctuary: Sukuna on the shrine steps, four arms spread, skull facade and sun behind.
+  // The end frame aims a little lower and wider so water, foam and reflection stay in frame.
   {
     t0: 22.15,
     t1: EVENTS.shots.heroEnd,
     ease: 'inout',
     cut: true,
     a: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.35, 0.7], fov: 44 },
-    b: { p: [-4.9, 1.55, 4.5], l: [-8.9, 2.15, 0.3], fov: 40 },
+    b: { p: [-4.75, 1.62, 4.85], l: [-8.8, 1.98, 0.45], fov: 42 },
   },
   // 31. Barrier: Gojo inside the domain, Dismantle crescents hammer his shield
   {

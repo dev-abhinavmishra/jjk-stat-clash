@@ -1,4 +1,4 @@
-# Clash duel — Gojo vs Sukuna (MAPPA-style, round 3)
+# Clash duel — Gojo vs Sukuna (MAPPA-style, round 4)
 
 A self-contained, code-built 3D duel that plays once when a clash starts (or on the preview
 route `/clash-duel`). It runs about 37.2 seconds, can be skipped at any point, and falls back to
@@ -36,20 +36,20 @@ if (duelSupported()) {
 
 ## Timeline (`timeline.ts`, `DURATION = 37.2`)
 
-| Beat       | Start | What happens                                                                                                                                                                                                            |
-| ---------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `faceoff`  | 0.0   | Shibuya title card (`渋谷事変`), name cards, then tight close-ups of Gojo and four-armed Sukuna                                                                                                                         |
-| `blue`     | 2.4   | Gojo charges Limitless Blue (`術式順転`, `蒼`), rushes in a blue trail, palm whiff                                                                                                                                      |
-| `slash`    | 4.7   | Sukuna's Dismantle slashes (`解`); Gojo dodges, jumps and rolls as the street and a car get carved                                                                                                                      |
-| `brawl`    | 7.3   | Hand-to-hand exchange at landing range: jabs, crosses, hook, kick, then **new:** Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street (9.6 - 10.1); smears and mixed impact frames |
-| `lock`     | 10.7  | **Reworked:** clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, faces inches apart, roots straining and hands trembling (`激突`, `拮抗`), then skid apart                            |
-| `taunt`    | 12.5  | **New:** Sukuna's mid-fight taunt — four arms unfurl while the camera orbits (`来い`); Gojo glares                                                                                                                      |
-| `barrage`  | 14.0  | Sukuna hovers and rains Dismantle slashes; **new:** over-the-shoulder attacker POV (14.6 - 15.18) cuts to the wide tracking shot; Gojo jumps and guards with Blue (`解`, `防`)                                          |
-| `red`      | 16.35 | Gojo charges and fires Reversal Red (`術式反転`, `赫`); a car is thrown and Sukuna crashes                                                                                                                              |
-| `domain`   | 19.8  | Malevolent Shrine (`領域展開`, `伏魔御厨子`): shrine rises, camera dollies through the rib tunnel over the water and bone field, the barrier holds then shatters (`崩`), Gojo is cut and rises                          |
-| `exchange` | 26.6  | **New:** final exchange — both faces in one tight profile shot (`最終決戦`), four-arm flurry Gojo weaves through, dashing palm (`砕`)                                                                                   |
-| `purple`   | 29.3  | Gojo merges Blue and Red into Hollow Purple (`虚式`, `茈`, `虚式「茈」`) and fires it                                                                                                                                   |
-| `finish`   | 31.4  | **New:** hard cut to Gojo standing over Sukuna, Blue spark in hand, Sukuna's last lunge, final palm strike with white/invert/black impact frames (`撃`), `決着`, `勝者 五条 悟`                                         |
+| Beat       | Start | What happens                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `faceoff`  | 0.0   | Shibuya title card (`渋谷事変`), name cards, then tight close-ups of Gojo and four-armed Sukuna                                                                                                                                                                                                                                                                                                              |
+| `blue`     | 2.4   | Gojo charges Limitless Blue (`術式順転`, `蒼`), rushes in a blue trail, palm whiff                                                                                                                                                                                                                                                                                                                           |
+| `slash`    | 4.7   | Sukuna's Dismantle slashes (`解`); Gojo dodges, jumps and rolls as the street and a car get carved                                                                                                                                                                                                                                                                                                           |
+| `brawl`    | 7.3   | Hand-to-hand exchange at landing range: jabs, crosses, hook, kick, then Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street (9.6 - 10.1); **round 4:** the throw arc lifts Gojo over Sukuna's head at 9.68 - 9.8, so his body and sleeves clear Sukuna's hands; smears and mixed impact frames                                                                         |
+| `lock`     | 10.7  | Clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, roots straining and hands trembling (`激突`, `拮抗`), then skid apart. **Round 4:** both torsos lean in and hips drop 5 cm, so the faces close to about 5 cm at the tightest point (11.1 - 11.3); the lead hands clamp the opponent's upper arm/chest and the lower hands brace below, which removes the four-hand pile |
+| `taunt`    | 12.5  | **New:** Sukuna's mid-fight taunt — four arms unfurl while the camera orbits (`来い`); Gojo glares                                                                                                                                                                                                                                                                                                           |
+| `barrage`  | 14.0  | Sukuna hovers and rains Dismantle slashes; **new:** over-the-shoulder attacker POV (14.6 - 15.18) cuts to the wide tracking shot; Gojo jumps and guards with Blue (`解`, `防`)                                                                                                                                                                                                                               |
+| `red`      | 16.35 | Gojo charges and fires Reversal Red (`術式反転`, `赫`); a car is thrown and Sukuna crashes                                                                                                                                                                                                                                                                                                                   |
+| `domain`   | 19.8  | Malevolent Shrine (`領域展開`, `伏魔御厨子`): shrine rises, camera dollies through the rib tunnel over the water and bone field, the barrier holds then shatters (`崩`), Gojo is cut and rises                                                                                                                                                                                                               |
+| `exchange` | 26.6  | **New:** final exchange — both faces in one tight profile shot (`最終決戦`), four-arm flurry Gojo weaves through, dashing palm (`砕`)                                                                                                                                                                                                                                                                        |
+| `purple`   | 29.3  | Gojo merges Blue and Red into Hollow Purple (`虚式`, `茈`, `虚式「茈」`) and fires it                                                                                                                                                                                                                                                                                                                        |
+| `finish`   | 31.4  | **New:** hard cut to Gojo standing over Sukuna, Blue spark in hand, Sukuna's last lunge, final palm strike with white/invert/black impact frames (`撃`), `決着`, `勝者 五条 悟`                                                                                                                                                                                                                              |
 
 Every actor, camera, effect and overlay element is a pure function of time `T`, so the duel is
 seek-safe and deterministic. `fxEvents.ts` holds all keyed effects (orbs, beams, slashes, smears,
@@ -57,27 +57,30 @@ inverted frames, flashes, bursts, rings, debris chunks, car tosses, dust, trails
 marks). `timeline.ts` holds root motion, clip scheduling (clips from
 `public/cutscene-assets/models/animations.glb`), hand-authored joint poses layered over the clips,
 Sukuna's prop-arm schedule, the lock IK targets (`GOJO_IK`, `SUKUNA_IK`) and the shared `EVENTS`
-table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast moods). `arena.ts`,
-`camera.ts`, `fxEvents.ts`, `overlay.ts` and `duel.ts` read those event times from `EVENTS`
-instead of repeating literals.
+table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast moods).
+`arena/*`, `camera.ts`, `fxEvents.ts`, `overlay.ts` and `duel.ts` read those event times from
+`EVENTS` instead of repeating literals.
 
 ## Files
 
-| File                | Role                                                                                                           |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `index.ts`          | Public entry: `mountClashDuel`, guards, types, `DURATION`, `BEATS`                                             |
-| `duel.ts`           | Renderer, scene, camera, lights, frame loop, frame guard, impact-frame kinds, debug API, skip/dispose          |
-| `ClashDuelGate.tsx` | In-game wrapper: lazy load, Skip button, keyboard skip, legacy fallback                                        |
-| `guards.ts`         | `prefersReducedMotion`, `hasWebGL`, `duelSupported` (no three.js imports)                                      |
-| `timeline.ts`       | Beats, shared `EVENTS` times, root motion, clip tracks, custom poses, IK targets, four-arm schedule            |
-| `camera.ts`         | 48 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                          |
-| `actors.ts`         | GLB actor: toon ramp, rim shader, inverted-hull ink outline, clip/pose sampling, two-bone IK, four-arm rig     |
-| `arena.ts`          | Code-built ruined Shibuya street: facades, far row, moon, signs, cars, shrine, seals, domain interior, barrier |
-| `vfx.ts`            | Pooled effects: particles, slashes, decals, rings, beams (shader tubes), orbs, trails, lights                  |
-| `overlay.ts`        | 2D canvas speed lines, smears, impact marks (star / burst / slash / ring), grain, flashes, CA; DOM kanji       |
-| `fxEvents.ts`       | All keyed effect tables and kanji schedule                                                                     |
-| `fonts.ts`          | Kanji font warm-up                                                                                             |
-| `styles.css`        | Scoped `.clash-duel-root` / `.cd-*` / `.clash-preview-*` styles and Google Fonts import                        |
+| File                | Role                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`          | Public entry: `mountClashDuel`, guards, types, `DURATION`, `BEATS`                                                         |
+| `duel.ts`           | Renderer, scene, camera, lights, frame loop, frame guard, impact-frame kinds, debug API, skip/dispose                      |
+| `ClashDuelGate.tsx` | In-game wrapper: lazy load, Skip button, keyboard skip, legacy fallback                                                    |
+| `guards.ts`         | `prefersReducedMotion`, `hasWebGL`, `duelSupported` (no three.js imports)                                                  |
+| `timeline.ts`       | Beats, shared `EVENTS` times, root motion, clip tracks, custom poses, IK targets, four-arm schedule                        |
+| `camera.ts`         | 48 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                                      |
+| `actors.ts`         | GLB actor: toon ramp, rim shader, inverted-hull ink outline, clip/pose sampling, allocation-free two-bone IK, four-arm rig |
+| `arena/index.ts`    | Composes the arena modules, light pool, mood, pooled ground light, `update`, `dispose`                                     |
+| `arena/street.ts`   | Ruined Shibuya street: sky, moon, skyline, ground, facades, signs, lamps, traffic light, cables, cars, static debris       |
+| `arena/domain.ts`   | Malevolent Shrine, seals, barrier, Domain interior: rib tunnel, skull/bone field, water, reflections, ripples, foam, mist  |
+| `arena/debris.ts`   | Ambient motes and dynamic debris chunks (own scratch dummy, geometries and materials)                                      |
+| `vfx.ts`            | Pooled effects: particles, slashes, decals, rings, beams (shader tubes), orbs, trails, lights                              |
+| `overlay.ts`        | 2D canvas speed lines, smears, impact marks (star / burst / slash / ring), grain, flashes, CA; DOM kanji                   |
+| `fxEvents.ts`       | All keyed effect tables and kanji schedule                                                                                 |
+| `fonts.ts`          | Kanji font warm-up                                                                                                         |
+| `styles.css`        | Scoped `.clash-duel-root` / `.cd-*` / `.clash-preview-*` styles and Google Fonts import                                    |
 
 ## Look (MAPPA-style effects)
 
@@ -98,14 +101,19 @@ instead of repeating literals.
   damped and clamped, and its local scale cancels the bone scale, so hard torso twists neither
   shear nor swing the shoulder pivots.
 - Clash lock IK (`actors.ts` + `GOJO_IK`/`SUKUNA_IK`): analytic two-bone solve on both arms of
-  both fighters. Wrists are pinned to fixed world contact points around `x = 0` (lead wrists at
-  x ≈ ±0.03 - 0.06, y ≈ 1.39 - 1.44; rear hands bracing at x ≈ ±0.135 - 0.155, y ≈ 1.32 - 1.33) with
-  elbows pulled toward low outward pole hints, while the roots push in and out against the lock
-  (10.86 - 11.9). A slow strain push (sin at 5.6 rad/s, ±0.9 cm) plus a ~6.7 - 11.8 Hz tremble
-  (sin at 41.9 - 73.9 rad/s, ±0.6 cm) is baked into the targets, and wrist poses flatten the palms,
-  so the forearm contact stays at the same point on screen for the whole hold, not just at the
-  start. Every target stays inside arm reach for the hold (measured wrist-to-target error ≤ 1.5 cm
-  from 11.04 to 11.82; it only drifts during the 0.07 s blend-out).
+  both fighters. Wrists are pinned to fixed world contact points around `x = 0` — round 4 targets:
+  Gojo right `[-0.06, 1.26, 0.29]`, left `[0.13, 1.12, 0.30]`; Sukuna right `[0.08, 1.27, 0.16]`,
+  left `[-0.08, 1.28, 0.10]` — with elbows pulled toward low outward pole hints, while the roots
+  push in and out against the lock (10.86 - 11.9) with y dropped by 5 cm at the lock keys. The
+  targets are spread wider and lower than round 3, so the lead hands land on the opponent's upper
+  arm/chest, the lower hands brace underneath, and the two fighters no longer stack four hands in
+  the centre. A slow strain push plus a ~6.7 - 11.8 Hz tremble is baked into the targets, and wrist
+  poses flatten the palms, so the forearm contact stays at the same point on screen for the whole
+  hold, not just at the start. Every target stays inside arm reach for the hold (measured
+  wrist-to-target error ≤ 1.5 cm from 11.04 to 11.82; it only drifts during the 0.07 s blend-out).
+  Both fighters lean in at the lock (`Spine -0.09`, `Spine1 -0.18`, `Spine2 -0.07` on x), which
+  brings the faces to about 5 cm at the tightest point (11.1 - 11.3): the head-bone centre gap is
+  0.64 m there and 0.86 m at the end of the push, against 0.78 - 0.98 m before.
 - Sukuna's Domain re-staging is animated: he dashes back from the street mark to the shrine steps
   (20.40 - 21.06, `run_anime`) as the domain cuts in, and walks back out behind the camera during
   Gojo's close-up (25.08 - 26.28, `walk`), then runs in to his final-exchange mark (26.3 - 26.95).
@@ -125,6 +133,11 @@ instead of repeating literals.
   scrolling ripple-line layers (bold elliptical arcs + wavy glints), and two foam strips lapping
   at the shrine base with scalloped foam texture. Render order is fixed (water → reflection →
   ripples → foam) so the layers stay visible; all per-frame work is UV offsets and opacities.
+  **Round 4:** the water, ripple and reflection layers were re-laid toward the shrine (water plane
+  15.6 × 8.8 at x = -7.1, z = 2.3; reflection strips at x = -8.4 and -10.5; foam strips at z = 2.1
+  and 2.72 centred near x = -8.8) and shot 30 ends a little lower and wider (look y 1.98, fov 42),
+  so water, ripples and foam stay in the bottom of the frame through 22.6, and a reflection strip
+  is visible in the wide tunnel shot (20.85 - 22.25).
 - Red-black and blue cursed-energy trails, orb sprites and shader beams, debris chunks and car tosses.
 - Chromatic aberration edge layers and film grain on impacts; letterbox bars.
 - DOM kanji typography: `渋谷事変`, `五条 悟`, `両面宿儺`, `術式順転`, `蒼`, `解`, `撃`, `反撃`, `激突`,
@@ -135,6 +148,18 @@ instead of repeating literals.
 
 - Low-poly arena built from `InstancedMesh` boxes/windows/debris (no external textures; facade
   textures are small canvases drawn at load). Effects are pooled; no post-processing pass.
+- **Round 4:** per-frame code allocates nothing in the hot paths. `poseArms`, `solveIkArm` and
+  `solveIk` reuse module-level scratch vectors, quaternions and eulers (`_v1..`, `_q1..`, `_e1/_e2`,
+  `_ikTarget/_ikPole`); each actor keeps one `ikStates` array and one `armsState` object, and
+  `evalIk`/`evalArms` write into them through optional `out` arguments. The arena modules and
+  debris use indexed loops with preallocated scratch objects and pooled lights.
+- Browser measurements at 1280 × 720, quality `high` (software WebGL): draw calls and triangles
+  are unchanged by the arena split — 127 / 47,200 at 11.4; 169 / 47,810 at 14.8; 176 / 107,458 at
+  22.3; 138 / 47,256 at 26.9; 124 / 46,918 at 30.8; 135 / 47,276 at 33.9. 28 shader programs,
+  0 failed. Per-frame JS update cost (render stubbed, 40 seeks × 15 ms span): lock 11.0–11.6 fell
+  from 1.71 to 0.40 ms, Domain 21.9–22.5 from 0.82 to 0.25 ms, final 33.5–34.1 from 0.96 to
+  0.49 ms. Full `seek` + real render: lock 3.0 → 1.9 ms, Domain 3.0 → 2.0 ms, final 1.5 → 1.2 ms
+  (median of three runs after warm-up).
 - Pixel ratio is capped at `min(devicePixelRatio, 1.6)` (duel canvas only).
 - Frame guard samples average frame time; under ~40 fps for ~1.1 s it switches to `lite` (no grain/CA
   layers, fewer speed lines, pixel ratio 1.0 **for the duel canvas only**). The drop is one-way for
@@ -175,28 +200,28 @@ that failed to link (empty array when all shaders compile).
   `fighting_idle`, `idle_hurt`, …).
 - Credits: see `CREDITS.md` (root and `public/cutscene-assets/`).
 
-## Round 3 limits / next round
+## Round 4 limits / next round
 
-- Real-device frame rate is not measured in the build sandbox (software WebGL only); the frame guard
-  still switches to `lite` there as designed. The Domain interior now draws about 176 calls / 108k
-  triangles at the hero frame in software GL.
-- The lock IK pins wrists and keeps the forearms crossed at one spot, but the source rig has short
-  arms and open-hand meshes (no finger bones in the clips), so the hands read as braced palms on
-  the lock rather than curled fists; the four arms of Gojo/Sukuna's main rig are also short, so the
-  faces stay ~15 - 20 cm apart at the tightest point.
-- Sukuna's return to the street (25.08 - 26.28) is a continuous walk but happens behind the camera
-  during Gojo's close-up, so it is animated yet not on screen; the run-in at 26.3 - 26.95 is on
-  screen. The insertion dash (20.40 - 21.06) is on screen through the 20.62 cut.
-- The water layers are tuned for the two Domain shots (tunnel dolly and hero frame); in the last
-  second of the hero push-in the ground strip leaves the bottom of the frame, so the foam and
-  reflection strips are only visible from about 20.8 to 22.6.
-- `arena.ts` is still one large module (about 2,000 lines) even after moving event times into
-  `EVENTS`; texture builders, the Domain interior and the street could be split into separate
-  files in a later cleanup. `EVENTS` also keeps a few alias fields for the same time (for example
-  `domainHeroEnd` and `shots.heroEnd`).
-- `poseArms` and `solveIkArm` allocate temporary vectors/quaternions on every frame (about 25 per
-  actor); this is fine at 60 fps but could be pooled in a later pass.
-- Brawl spacing was tightened so strikes land in range, but the characters still have no physical
-  collision: extreme poses (the overhead throw, the lock hand pile) can overlap hands or sleeves.
+- Real-device frame rate is still not measured in the build sandbox (software WebGL only); the
+  frame guard drops to `lite` there by design. The Domain hero frame draws about 176 calls /
+  107k triangles; the split did not change that. JS update cost fell by about half to three quarters,
+  but on real phones the triangle and draw-call count is the larger cost and needs a device profile.
+- The lock now closes to about 5 cm at 11.1 - 11.3, but after the strain push (11.5 - 11.8) the
+  gap widens back to about 20 cm as the roots start to skid apart. Gojo's lower hand still rests on
+  his own sleeve for part of the hold; it reads as bracing, not as a clean grip.
+- Hand and sleeve overlap is fixed for the overhead throw (9.62 - 10.1) and the lock pile by moving
+  the targets and the arc; there is still no physical collision, so other extreme poses are checked
+  by eye only. The throw frames at 9.7 - 9.72 are mostly covered by the white impact frame.
+- The hero push-in keeps water, ripples and foam in the bottom of the frame through about 22.62;
+  after 22.85 the push-in is on Sukuna and the shrine and the water leaves the bottom edge, as
+  intended. A reflection strip is visible in the wide tunnel shot (20.85 - 22.25) and at the start
+  of the push-in, but not in the last close-up second.
+- Water, reflection, ripple and foam planes were resized in place, so the `waterTex` repeat is
+  stretched slightly relative to round 3; UV scroll speeds are unchanged.
+- The arena is split into `arena/street.ts`, `arena/domain.ts`, `arena/debris.ts` and `arena/index.ts`
+  with the same meshes and draw counts; `EVENTS` still keeps a few alias fields for the same time.
+- The debug `programs()` check and browser measurements run on software WebGL in the build sandbox,
+  not on a phone GPU. `CLASH-DUEL-REVIEW.md` at the repo root lists what to check on device.
 - Next round ideas: per-fighter custom fist/finger poses, a dedicated four-arm flurry clip,
-  per-impact colour grading, optional music/SFX through the existing audio system.
+  per-impact colour grading, optional music/SFX through the existing audio system, and a device
+  frame-time pass on the Domain interior.

@@ -1,5 +1,6 @@
-// Clash Duel engine: wires the arena, actors, VFX, camera, 2D overlay and
-// guards together behind a tiny mount/play/skip/dispose/onDone contract.
+// Clash Duel engine: wires the arena (arena/street, arena/domain, arena/debris),
+// actors, VFX, camera, 2D overlay and guards together behind a tiny
+// mount/play/skip/dispose/onDone contract.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {

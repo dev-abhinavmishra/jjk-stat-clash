@@ -18,6 +18,28 @@ import {
   type RootPose,
 } from './timeline';
 
+// Reused scratch objects for the four-arm rig and the lock IK (no per-frame allocations).
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
+const _v5 = new THREE.Vector3();
+const _v6 = new THREE.Vector3();
+const _vA = new THREE.Vector3();
+const _vB = new THREE.Vector3();
+const _vC = new THREE.Vector3();
+const _vD = new THREE.Vector3();
+const _q1 = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _q3 = new THREE.Quaternion();
+const _q4 = new THREE.Quaternion();
+const _q5 = new THREE.Quaternion();
+const _q6 = new THREE.Quaternion();
+const _e1 = new THREE.Euler();
+const _e2 = new THREE.Euler();
+const _ikTarget = new THREE.Vector3();
+const _ikPole = new THREE.Vector3();
+
 export interface ActorConfig {
   id: 'gojo' | 'sukuna';
   file: string; // file name inside the models folder
@@ -147,6 +169,8 @@ export class Actor {
   private sharedTime = { value: 0 };
   private tmpEuler = new THREE.Euler();
   private tmpQuat = new THREE.Quaternion();
+  private ikStates: IkState[] = [];
+  private armsState = { w: 0, raise: 0, spread: 0, swing: 0 };
   private baseOutline = 0;
   private outlineBoost = 1;
   private armsRoot: THREE.Group | null = null;
@@ -322,7 +346,7 @@ export class Actor {
 
   private poseArms(T: number) {
     if (!this.armsRoot) return;
-    const st = evalArms(this.cfg.arms ?? [], T);
+    const st = evalArms(this.cfg.arms ?? [], T, this.armsState);
     if (!st) {
       if (this.armsRoot.visible) this.armsRoot.visible = false;
       return;
@@ -333,31 +357,29 @@ export class Actor {
     const spine = this.bones.get('Spine2');
     if (spine) {
       // Re-anchor the rig: chest position, holder yaw, damped/clamped spine tilt + twist.
-      const spWorld = new THREE.Vector3();
-      const sqWorld = new THREE.Quaternion();
-      const scWorld = new THREE.Vector3();
+      // Scratch objects (_v1.., _q1..) are reused every frame - no allocations here.
+      const spWorld = _v1;
+      const scWorld = _v2;
+      const sqWorld = _q1;
       spine.matrixWorld.decompose(spWorld, sqWorld, scWorld);
-      const holderYawQ = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(0, this.holder.rotation.y, 0)
-      );
-      const rel = holderYawQ.clone().invert().multiply(sqWorld);
-      const e = new THREE.Euler().setFromQuaternion(rel, 'YXZ');
+      _e1.set(0, this.holder.rotation.y, 0);
+      const holderYawQ = _q2.setFromEuler(_e1);
+      const rel = _q3.copy(holderYawQ).invert().multiply(sqWorld);
+      const e = _e2.setFromQuaternion(rel, 'YXZ');
       const cl = (v: number, m: number) => Math.max(-m, Math.min(m, v));
-      const tilt = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(cl(e.x, 0.35) * 0.45, cl(e.y, 0.5) * 0.35, cl(e.z, 0.35) * 0.45, 'YXZ')
+      // Reuse _e1 for the clamped Euler and _v3/_v4 for the clamped components.
+      const tilt = _q4.setFromEuler(
+        _e1.set(cl(e.x, 0.35) * 0.45, cl(e.y, 0.5) * 0.35, cl(e.z, 0.35) * 0.45, 'YXZ')
       );
       const worldQ = holderYawQ.multiply(tilt);
-      const worldP = spWorld.clone();
+      const worldP = _v3.copy(spWorld);
       worldP.y += 0.015 + 0.05 * raise * w;
-      const invQ = sqWorld.clone().invert();
-      const invS = new THREE.Vector3(
-        1 / (scWorld.x || 1),
-        1 / (scWorld.y || 1),
-        1 / (scWorld.z || 1)
-      );
-      root.position.copy(worldP).sub(spWorld).applyQuaternion(invQ).multiply(invS);
+      const invQ = _q5.copy(sqWorld).invert();
+      // invS reuses scWorld in place (inverse scale cancels the bone scale).
+      scWorld.set(1 / (scWorld.x || 1), 1 / (scWorld.y || 1), 1 / (scWorld.z || 1));
+      root.position.copy(worldP).sub(spWorld).applyQuaternion(invQ).multiply(scWorld);
       root.quaternion.copy(invQ).multiply(worldQ);
-      root.scale.copy(invS);
+      root.scale.copy(scWorld);
     }
     for (let ri = 0; ri < this.armRigs.length; ri++) {
       const rig = this.armRigs[ri];
@@ -403,59 +425,59 @@ export class Actor {
     const fore = this.bones.get(`${side}ForeArm`);
     const hand = this.bones.get(`${side}Hand`);
     if (!upper || !fore || !hand || !upper.parent || !fore.parent) return;
-    const S = new THREE.Vector3();
-    const E = new THREE.Vector3();
-    const W = new THREE.Vector3();
+    // All vectors/quaternions below are module-level scratch objects reused every call.
+    const S = _v1;
+    const E = _v2;
+    const W = _v3;
     upper.getWorldPosition(S);
     fore.getWorldPosition(E);
     hand.getWorldPosition(W);
     const L1 = S.distanceTo(E);
     const L2 = E.distanceTo(W);
     if (L1 < 1e-4 || L2 < 1e-4) return;
-    const toT = target.clone().sub(S);
-    const rawD = toT.length();
+    const n = _v4.copy(target).sub(S);
+    const rawD = n.length();
     if (rawD < 1e-5) return;
-    const n = toT.divideScalar(rawD);
+    n.divideScalar(rawD);
     const d = Math.max(Math.abs(L1 - L2) + 0.02, Math.min(L1 + L2 - 0.008, rawD));
-    const reach = S.clone().addScaledVector(n, d);
+    const reach = _v5.copy(S).addScaledVector(n, d);
     const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
     const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    const pl = pole.clone().sub(S);
-    const perp = pl.sub(n.clone().multiplyScalar(pl.dot(n)));
+    const perp = _v6.copy(pole).sub(S);
+    perp.sub(_vA.copy(n).multiplyScalar(perp.dot(n)));
     if (perp.lengthSq() < 1e-6) perp.set(0, -1, 0);
     perp.normalize();
-    const E2 = S.clone().addScaledVector(n, a).addScaledVector(perp, h);
+    const E2 = _vB.copy(S).addScaledVector(n, a).addScaledVector(perp, h);
 
-    const qp = new THREE.Quaternion();
+    const qp = _q1;
     upper.parent.getWorldQuaternion(qp);
-    const q1 = new THREE.Quaternion().setFromUnitVectors(
-      E.clone().sub(S).normalize(),
-      E2.clone().sub(S).normalize()
+    const q1 = _q2.setFromUnitVectors(
+      _vC.copy(E).sub(S).normalize(),
+      _vD.copy(E2).sub(S).normalize()
     );
-    const qLocal = qp.clone().invert().multiply(q1).multiply(qp).multiply(upper.quaternion);
+    const qLocal = _q3.copy(qp).invert().multiply(q1).multiply(qp).multiply(upper.quaternion);
     upper.quaternion.slerp(qLocal, w);
     upper.updateWorldMatrix(false, true);
 
     fore.getWorldPosition(E);
     hand.getWorldPosition(W);
-    const qp2 = new THREE.Quaternion();
+    const qp2 = _q4;
     fore.parent.getWorldQuaternion(qp2);
-    const q2 = new THREE.Quaternion().setFromUnitVectors(
-      W.clone().sub(E).normalize(),
-      reach.clone().sub(E).normalize()
+    const q2 = _q5.setFromUnitVectors(
+      _vC.copy(W).sub(E).normalize(),
+      _vD.copy(reach).sub(E).normalize()
     );
-    const qLocal2 = qp2.clone().invert().multiply(q2).multiply(qp2).multiply(fore.quaternion);
+    const qLocal2 = _q6.copy(qp2).invert().multiply(q2).multiply(qp2).multiply(fore.quaternion);
     fore.quaternion.slerp(qLocal2, w);
     fore.updateWorldMatrix(false, true);
   }
 
   private solveIk(arms: IkState[]) {
-    const tgt = new THREE.Vector3();
-    const pole = new THREE.Vector3();
-    for (const a of arms) {
-      tgt.set(a.target[0], a.target[1], a.target[2]);
-      pole.set(a.pole[0], a.pole[1], a.pole[2]);
-      this.solveIkArm(a.arm, tgt, pole, a.w);
+    for (let i = 0; i < arms.length; i++) {
+      const a = arms[i];
+      _ikTarget.set(a.target[0], a.target[1], a.target[2]);
+      _ikPole.set(a.pole[0], a.pole[1], a.pole[2]);
+      this.solveIkArm(a.arm, _ikTarget, _ikPole, a.w);
     }
   }
 
@@ -541,7 +563,7 @@ export class Actor {
     // IK arm solve (clash lock): pins wrists to the world contact points on top of the
     // clip + posed torso, so forearms stay in contact whatever the root motion does.
     if (this.cfg.ik && this.cfg.ik.length) {
-      const active = evalIk(this.cfg.ik, T);
+      const active = evalIk(this.cfg.ik, T, this.ikStates);
       if (active.length) this.solveIk(active);
     }
     this.poseArms(T);
@@ -550,16 +572,18 @@ export class Actor {
 
   // World positions of hands/head/chest from the evaluated pose.
   updateAnchors() {
-    const get = (name: string, out: THREE.Vector3) => {
+    const hx = this.holder.position.x;
+    const hy = this.holder.position.y + 1.2;
+    const hz = this.holder.position.z;
+    const put = (name: string, out: THREE.Vector3) => {
       const b = this.bones.get(name);
       if (b) b.getWorldPosition(out);
-      else out.set(this.holder.position.x, this.holder.position.y + 1.2, this.holder.position.z);
-      return out;
+      else out.set(hx, hy, hz);
     };
-    get('RightHand', this.hand.right);
-    get('LeftHand', this.hand.left);
-    get('Head', this.hand.head);
-    get('Spine2', this.hand.chest);
+    put('RightHand', this.hand.right);
+    put('LeftHand', this.hand.left);
+    put('Head', this.hand.head);
+    put('Spine2', this.hand.chest);
   }
 
   setMorph(name: string, weight: number) {

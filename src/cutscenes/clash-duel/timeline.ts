@@ -181,16 +181,18 @@ export const GOJO_ROOT: RootKey[] = [
   { t: 9.54, x: -0.5, z: 0.1 },
   // Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street
   { t: EVENTS.throwCatch, x: -0.68, z: 0.12, ease: 'inout' },
-  { t: EVENTS.throwRelease, x: -0.6, y: 0.5, z: 0.18, ease: 'out' },
-  { t: 9.94, x: 0.42, y: 0.46, z: 0.24, ease: 'lin' },
+  // raised arc: clears Sukuna's head and the four prop arms instead of passing through them
+  { t: EVENTS.throwRelease, x: -0.6, y: 0.72, z: 0.18, ease: 'out' },
+  { t: 9.94, x: 0.5, y: 0.62, z: 0.24, ease: 'lin' },
   { t: EVENTS.throwLand, x: 1.4, y: 0, z: 0.2, ease: 'in' },
   { t: 10.7, x: 1.38, z: 0.2 },
-  // Clash lock: both rush to the middle, forearms pinned at the same world points, then break apart
+  // Clash lock: both rush to the middle, forearms pinned at the same world points, hips dropped
+  // 5 cm through the hold, then break apart
   { t: 10.86, x: 0.56, z: 0.245, ease: 'out' },
-  { t: 11.0, x: 0.355, z: 0.235 },
-  { t: 11.34, x: 0.31, z: 0.225, ease: 'inout' },
-  { t: 11.6, x: 0.34, z: 0.235, ease: 'inout' },
-  { t: 11.9, x: 0.32, z: 0.225 },
+  { t: 11.0, x: 0.355, y: -0.05, z: 0.235 },
+  { t: 11.34, x: 0.31, y: -0.05, z: 0.225, ease: 'inout' },
+  { t: 11.6, x: 0.34, y: -0.05, z: 0.235, ease: 'inout' },
+  { t: 11.9, x: 0.32, y: -0.05, z: 0.225 },
   { t: 12.14, x: 1.6, z: 0.2, ease: 'out' },
   // Taunt: Gojo holds his ground, tenses
   { t: 12.5, x: 1.62, z: 0.2 },
@@ -278,15 +280,15 @@ export const SUKUNA_ROOT: RootKey[] = [
   // Catches Gojo's kick, yanks him in with the upper arms and hurls him away
   { t: 9.56, x: -1.36, z: 0.06, ease: 'out' },
   { t: 9.74, x: -1.24, z: 0.08, ease: 'out' },
-  { t: 9.92, x: -1.34, z: 0.04, ease: 'inout' },
-  { t: 10.3, x: -1.7, z: 0.0, ease: 'inout' },
+  { t: 9.92, x: -1.44, z: 0.04, ease: 'inout' },
+  { t: 10.3, x: -1.72, z: 0.0, ease: 'inout' },
   { t: 10.7, x: -1.72, z: 0.0 },
-  // Clash lock
+  // Clash lock (hips drop 5 cm with Gojo's, through the hold)
   { t: 10.86, x: -0.52, z: 0.2, ease: 'out' },
-  { t: 11.0, x: -0.345, z: 0.2 },
-  { t: 11.34, x: -0.3, z: 0.19, ease: 'inout' },
-  { t: 11.6, x: -0.33, z: 0.2, ease: 'inout' },
-  { t: 11.9, x: -0.31, z: 0.19 },
+  { t: 11.0, x: -0.345, y: -0.05, z: 0.2 },
+  { t: 11.34, x: -0.3, y: -0.05, z: 0.19, ease: 'inout' },
+  { t: 11.6, x: -0.33, y: -0.05, z: 0.2, ease: 'inout' },
+  { t: 11.9, x: -0.31, y: -0.05, z: 0.19 },
   { t: 12.14, x: -2.3, z: 0.02, ease: 'out' },
   // Taunt: saunters in, spreads all four arms
   { t: 12.5, x: -2.2, z: 0.02 },
@@ -464,8 +466,12 @@ export const SUKUNA_CLIPS: ClipSeg[] = [
 // --------------------------------------------------------- custom posed frames
 // Euler XYZ overrides on top of the clip, in raw bone space (VRM: front = -Z).
 export const GOJO_POSES: PoseSeg[] = [
-  // Clash lock: braced, leaning in (arm bones are solved by IK in actors.ts; wrists flatten the palms onto the lock)
-  { t0: 10.95, t1: 11.9, bone: 'Spine1', e: [0.13, 0, 0], in: 0.12, out: 0.08 },
+  // Clash lock: torso leans in over the dropped hips (Spine/Spine1/Spine2), bringing the faces
+  // about 5 cm apart at the tightest point; arm bones are solved by IK in actors.ts and the
+  // wrists flatten the palms onto the lock.
+  { t0: 10.9, t1: 11.93, bone: 'Spine', e: [-0.09, 0, 0], in: 0.12, out: 0.08 },
+  { t0: 10.9, t1: 11.93, bone: 'Spine1', e: [-0.18, 0, 0], in: 0.12, out: 0.08 },
+  { t0: 10.9, t1: 11.93, bone: 'Spine2', e: [-0.07, 0, 0], in: 0.12, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, 0.06], in: 0.16, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
   { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
@@ -509,8 +515,10 @@ export const SUKUNA_POSES: PoseSeg[] = [
   { t0: 4.9, t1: 5.12, bone: 'LeftArm', e: [0, -1.3, -0.2], in: 0.08, out: 0.1 },
   { t0: 5.46, t1: 5.68, bone: 'LeftArm', e: [0, -0.85, 0.5], in: 0.08, out: 0.1 },
   { t0: 6.08, t1: 6.3, bone: 'LeftArm', e: [0, -1.3, -0.2], in: 0.08, out: 0.1 },
-  // Clash lock: braced against Gojo, leaning in (arms solved by IK; wrists flatten the palms)
-  { t0: 10.95, t1: 11.9, bone: 'Spine1', e: [0.13, 0, 0], in: 0.12, out: 0.08 },
+  // Clash lock: torso leans in over the dropped hips, mirroring Gojo (arms solved by IK)
+  { t0: 10.9, t1: 11.93, bone: 'Spine', e: [-0.09, 0, 0], in: 0.12, out: 0.08 },
+  { t0: 10.9, t1: 11.93, bone: 'Spine1', e: [-0.18, 0, 0], in: 0.12, out: 0.08 },
+  { t0: 10.9, t1: 11.93, bone: 'Spine2', e: [-0.07, 0, 0], in: 0.12, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, -0.06], in: 0.16, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
   { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
@@ -582,8 +590,9 @@ export const GOJO_IK: IkSeg[] = [
     tremble: 0.006,
     push: 0.009,
     arms: [
-      { arm: 'right', target: [-0.03, 1.44, 0.23], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [0.155, 1.32, 0.326], pole: [0.6, 0.85, 0.46] },
+      // lead hand clamps Sukuna's upper forearm on his side of centre; rear hand braces low
+      { arm: 'right', target: [-0.06, 1.26, 0.29], pole: [0.42, 0.8, 0.16] },
+      { arm: 'left', target: [0.13, 1.12, 0.3], pole: [0.6, 0.85, 0.46] },
     ],
   },
 ];
@@ -597,8 +606,9 @@ export const SUKUNA_IK: IkSeg[] = [
     tremble: 0.006,
     push: -0.009,
     arms: [
-      { arm: 'right', target: [0.06, 1.39, 0.27], pole: [-0.42, 0.8, 0.42] },
-      { arm: 'left', target: [-0.135, 1.33, 0.2], pole: [-0.6, 0.85, 0.06] },
+      // lead hand clamps Gojo's upper forearm on his side of centre; rear hand braces at chest height
+      { arm: 'right', target: [0.08, 1.27, 0.16], pole: [-0.42, 0.8, 0.42] },
+      { arm: 'left', target: [-0.08, 1.28, 0.1], pole: [-0.6, 0.85, 0.06] },
     ],
   },
 ];
@@ -699,7 +709,8 @@ export interface ArmsState {
 }
 
 // Active window of Sukuna's four-arm rig; null when the arms are hidden.
-export function evalArms(keys: ArmsKey[], T: number): ArmsState | null {
+// Pass `out` to reuse an existing state object (no per-frame allocation).
+export function evalArms(keys: ArmsKey[], T: number, out?: ArmsState): ArmsState | null {
   for (const k of keys) {
     if (T < k.t0 || T > k.t1) continue;
     const fin = k.in ?? 0.18;
@@ -708,7 +719,12 @@ export function evalArms(keys: ArmsKey[], T: number): ArmsState | null {
     const wOut = fout > 0 ? Math.min(1, (k.t1 - T) / fout) : 1;
     const w = Math.max(0, Math.min(1, Math.min(wIn, wOut)));
     if (w <= 0.001) return null;
-    return { w: w * w * (3 - 2 * w), raise: k.raise, spread: k.spread, swing: k.swing ?? 0 };
+    const res = out ?? { w: 0, raise: 0, spread: 0, swing: 0 };
+    res.w = w * w * (3 - 2 * w);
+    res.raise = k.raise;
+    res.spread = k.spread;
+    res.swing = k.swing ?? 0;
+    return res;
   }
   return null;
 }
@@ -736,8 +752,9 @@ export interface IkState {
   w: number;
 }
 
-export function evalIk(segs: IkSeg[], T: number): IkState[] {
-  const out: IkState[] = [];
+// Pass `out` to reuse an existing state array and its target arrays (no per-frame allocation).
+export function evalIk(segs: IkSeg[], T: number, out: IkState[] = []): IkState[] {
+  let count = 0;
   for (const seg of segs) {
     if (T < seg.t0 || T > seg.t1) continue;
     const fin = seg.in ?? 0.1;
@@ -756,14 +773,21 @@ export function evalIk(segs: IkSeg[], T: number): IkState[] {
       const jy =
         (Math.sin(T * 53.1 + p + 1.1) * 0.6 + Math.sin(T * 67.7 + p * 1.7) * 0.4) * tr * 0.85;
       const jz = Math.sin(T * 41.9 + p + 2.3) * tr * 0.55;
-      out.push({
-        arm: a.arm,
-        target: [a.target[0] + push + jx, a.target[1] + jy, a.target[2] + jz],
-        pole: a.pole,
-        w: ws,
-      });
+      let s = out[count];
+      if (!s) {
+        s = { arm: a.arm, target: [0, 0, 0], pole: a.pole, w: 0 };
+        out[count] = s;
+      }
+      s.arm = a.arm;
+      s.pole = a.pole;
+      s.w = ws;
+      s.target[0] = a.target[0] + push + jx;
+      s.target[1] = a.target[1] + jy;
+      s.target[2] = a.target[2] + jz;
+      count++;
     }
   }
+  out.length = count;
   return out;
 }
 
