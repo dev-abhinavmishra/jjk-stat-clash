@@ -115,6 +115,18 @@ export default function MultiplayerDraft() {
     },
   });
 
+  // While a Draft/Lottery intro overlay is mounted, keep the server turn clock
+  // held with a heartbeat so a slow device never loses time, even if the
+  // overlay runs past the initial fallback window.
+  useEffect(() => {
+    if (!onlineOverlay || onlineOverlay.variant === 'barrier') return;
+    const sendAlive = () => socket.send(JSON.stringify({ type: 'introAlive' }));
+    sendAlive();
+    const aliveTimer = window.setInterval(sendAlive, 2500);
+    return () => window.clearInterval(aliveTimer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onlineOverlay?.id, onlineOverlay?.variant]);
+
   useEffect(() => {
     if (!gameState) {
       prevPhaseRef.current = null;
@@ -616,8 +628,8 @@ export default function MultiplayerDraft() {
       )}
 
       {gameState.draftPhase === 'drafting' && (
-        <div className="w-full bg-[#111] border-b border-zinc-800 p-4 sticky top-0 z-50 flex justify-between items-center px-8">
-          <div className="flex items-center gap-4">
+        <div className="w-full bg-[#111] border-b border-zinc-800 p-4 sticky top-0 z-50 flex flex-wrap justify-between items-center gap-3 px-8">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span
               className={`text-xs font-mono font-bold px-3 py-1 rounded ${gameState.activePlayer === myIndex ? 'bg-green-500/20 text-green-500 border border-green-500/50 animate-pulse' : 'text-zinc-500'}`}
             >
@@ -626,6 +638,15 @@ export default function MultiplayerDraft() {
             <span className="text-xs font-mono text-zinc-400">
               Active: Player {gameState.activePlayer + 1}
             </span>
+            {gameState.clockHeld && (
+              <span
+                data-testid="intro-wait-note"
+                role="status"
+                className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-amber-300 animate-pulse"
+              >
+                Waiting for opponent intro…
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-3">

@@ -4,13 +4,15 @@ import { characters, statsList, statCategoryMap, bindingVows } from '../src/data
 const VALID_STATS = new Set<string>(statsList);
 
 /**
- * Hard cap on the intro grace window. Clients report when their phase intro
- * overlay ends or is skipped; if a client never reports (old bundle, dead tab),
- * the turn clock still starts after this long so a match cannot stall.
- * Must stay above the longest intro (Lottery 7.2s + 0.4s close fade) plus
- * margin for lazy loading and slow devices whose timeline runs under 20fps.
+ * Intro grace window. While a phase intro overlay is mounted, the client sends
+ * an `introAlive` heartbeat every couple of seconds; each heartbeat extends the
+ * fallback window. Clients report `introDone` when the overlay ends or is
+ * skipped. If no pending client sends a heartbeat (old bundle, dead tabs), the
+ * clock starts after INTRO_GRACE_MS of silence so a match cannot stall.
  */
 export const INTRO_GRACE_MS = 12000;
+/** Hard cap on total held time while heartbeats keep arriving. */
+export const INTRO_MAX_GRACE_MS = 45000;
 
 export default class DraftServer implements PartyServer {
   constructor(readonly party: Party) {}
@@ -27,6 +29,8 @@ export default class DraftServer implements PartyServer {
     activePlayer: 0,
     currentRollingStat: null,
     timeLeft: 30,
+    /** True while the turn clock is held for phase intro overlays. */
+    clockHeld: false,
     maxPlayers: 2,
     gambleConfig: { totalRolls: 50, luckyRolls: 10, rollsPerStat: 5 },
     gambleStates: {},
@@ -39,6 +43,7 @@ export default class DraftServer implements PartyServer {
   /** Player ids whose phase intro overlay has not finished or been skipped yet. */
   introPending: Set<string> | null = null;
   introTimeout: ReturnType<typeof setTimeout> | null = null;
+  introGateStartedAt = 0;
 
   // Server-side legality for draft picks and gamble results — clients send
   // arbitrary stat/entityId pairs, so anything that isn't a real in-category,
@@ -197,6 +202,10 @@ export default class DraftServer implements PartyServer {
     if (data.type === 'updateName' && pIndex !== -1) {
       this.state.players[pIndex].name = data.name;
       this.broadcastState();
+    }
+
+    if (data.type === 'introAlive' && pIndex !== -1) {
+      this.markIntroAlive(sender.id);
     }
 
     if (data.type === 'introDone' && pIndex !== -1) {
@@ -424,11 +433,33 @@ export default class DraftServer implements PartyServer {
   holdTurnClockForIntro() {
     this.clearIntroGate();
     this.state.timeLeft = 30;
+    this.state.clockHeld = true;
+    this.introGateStartedAt = Date.now();
     this.introPending = new Set(this.state.players.map((p: any) => p.id));
+    this.armIntroFallback(INTRO_GRACE_MS);
+  }
+
+  armIntroFallback(delay: number) {
+    if (this.introTimeout) {
+      clearTimeout(this.introTimeout);
+      this.introTimeout = null;
+    }
     this.introTimeout = setTimeout(() => {
       this.introTimeout = null;
       this.releaseTurnClock();
-    }, INTRO_GRACE_MS);
+    }, delay);
+  }
+
+  /** A mounted intro overlay heartbeat: extend the silent-client fallback, up to the cap. */
+  markIntroAlive(playerId: string) {
+    if (!this.introPending?.has(playerId)) return;
+    const elapsed = Date.now() - this.introGateStartedAt;
+    const remaining = Math.max(0, INTRO_MAX_GRACE_MS - elapsed);
+    if (remaining === 0) {
+      this.releaseTurnClock();
+      return;
+    }
+    this.armIntroFallback(Math.min(INTRO_GRACE_MS, remaining));
   }
 
   markIntroDone(playerId: string) {
@@ -450,6 +481,7 @@ export default class DraftServer implements PartyServer {
       this.introTimeout = null;
     }
     this.introPending = null;
+    this.state.clockHeld = false;
   }
 
   startTimer() {
