@@ -11,6 +11,7 @@ import {
   type FxColor,
   type KanjiFx,
 } from './fxEvents';
+import { EVENTS, beatT } from './timeline';
 
 function hash(n: number): number {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -54,6 +55,19 @@ const SPEED: SpeedWindow[] = [
   sp(8.46, 8.8, 'radial', '255,255,255', 0.85, 0.8, [0.4, 0.5], 2),
   sp(9.3, 9.62, 'radial', '255,236,190', 0.55, 0.55, [0.44, 0.55], 21),
   sp(9.54, 9.92, 'radial', '255,236,190', 0.95, 0.85, [0.55, 0.5], 3),
+  // four-arm catch and throw across the street
+  sp(EVENTS.throwCatch, 10.0, 'radial', '255,210,190', 0.6, 0.55, [0.5, 0.5], 26),
+  sp(EVENTS.throwRelease, 10.36, 'horiz', '255,170,150', 0.55, 0.42),
+  sp(
+    EVENTS.throwLand - 0.06,
+    EVENTS.throwLand + 0.3,
+    'radial',
+    '255,255,255',
+    0.8,
+    0.7,
+    [0.6, 0.56],
+    27
+  ),
   // Clash lock: straining focus push, then the break-apart burst
   sp(10.84, 11.46, 'radial', '255,255,255', 0.65, 0.55, [0.5, 0.5], 10),
   sp(11.36, 11.96, 'radial', '255,225,210', 0.85, 0.7, [0.5, 0.48], 11),
@@ -69,14 +83,48 @@ const SPEED: SpeedWindow[] = [
   sp(17.5, 17.9, 'radial', '255,120,90', 1.0, 0.9, [0.38, 0.5], 5),
   sp(17.8, 18.42, 'horiz', '255,170,150', 0.95, 0.42),
   // Domain
-  sp(19.82, 20.66, 'radial', '20,8,12', 1.0, 0.8, [0.46, 0.52], 6),
-  sp(20.66, 23.1, 'radial', '255,70,70', 0.32, 0.26, [0.56, 0.36], 7),
-  sp(23.2, 24.42, 'horiz', '255,120,120', 0.45, 0.3),
-  sp(24.42, 24.86, 'radial', '150,210,255', 0.9, 0.8, [0.42, 0.5], 16),
-  sp(24.46, 25.1, 'horiz', '180,205,255', 0.5, 0.35),
-  sp(25.4, 26.26, 'radial', '150,200,255', 0.5, 0.42, [0.45, 0.5], 22),
+  sp(
+    EVENTS.domainCast + 0.02,
+    EVENTS.domainCut + 0.04,
+    'radial',
+    '20,8,12',
+    1.0,
+    0.8,
+    [0.46, 0.52],
+    6
+  ),
+  sp(
+    EVENTS.domainCut + 0.04,
+    EVENTS.domainHeroEnd - 0.1,
+    'radial',
+    '255,70,70',
+    0.32,
+    0.26,
+    [0.56, 0.36],
+    7
+  ),
+  sp(EVENTS.domainHeroEnd, EVENTS.barrierBreak, 'horiz', '255,120,120', 0.45, 0.3),
+  sp(
+    EVENTS.barrierBreak,
+    EVENTS.barrierBreak + 0.44,
+    'radial',
+    '150,210,255',
+    0.9,
+    0.8,
+    [0.42, 0.5],
+    16
+  ),
+  sp(EVENTS.barrierBreak2, EVENTS.barrierBreak2 + 0.64, 'horiz', '180,205,255', 0.5, 0.35),
+  sp(25.4, EVENTS.interiorEnd - 0.04, 'radial', '150,200,255', 0.5, 0.42, [0.45, 0.5], 22),
   // Domain shatter
-  sp(26.32, 26.8, 'horiz', '255,160,160', 0.4, 0.35),
+  sp(
+    EVENTS.domainStreetBack + 0.02,
+    EVENTS.shots.shatterEnd + 0.05,
+    'horiz',
+    '255,160,160',
+    0.4,
+    0.35
+  ),
   // Final exchange
   sp(27.72, 28.32, 'radial', '255,140,140', 0.5, 0.42, [0.5, 0.5], 18),
   sp(28.44, 28.9, 'radial', '255,240,210', 0.95, 0.85, [0.42, 0.5], 17),
@@ -302,7 +350,11 @@ export class DuelOverlay {
     ctx.fillRect(0, 0, w, h);
 
     // -------------------------------------------------------- letterbox bars
-    const bar = (T < 2.42 ? 0.085 : 0) + (T > 31.4 ? 0.085 : 0) + (T > 19.8 && T < 31.4 ? 0.03 : 0);
+    const fin = beatT('finish');
+    const bar =
+      (T < 2.42 ? 0.085 : 0) +
+      (T > fin ? 0.085 : 0) +
+      (T > EVENTS.domainCast && T < fin ? 0.03 : 0);
     const barPx = Math.round(bar * h);
     this.barTop.style.height = `${barPx}px`;
     this.barBottom.style.height = `${barPx}px`;

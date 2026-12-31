@@ -1,5 +1,5 @@
-// Camera shot list, snap zooms, impact shake and handheld drift (round 2, 37.2 s).
-import { DURATION, type Ease } from './timeline';
+// Camera shot list, snap zooms, impact shake and handheld drift (round 3, 37.2 s).
+import { DURATION, EVENTS, type Ease } from './timeline';
 
 export interface CamState {
   px: number;
@@ -219,16 +219,25 @@ export const SHOTS: Shot[] = [
     a: { p: [-0.2, 0.86, 4.6], l: [-2.55, 1.75, -0.2], fov: 47 },
     b: { p: [-0.45, 0.95, 5.0], l: [-2.9, 2.0, -0.3], fov: 43 },
   },
-  // 22. Dismantle barrage: wide tracking
+  // 22. Dismantle barrage: behind airborne Sukuna, over his shoulder down at Gojo
   {
     t0: 14.6,
+    t1: 15.18,
+    ease: 'inout',
+    cut: true,
+    a: { p: [-4.9, 2.08, 0.58], l: [1.2, 1.32, 0.3], fov: 48, roll: 0.05 },
+    b: { p: [-4.4, 1.9, 0.05], l: [2.05, 1.26, 0.5], fov: 42, roll: -0.03 },
+  },
+  // 23. Dismantle barrage: wide tracking as the crescent waves chase Gojo down the street
+  {
+    t0: 15.18,
     t1: 15.62,
     ease: 'inout',
     cut: true,
-    a: { p: [0.25, 1.45, 7.5], l: [-0.35, 1.55, 0.1], fov: 45 },
+    a: { p: [0.45, 1.42, 7.15], l: [-0.15, 1.5, 0.18], fov: 45 },
     b: { p: [0.9, 1.35, 6.5], l: [0.25, 1.5, 0.3], fov: 40 },
   },
-  // 23. Gojo cornered, jumping and blocking
+  // 24. Gojo cornered, jumping and blocking
   {
     t0: 15.62,
     t1: 16.34,
@@ -267,7 +276,7 @@ export const SHOTS: Shot[] = [
   // 27. Rubble settles / Sukuna rises
   {
     t0: 19.15,
-    t1: 19.8,
+    t1: EVENTS.domainCast,
     ease: 'inout',
     cut: true,
     a: { p: [-2.55, 1.28, 4.7], l: [-5.15, 0.95, -0.5], fov: 36 },
@@ -275,8 +284,8 @@ export const SHOTS: Shot[] = [
   },
   // 28. Domain reveal: shrine erupts behind Sukuna (領域展開)
   {
-    t0: 19.8,
-    t1: 20.62,
+    t0: EVENTS.domainCast,
+    t1: EVENTS.domainCut,
     ease: 'out',
     cut: true,
     a: { p: [-1.9, 1.0, 7.0], l: [-5.7, 2.2, -0.7], fov: 46, roll: -0.05 },
@@ -284,26 +293,26 @@ export const SHOTS: Shot[] = [
   },
   // 29. Domain interior dolly: through the rib tunnel, over blood water and skulls to the shrine
   {
-    t0: 20.62,
+    t0: EVENTS.domainCut,
     t1: 22.15,
     ease: 'inout',
     cut: true,
-    a: { p: [1.2, 1.5, 8.2], l: [-5.2, 2.9, 0.8], fov: 48, roll: 0.02 },
-    b: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.5, 0.7], fov: 44, roll: -0.02 },
+    a: { p: [1.2, 1.5, 8.2], l: [-5.2, 2.72, 0.8], fov: 48, roll: 0.02 },
+    b: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.35, 0.7], fov: 44, roll: -0.02 },
   },
   // 30. Sanctuary: Sukuna on the shrine steps, four arms spread, skull facade and sun behind
   {
     t0: 22.15,
-    t1: 23.2,
+    t1: EVENTS.shots.heroEnd,
     ease: 'inout',
     cut: true,
-    a: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.5, 0.7], fov: 44 },
-    b: { p: [-4.9, 1.55, 4.5], l: [-8.9, 2.35, 0.3], fov: 40 },
+    a: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.35, 0.7], fov: 44 },
+    b: { p: [-4.9, 1.55, 4.5], l: [-8.9, 2.15, 0.3], fov: 40 },
   },
   // 31. Barrier: Gojo inside the domain, Dismantle crescents hammer his shield
   {
-    t0: 23.2,
-    t1: 24.46,
+    t0: EVENTS.shots.heroEnd,
+    t1: EVENTS.shots.barrierEnd,
     ease: 'inout',
     cut: true,
     a: { p: [0.15, 1.45, 3.0], l: [1.25, 1.32, 0.6], fov: 40, roll: 0.02 },
@@ -311,8 +320,8 @@ export const SHOTS: Shot[] = [
   },
   // 32. Barrier shatters: whip out as Gojo is cut and knocked back
   {
-    t0: 24.46,
-    t1: 25.3,
+    t0: EVENTS.shots.barrierEnd,
+    t1: EVENTS.shots.escapeEnd,
     ease: 'out',
     cut: true,
     a: { p: [1.75, 1.48, 2.6], l: [1.5, 1.32, 0.58], fov: 40, roll: -0.06 },
@@ -320,8 +329,8 @@ export const SHOTS: Shot[] = [
   },
   // 33. Gojo rises: push-in, blue aura starts
   {
-    t0: 25.3,
-    t1: 26.3,
+    t0: EVENTS.shots.escapeEnd,
+    t1: EVENTS.shots.riseEnd,
     ease: 'inout',
     cut: true,
     a: { p: [0.35, 1.55, 2.25], l: [1.62, 1.5, 0.5], fov: 34 },
@@ -329,8 +338,8 @@ export const SHOTS: Shot[] = [
   },
   // 34. Domain shatters: back on the night street
   {
-    t0: 26.3,
-    t1: 26.75,
+    t0: EVENTS.shots.riseEnd,
+    t1: EVENTS.shots.shatterEnd,
     ease: 'out',
     cut: true,
     a: { p: [-0.4, 1.5, 7.6], l: [-0.6, 1.35, 0.1], fov: 46, roll: 0.03 },
@@ -338,7 +347,7 @@ export const SHOTS: Shot[] = [
   },
   // 35. Final exchange: both faces in one tight profile frame (push-in)
   {
-    t0: 26.75,
+    t0: EVENTS.shots.shatterEnd,
     t1: 27.72,
     ease: 'inout',
     cut: true,
@@ -458,32 +467,47 @@ export const SNAPS: { t: number; d: number; fov: number; push?: number }[] = [
   { t: 8.57, d: 0.32, fov: -9, push: 0.4 },
   { t: 9.34, d: 0.22, fov: -5 },
   { t: 9.6, d: 0.32, fov: -8, push: 0.3 },
+  { t: EVENTS.throwLand, d: 0.26, fov: -7, push: 0.25 },
   { t: 10.92, d: 0.3, fov: -6, push: 0.3 },
   { t: 11.42, d: 0.24, fov: -4 },
   { t: 11.98, d: 0.4, fov: -10, push: 0.45 },
   { t: 12.68, d: 0.26, fov: -5 },
   { t: 13.58, d: 0.26, fov: -6, push: 0.2 },
   { t: 14.52, d: 0.24, fov: -5 },
+  { t: 15.18, d: 0.22, fov: -5, push: 0.15 },
   { t: 15.92, d: 0.24, fov: -4 },
   { t: 17.72, d: 0.28, fov: -6, push: 0.2 },
   { t: 18.1, d: 0.4, fov: -10, push: 0.5 },
-  { t: 19.86, d: 0.42, fov: -9, push: 0.3 },
-  { t: 20.66, d: 0.3, fov: -4 },
+  { t: EVENTS.shrineRise[0], d: 0.42, fov: -9, push: 0.3 },
+  { t: EVENTS.domainCut + 0.04, d: 0.3, fov: -4 },
   { t: 22.2, d: 0.3, fov: -4 },
   { t: 23.5, d: 0.2, fov: -3 },
-  { t: 24.42, d: 0.3, fov: -5 },
-  { t: 26.3, d: 0.32, fov: -4 },
+  { t: EVENTS.barrierBreak, d: 0.3, fov: -5 },
+  { t: EVENTS.barrierBreak2, d: 0.22, fov: -4 },
+  { t: EVENTS.domainStreetBack, d: 0.32, fov: -4 },
   { t: 26.78, d: 0.3, fov: -5, push: 0.15 },
   { t: 27.72, d: 0.24, fov: -4 },
   { t: 28.5, d: 0.34, fov: -9, push: 0.35 },
   { t: 30.36, d: 0.3, fov: -6 },
-  { t: 30.74, d: 0.5, fov: -11, push: 0.4 },
+  { t: EVENTS.purpleHit, d: 0.5, fov: -11, push: 0.4 },
   { t: 32.1, d: 0.26, fov: -4 },
   { t: 33.5, d: 0.2, fov: -4 },
   { t: 33.84, d: 0.36, fov: -9, push: 0.3 },
   { t: 33.9, d: 0.44, fov: -11, push: 0.45 },
   { t: 34.5, d: 0.4, fov: -5 },
   { t: 35.4, d: 0.4, fov: -4 },
+];
+
+// Per-hit barrier shake strength (aligned with EVENTS.barrierHits).
+const BARRIER_SHAKES: [number, number][] = [
+  [0.03, 0.2],
+  [0.045, 0.26],
+  [0.035, 0.22],
+  [0.045, 0.26],
+  [0.05, 0.28],
+  [0.04, 0.24],
+  [0.055, 0.3],
+  [0.055, 0.3],
 ];
 
 // Camera shake impulses: t (start), amp (world metres), d (seconds).
@@ -501,6 +525,8 @@ export const SHAKES: { t: number; amp: number; d: number }[] = [
   { t: 9.22, amp: 0.03, d: 0.2 },
   { t: 9.34, amp: 0.05, d: 0.26 },
   { t: 9.6, amp: 0.13, d: 0.5 },
+  { t: 9.86, amp: 0.05, d: 0.24 },
+  { t: EVENTS.throwLand, amp: 0.11, d: 0.4 },
   { t: 10.92, amp: 0.08, d: 0.35 },
   { t: 11.18, amp: 0.03, d: 0.2 },
   { t: 11.46, amp: 0.03, d: 0.2 },
@@ -515,22 +541,15 @@ export const SHAKES: { t: number; amp: number; d: number }[] = [
   { t: 17.76, amp: 0.17, d: 0.75 },
   { t: 18.1, amp: 0.14, d: 0.6 },
   { t: 19.84, amp: 0.1, d: 0.55 },
-  { t: 19.86, amp: 0.13, d: 0.85 },
-  { t: 20.66, amp: 0.05, d: 0.5 },
-  { t: 23.26, amp: 0.03, d: 0.2 },
-  { t: 23.42, amp: 0.045, d: 0.26 },
-  { t: 23.58, amp: 0.035, d: 0.22 },
-  { t: 23.72, amp: 0.045, d: 0.26 },
-  { t: 23.86, amp: 0.05, d: 0.28 },
-  { t: 24.0, amp: 0.04, d: 0.24 },
-  { t: 24.14, amp: 0.055, d: 0.3 },
-  { t: 24.26, amp: 0.055, d: 0.3 },
-  { t: 24.42, amp: 0.15, d: 0.6 },
-  { t: 24.46, amp: 0.08, d: 0.35 },
-  { t: 26.3, amp: 0.1, d: 0.5 },
+  { t: EVENTS.shrineRise[0], amp: 0.13, d: 0.85 },
+  { t: EVENTS.domainCut + 0.04, amp: 0.05, d: 0.5 },
+  ...EVENTS.barrierHits.map((t, i) => ({ t, amp: BARRIER_SHAKES[i][0], d: BARRIER_SHAKES[i][1] })),
+  { t: EVENTS.barrierBreak, amp: 0.15, d: 0.6 },
+  { t: EVENTS.barrierBreak2, amp: 0.08, d: 0.35 },
+  { t: EVENTS.domainStreetBack, amp: 0.1, d: 0.5 },
   { t: 28.5, amp: 0.14, d: 0.55 },
   { t: 30.36, amp: 0.16, d: 0.85 },
-  { t: 30.74, amp: 0.26, d: 1.25 },
+  { t: EVENTS.purpleHit, amp: 0.26, d: 1.25 },
   { t: 31.06, amp: 0.11, d: 0.85 },
   { t: 33.5, amp: 0.04, d: 0.3 },
   { t: 33.86, amp: 0.28, d: 1.05 },
@@ -541,8 +560,8 @@ export const SHAKES: { t: number; amp: number; d: number }[] = [
 // Continuous rumble windows: amplitude + duration (window start/end).
 export const RUMBLES: { t0: number; t1: number; amp: number }[] = [
   { t0: 14.62, t1: 16.2, amp: 0.012 },
-  { t0: 19.9, t1: 23.2, amp: 0.018 },
-  { t0: 23.2, t1: 24.5, amp: 0.014 },
+  { t0: 19.9, t1: EVENTS.domainHeroEnd, amp: 0.018 },
+  { t0: EVENTS.domainHeroEnd, t1: EVENTS.barrierOff[1] - 0.02, amp: 0.014 },
   { t0: 30.38, t1: 31.6, amp: 0.03 },
   { t0: 33.86, t1: 34.7, amp: 0.02 },
 ];

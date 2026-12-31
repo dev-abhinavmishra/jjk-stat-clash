@@ -8,10 +8,13 @@ import {
   evalClip,
   evalPoses,
   evalArms,
+  evalIk,
   type RootKey,
   type ClipSeg,
   type PoseSeg,
   type ArmsKey,
+  type IkSeg,
+  type IkState,
   type RootPose,
 } from './timeline';
 
@@ -23,6 +26,8 @@ export interface ActorConfig {
   poses: PoseSeg[];
   /** Optional four-arm rig parented to the spine (Sukuna). */
   arms?: ArmsKey[];
+  /** Optional two-bone IK arm targets (clash lock). */
+  ik?: IkSeg[];
   rimColor: number;
   inkColor: number;
   outline: number;
@@ -145,7 +150,15 @@ export class Actor {
   private baseOutline = 0;
   private outlineBoost = 1;
   private armsRoot: THREE.Group | null = null;
-  private armRigs: { shoulder: THREE.Group; elbow: THREE.Group; top: boolean; sgn: number }[] = [];
+  private armRigs: {
+    shoulder: THREE.Group;
+    elbow: THREE.Group;
+    wrist: THREE.Group;
+    fingers: THREE.Group[];
+    thumb: THREE.Group;
+    top: boolean;
+    sgn: number;
+  }[] = [];
   private armDisposables: { dispose?: () => void }[] = [];
 
   constructor(gltf: GLTF, anims: THREE.AnimationClip[], cfg: ActorConfig) {
@@ -225,20 +238,16 @@ export class Actor {
     if (cfg.arms && cfg.arms.length) this.buildArms();
   }
 
-  // Four-arm rig for Sukuna. Parented to the Spine2 bone with a rest-pose offset so
-  // the extra arms inherit every lean, crouch and fall of the skeleton while posing
-  // in holder space (+X = character's left, +Y = up, +Z = forward).
+  // Four-arm rig for Sukuna. Parented to the Spine2 bone, but re-anchored every frame:
+  // the rig follows the chest's world position while its frame stays aligned to the
+  // holder's yaw with the spine's tilt/twist damped and clamped. That stops hard torso
+  // twists from swinging or shearing the four shoulder pivots, and the computed local
+  // scale cancels the bone's scale so the arms never inherit non-uniform shear.
   private buildArms() {
     const spine = this.bones.get('Spine2');
     if (!spine) return;
-    this.scene.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(spine.matrixWorld).invert();
     const root = new THREE.Group();
     root.name = 'sukuna-extra-arms';
-    // Zero out the rest-pose translation so the rig pivots at the Spine2 joint itself;
-    // keep the inverse rotation + scale so the rest frame matches holder space.
-    inv.decompose(new THREE.Vector3(), root.quaternion, root.scale);
-    root.position.set(0, 0, 0);
     spine.add(root);
     this.armsRoot = root;
 
@@ -281,18 +290,31 @@ export class Actor {
         shoulder.add(elbow);
         add(elbow, new THREE.CylinderGeometry(0.042, 0.056, 0.28, 7).translate(0, -0.14, 0), skin);
         add(elbow, new THREE.CylinderGeometry(0.06, 0.06, 0.028, 7).translate(0, -0.085, 0), dark);
-        add(elbow, new THREE.BoxGeometry(0.1, 0.12, 0.055).translate(0, -0.33, 0.004), palm);
-        for (const fx of [-0.033, 0, 0.033]) {
-          const claw = new THREE.ConeGeometry(0.016, 0.13, 4);
+        // wrist pivot: palm box, three clawed fingers and a thumb, each hinged at its knuckle
+        const wrist = new THREE.Group();
+        wrist.position.set(0, -0.29, 0);
+        elbow.add(wrist);
+        add(wrist, new THREE.BoxGeometry(0.1, 0.1, 0.055).translate(0, -0.055, 0.004), palm);
+        const fingers: THREE.Group[] = [];
+        for (const fx of [-0.036, 0, 0.036]) {
+          const fg = new THREE.Group();
+          fg.position.set(fx, -0.105, 0.008);
+          wrist.add(fg);
+          const claw = new THREE.ConeGeometry(0.017, 0.135, 4);
           claw.rotateX(Math.PI);
-          claw.translate(fx, -0.455, 0.01);
-          add(elbow, claw, dark);
+          claw.translate(0, -0.0675, 0);
+          add(fg, claw, dark);
+          fingers.push(fg);
         }
-        const thumb = new THREE.ConeGeometry(0.017, 0.11, 4);
-        thumb.rotateX(Math.PI);
-        thumb.translate(sgn * 0.062, -0.375, 0.018);
-        add(elbow, thumb, dark);
-        this.armRigs.push({ shoulder, elbow, top, sgn });
+        const thumb = new THREE.Group();
+        thumb.position.set(sgn * 0.058, -0.05, 0.02);
+        thumb.rotation.z = sgn * 0.6;
+        wrist.add(thumb);
+        const tg = new THREE.ConeGeometry(0.018, 0.12, 4);
+        tg.rotateX(Math.PI);
+        tg.translate(0, -0.06, 0.006);
+        add(thumb, tg, dark);
+        this.armRigs.push({ shoulder, elbow, wrist, fingers, thumb, top, sgn });
       }
     }
     root.visible = false;
@@ -307,15 +329,46 @@ export class Actor {
     }
     this.armsRoot.visible = true;
     const { w, raise, spread, swing } = st;
-    for (const rig of this.armRigs) {
-      const { shoulder, elbow, top, sgn } = rig;
+    const root = this.armsRoot;
+    const spine = this.bones.get('Spine2');
+    if (spine) {
+      // Re-anchor the rig: chest position, holder yaw, damped/clamped spine tilt + twist.
+      const spWorld = new THREE.Vector3();
+      const sqWorld = new THREE.Quaternion();
+      const scWorld = new THREE.Vector3();
+      spine.matrixWorld.decompose(spWorld, sqWorld, scWorld);
+      const holderYawQ = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(0, this.holder.rotation.y, 0)
+      );
+      const rel = holderYawQ.clone().invert().multiply(sqWorld);
+      const e = new THREE.Euler().setFromQuaternion(rel, 'YXZ');
+      const cl = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+      const tilt = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(cl(e.x, 0.35) * 0.45, cl(e.y, 0.5) * 0.35, cl(e.z, 0.35) * 0.45, 'YXZ')
+      );
+      const worldQ = holderYawQ.multiply(tilt);
+      const worldP = spWorld.clone();
+      worldP.y += 0.015 + 0.05 * raise * w;
+      const invQ = sqWorld.clone().invert();
+      const invS = new THREE.Vector3(
+        1 / (scWorld.x || 1),
+        1 / (scWorld.y || 1),
+        1 / (scWorld.z || 1)
+      );
+      root.position.copy(worldP).sub(spWorld).applyQuaternion(invQ).multiply(invS);
+      root.quaternion.copy(invQ).multiply(worldQ);
+      root.scale.copy(invS);
+    }
+    for (let ri = 0; ri < this.armRigs.length; ri++) {
+      const rig = this.armRigs[ri];
+      const { shoulder, elbow, wrist, fingers, thumb, top, sgn } = rig;
       const side = top ? 0 : 1.25;
       // top pair rises up and out behind the shoulders, bottom pair spreads wide (X silhouette)
       const base = top
         ? 0.42 + 1.42 * raise + 0.22 * spread * raise
         : 0.5 + 0.82 * raise + 0.42 * spread * raise;
       const sway = Math.sin(T * 1.9 + sgn * 0.9 + side) * 0.055;
-      const osc = T * 15.5 + sgn * 1.6 + side;
+      const osc = T * 15.5 + sgn * 1.6 + side + (top ? 0 : 0.8);
       const sw = swing * 0.9 * Math.sin(osc);
       shoulder.rotation.set(
         -(0.1 * spread * raise) + sw * 0.5 + sway * 0.6,
@@ -323,8 +376,86 @@ export class Actor {
         sgn * (base + sway + sw * 0.35)
       );
       elbow.rotation.set(-(0.22 + 0.4 * spread * raise) + swing * 0.8 * Math.sin(osc + 2.0), 0, 0);
+      // wrist: snaps with every rake, rolls lazily otherwise
+      wrist.rotation.set(
+        0.26 * Math.sin(osc * 0.93 + ri * 0.7) * (0.35 + 0.65 * swing) + 0.16 * spread * raise,
+        0,
+        sgn * 0.22 * Math.sin(osc * 0.71 + side + 1.3) * (0.4 + 0.6 * swing)
+      );
+      // fingers: flare open on the wind-up, rake shut on the swing
+      const open = 0.5 + 0.5 * Math.sin(osc + 0.6) * (0.35 + 0.65 * Math.min(1, swing + 0.35));
+      for (let fi = 0; fi < fingers.length; fi++) {
+        const curl = 0.35 + 0.85 * open + 0.12 * Math.sin(T * 3.1 + fi * 1.3 + ri);
+        fingers[fi].rotation.x = -curl;
+        fingers[fi].rotation.z = sgn * 0.06 * (fi - 1) * (1 - open);
+      }
+      thumb.rotation.x = -0.25 - 0.55 * open;
       shoulder.scale.setScalar(0.3 + 0.7 * w);
       shoulder.visible = w > 0.01;
+    }
+  }
+
+  // Analytic two-bone IK on an arm chain (upper arm -> forearm), solved in world space
+  // and blended onto the current local rotations by `w`. The hand bone keeps its pose.
+  private solveIkArm(arm: 'left' | 'right', target: THREE.Vector3, pole: THREE.Vector3, w: number) {
+    const side = arm === 'left' ? 'Left' : 'Right';
+    const upper = this.bones.get(`${side}Arm`);
+    const fore = this.bones.get(`${side}ForeArm`);
+    const hand = this.bones.get(`${side}Hand`);
+    if (!upper || !fore || !hand || !upper.parent || !fore.parent) return;
+    const S = new THREE.Vector3();
+    const E = new THREE.Vector3();
+    const W = new THREE.Vector3();
+    upper.getWorldPosition(S);
+    fore.getWorldPosition(E);
+    hand.getWorldPosition(W);
+    const L1 = S.distanceTo(E);
+    const L2 = E.distanceTo(W);
+    if (L1 < 1e-4 || L2 < 1e-4) return;
+    const toT = target.clone().sub(S);
+    const rawD = toT.length();
+    if (rawD < 1e-5) return;
+    const n = toT.divideScalar(rawD);
+    const d = Math.max(Math.abs(L1 - L2) + 0.02, Math.min(L1 + L2 - 0.008, rawD));
+    const reach = S.clone().addScaledVector(n, d);
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const pl = pole.clone().sub(S);
+    const perp = pl.sub(n.clone().multiplyScalar(pl.dot(n)));
+    if (perp.lengthSq() < 1e-6) perp.set(0, -1, 0);
+    perp.normalize();
+    const E2 = S.clone().addScaledVector(n, a).addScaledVector(perp, h);
+
+    const qp = new THREE.Quaternion();
+    upper.parent.getWorldQuaternion(qp);
+    const q1 = new THREE.Quaternion().setFromUnitVectors(
+      E.clone().sub(S).normalize(),
+      E2.clone().sub(S).normalize()
+    );
+    const qLocal = qp.clone().invert().multiply(q1).multiply(qp).multiply(upper.quaternion);
+    upper.quaternion.slerp(qLocal, w);
+    upper.updateWorldMatrix(false, true);
+
+    fore.getWorldPosition(E);
+    hand.getWorldPosition(W);
+    const qp2 = new THREE.Quaternion();
+    fore.parent.getWorldQuaternion(qp2);
+    const q2 = new THREE.Quaternion().setFromUnitVectors(
+      W.clone().sub(E).normalize(),
+      reach.clone().sub(E).normalize()
+    );
+    const qLocal2 = qp2.clone().invert().multiply(q2).multiply(qp2).multiply(fore.quaternion);
+    fore.quaternion.slerp(qLocal2, w);
+    fore.updateWorldMatrix(false, true);
+  }
+
+  private solveIk(arms: IkState[]) {
+    const tgt = new THREE.Vector3();
+    const pole = new THREE.Vector3();
+    for (const a of arms) {
+      tgt.set(a.target[0], a.target[1], a.target[2]);
+      pole.set(a.pole[0], a.pole[1], a.pole[2]);
+      this.solveIkArm(a.arm, tgt, pole, a.w);
     }
   }
 
@@ -405,6 +536,13 @@ export class Actor {
       this.tmpEuler.set(p.e[0], p.e[1], p.e[2], 'XYZ');
       this.tmpQuat.setFromEuler(this.tmpEuler);
       bone.quaternion.slerp(this.tmpQuat, p.w);
+    }
+    this.holder.updateMatrixWorld(true);
+    // IK arm solve (clash lock): pins wrists to the world contact points on top of the
+    // clip + posed torso, so forearms stay in contact whatever the root motion does.
+    if (this.cfg.ik && this.cfg.ik.length) {
+      const active = evalIk(this.cfg.ik, T);
+      if (active.length) this.solveIk(active);
     }
     this.poseArms(T);
     this.holder.updateMatrixWorld(true);

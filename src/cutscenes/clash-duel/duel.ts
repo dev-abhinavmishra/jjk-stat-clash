@@ -12,7 +12,11 @@ import {
   SUKUNA_CLIPS,
   SUKUNA_POSES,
   SUKUNA_ARMS,
+  GOJO_IK,
+  SUKUNA_IK,
+  EVENTS,
   beatAt,
+  beatT,
 } from './timeline';
 import type { ActorConfig } from './actors';
 import { Actor } from './actors';
@@ -228,9 +232,14 @@ export async function mountClashDuel(
     if (pk > 0.01) _sukunaRim.lerp(_sukunaRimPurple, pk * 0.8);
     actors.sukuna.setRim(_sukunaRim, 0.9 + 0.35 * dk + 0.3 * pk);
     // ink outlines thicken in the domain / brawls / lock / final blow for a hand-drawn feel
+    const fh = EVENTS.finalHot;
     const brawlHot =
-      (T > 7.3 && T < 10.7) || (T > 26.6 && T < 29.3) || (T > 33.4 && T < 34.5) ? 1 : 0;
-    const lockHot = T > 10.7 && T < 12.05 ? 1 : 0;
+      (T > beatT('brawl') && T < beatT('lock')) ||
+      (T > beatT('exchange') && T < beatT('purple')) ||
+      (T > fh[0] && T < fh[1])
+        ? 1
+        : 0;
+    const lockHot = T > beatT('lock') && T < EVENTS.lockEnd ? 1 : 0;
     const inkBoost =
       1 +
       0.35 * dk +
@@ -405,6 +414,7 @@ export async function mountClashDuel(
       rootKeys: GOJO_ROOT,
       clips: GOJO_CLIPS,
       poses: GOJO_POSES,
+      ik: GOJO_IK,
     });
     const sukuna = new Actor(sukunaGltf, anims, {
       ...SUKUNA_CFG,
@@ -412,6 +422,7 @@ export async function mountClashDuel(
       clips: SUKUNA_CLIPS,
       poses: SUKUNA_POSES,
       arms: SUKUNA_ARMS,
+      ik: SUKUNA_IK,
     });
     gojoDbg = gojo;
     sukunaDbg = sukuna;

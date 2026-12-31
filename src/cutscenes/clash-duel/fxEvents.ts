@@ -1,5 +1,6 @@
-// Time-stamped effect events read by vfx.ts, overlay.ts and duel.ts (round 2, 37.2 s).
+// Time-stamped effect events read by vfx.ts, overlay.ts and duel.ts (round 3, 37.2 s).
 // All effect rendering is stateless (a pure function of T) so seeks are exact.
+import { EVENTS } from './timeline';
 
 export type FxColor = 'blue' | 'red' | 'purple' | 'white' | 'crimson' | 'ink' | 'gold';
 
@@ -51,14 +52,14 @@ export const INVERTS: InvertFx[] = [
   { t: 18.1, d: 0.055, kind: 'black' },
   { t: 18.2, d: 0.045, kind: 'invert' },
   // Domain expansion slam
-  { t: 19.86, d: 0.06, kind: 'invert' },
-  { t: 19.96, d: 0.045, kind: 'white' },
-  { t: 20.66, d: 0.04, kind: 'invert' },
+  { t: EVENTS.shrineRise[0], d: 0.06, kind: 'invert' },
+  { t: EVENTS.shrineRise[0] + 0.1, d: 0.045, kind: 'white' },
+  { t: EVENTS.domainCut + 0.04, d: 0.04, kind: 'invert' },
   // Barrier shatters, Gojo cut
-  { t: 24.42, d: 0.05, kind: 'white' },
-  { t: 24.46, d: 0.055, kind: 'invert' },
-  { t: 24.58, d: 0.045, kind: 'black' },
-  { t: 26.3, d: 0.05, kind: 'invert' },
+  { t: EVENTS.barrierBreak, d: 0.05, kind: 'white' },
+  { t: EVENTS.barrierBreak2, d: 0.055, kind: 'invert' },
+  { t: EVENTS.barrierBlack, d: 0.045, kind: 'black' },
+  { t: EVENTS.domainStreetBack, d: 0.05, kind: 'invert' },
   // Final exchange palm
   { t: 28.5, d: 0.06, kind: 'invert' },
   { t: 28.62, d: 0.045, kind: 'black' },
@@ -92,11 +93,11 @@ export const FLASHES: { t: number; d: number; color: string; peak: number }[] = 
   { t: 17.6, d: 0.3, color: '#ffb199', peak: 0.42 },
   { t: 17.74, d: 0.5, color: '#ffd7c9', peak: 0.72 },
   { t: 18.1, d: 0.45, color: '#ffb199', peak: 0.5 },
-  { t: 19.86, d: 0.5, color: '#ffffff', peak: 0.68 },
-  { t: 20.66, d: 0.45, color: '#ffd0c0', peak: 0.5 },
-  { t: 24.42, d: 0.35, color: '#cfe6ff', peak: 0.58 },
-  { t: 24.46, d: 0.3, color: '#ffe9e9', peak: 0.42 },
-  { t: 26.3, d: 0.45, color: '#ffd7c9', peak: 0.5 },
+  { t: EVENTS.shrineRise[0], d: 0.5, color: '#ffffff', peak: 0.68 },
+  { t: EVENTS.domainCut + 0.04, d: 0.45, color: '#ffd0c0', peak: 0.5 },
+  { t: EVENTS.barrierBreak, d: 0.35, color: '#cfe6ff', peak: 0.58 },
+  { t: EVENTS.barrierBreak2, d: 0.3, color: '#ffe9e9', peak: 0.42 },
+  { t: EVENTS.domainStreetBack, d: 0.45, color: '#ffd7c9', peak: 0.5 },
   { t: 28.5, d: 0.34, color: '#fff2d0', peak: 0.55 },
   { t: 28.86, d: 0.25, color: '#ffffff', peak: 0.35 },
   { t: 30.42, d: 0.3, color: '#d9b8ff', peak: 0.4 },
@@ -187,16 +188,34 @@ export const SLASHES: SlashFx[] = [
   }),
   // Final crescent of the barrage, stopped by Gojo's barrier
   slash(15.74, 0.18, [-2.6, 1.9, -0.1], [0.9, 1.32, 0.58], 1.45, 0.18, { trail: 0.4 }),
-  // Domain: crescent hail hammering Gojo's barrier (arrivals 23.26 - 24.42)
-  slash(23.06, 0.2, [-3.2, 2.0, -0.2], [0.9, 1.5, 0.56], 1.25, 0.3, { trail: 0.35 }),
-  slash(23.22, 0.2, [-2.8, 1.1, -0.1], [0.9, 1.15, 0.56], 1.15, -0.35, { trail: 0.35 }),
-  slash(23.38, 0.2, [-2.4, 2.4, 0.0], [0.9, 1.55, 0.56], 1.3, 0.5, { trail: 0.35 }),
-  slash(23.52, 0.2, [-3.0, 1.7, -0.2], [0.9, 1.25, 0.6], 1.2, -0.1, { trail: 0.35 }),
-  slash(23.66, 0.2, [-2.6, 0.9, 0.0], [0.9, 1.05, 0.52], 1.15, 0.35, { trail: 0.35 }),
-  slash(23.8, 0.2, [-3.2, 2.2, -0.1], [0.9, 1.6, 0.58], 1.35, -0.4, { trail: 0.35 }),
-  slash(23.94, 0.2, [-2.5, 1.4, 0.1], [0.9, 1.35, 0.56], 1.2, 0.2, { trail: 0.35 }),
-  slash(24.06, 0.2, [-2.9, 1.0, -0.1], [0.9, 1.1, 0.54], 1.25, -0.25, { trail: 0.35 }),
-  slash(24.22, 0.2, [-3.4, 1.9, -0.2], [0.9, 1.35, 0.56], 1.65, 0.15, { trail: 0.4 }),
+  // Domain: crescent hail hammering Gojo's barrier (each slash launches 0.2s before its EVENTS.barrierHits arrival)
+  slash(EVENTS.barrierHits[0] - 0.2, 0.2, [-3.2, 2.0, -0.2], [0.9, 1.5, 0.56], 1.25, 0.3, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[1] - 0.2, 0.2, [-2.8, 1.1, -0.1], [0.9, 1.15, 0.56], 1.15, -0.35, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[2] - 0.2, 0.2, [-2.4, 2.4, 0.0], [0.9, 1.55, 0.56], 1.3, 0.5, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[3] - 0.2, 0.2, [-3.0, 1.7, -0.2], [0.9, 1.25, 0.6], 1.2, -0.1, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[4] - 0.2, 0.2, [-2.6, 0.9, 0.0], [0.9, 1.05, 0.52], 1.15, 0.35, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[5] - 0.2, 0.2, [-3.2, 2.2, -0.1], [0.9, 1.6, 0.58], 1.35, -0.4, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[6] - 0.2, 0.2, [-2.5, 1.4, 0.1], [0.9, 1.35, 0.56], 1.2, 0.2, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierHits[7] - 0.2, 0.2, [-2.9, 1.0, -0.1], [0.9, 1.1, 0.54], 1.25, -0.25, {
+    trail: 0.35,
+  }),
+  slash(EVENTS.barrierBreak - 0.2, 0.2, [-3.4, 1.9, -0.2], [0.9, 1.35, 0.56], 1.65, 0.15, {
+    trail: 0.4,
+  }),
   // Final exchange: four-arm flurry Gojo weaves through (27.74 - 28.38)
   slash(27.74, 0.16, [-1.6, 1.75, 0.02], [1.35, 1.2, 0.5], 1.15, 0.3, { trail: 0.32 }),
   slash(27.85, 0.16, [-1.4, 1.0, 0.02], [1.3, 1.55, 0.45], 1.1, -0.4, { trail: 0.32 }),
@@ -244,7 +263,11 @@ export const SMEARS: SmearFx[] = [
   smear(8.0, 0.11, 0.5, 0.52, 1, 'white', 1.35, 0.22),
   smear(8.54, 0.12, 0.5, 0.52, -1, 'white', 1.4, 0.2),
   smear(9.3, 0.12, 0.5, 0.55, -1, 'white', 1.4, 0.3),
-  smear(9.56, 0.11, 0.5, 0.52, 1, 'white', 1.4, 0.2),
+  // four-arm catch: gold clamp on the caught kick, crimson sweep of the throw, white slam on landing
+  smear(EVENTS.throwCatch + 0.02, 0.12, 0.46, 0.52, 1, 'gold', 1.5, 0.22),
+  smear(9.7, 0.12, 0.5, 0.5, -1, 'crimson', 1.5, -0.15),
+  smear(EVENTS.throwRelease, 0.14, 0.48, 0.46, 1, 'crimson', 1.7, 0.2),
+  smear(EVENTS.throwLand, 0.14, 0.58, 0.58, 1, 'white', 1.7, 0.1),
   // Clash lock: contact, strain, break apart
   smear(10.92, 0.16, 0.5, 0.5, 1, 'white', 1.3, 0.2),
   smear(11.2, 0.18, 0.5, 0.48, -1, 'white', 0.75, 0.24),
@@ -260,13 +283,13 @@ export const SMEARS: SmearFx[] = [
   smear(17.6, 0.16, 0.5, 0.5, -1, 'red', 1.9, 0.1),
   smear(17.76, 0.18, 0.48, 0.5, -1, 'red', 2.1, -0.08),
   // Domain eruption + barrier blocks
-  smear(19.84, 0.2, 0.5, 0.5, -1, 'crimson', 2.1, 0.08),
-  smear(23.42, 0.12, 0.56, 0.5, -1, 'white', 1.2, 0.15),
-  smear(23.72, 0.12, 0.56, 0.5, -1, 'white', 1.3, -0.15),
-  smear(24.42, 0.2, 0.44, 0.5, 1, 'blue', 1.9, 0.1),
-  smear(24.46, 0.14, 0.46, 0.52, 1, 'white', 1.5, 0.18),
+  smear(EVENTS.domainCast + 0.04, 0.2, 0.5, 0.5, -1, 'crimson', 2.1, 0.08),
+  smear(EVENTS.barrierHits[1], 0.12, 0.56, 0.5, -1, 'white', 1.2, 0.15),
+  smear(EVENTS.barrierHits[3], 0.12, 0.56, 0.5, -1, 'white', 1.3, -0.15),
+  smear(EVENTS.barrierBreak, 0.2, 0.44, 0.5, 1, 'blue', 1.9, 0.1),
+  smear(EVENTS.barrierBreak2, 0.14, 0.46, 0.52, 1, 'white', 1.5, 0.18),
   // Domain shatter + Gojo rises
-  smear(26.3, 0.2, 0.5, 0.5, -1, 'crimson', 2.0, 0.06),
+  smear(EVENTS.domainStreetBack, 0.2, 0.5, 0.5, -1, 'crimson', 2.0, 0.06),
   // Final exchange weaves + palm
   smear(27.76, 0.12, 0.5, 0.52, -1, 'white', 1.3, 0.2),
   smear(27.9, 0.12, 0.5, 0.52, 1, 'white', 1.3, -0.2),
@@ -631,58 +654,91 @@ export const BURSTS: BurstFx[] = [
     dir: [0.2, 0.85, 0.15],
   }),
   burst(18.1, 0.9, [-5.3, 0.9, -0.5], 36, 'gold', 4.6, { g: 4, sp: 0.8, size: 0.05 }),
+  // New brawl pattern: four-arm clamp on the caught kick, heave, hard landing
+  burst(EVENTS.throwCatch, 0.45, [-1.28, 1.3, 0.12], 20, 'gold', 3.0, {
+    g: 1.6,
+    sp: 0.85,
+    size: 0.04,
+    dir: [-0.4, 0.2, 0],
+  }),
+  burst(EVENTS.throwCatch, 0.5, [-1.38, 1.2, 0.1], 16, 'crimson', 2.2, { g: -0.6, size: 0.055 }),
+  burst(9.86, 0.4, [-0.95, 1.65, 0.12], 14, 'crimson', 2.6, {
+    g: 1.0,
+    sp: 0.7,
+    size: 0.04,
+    dir: [-0.6, 0.4, 0],
+  }),
+  burst(EVENTS.throwLand, 0.65, [1.4, 0.35, 0.2], 30, 'white', 4.8, {
+    g: 6.0,
+    sp: 0.7,
+    size: 0.05,
+    dir: [0.3, 0.9, 0],
+  }),
+  burst(EVENTS.throwLand, 0.55, [1.4, 0.3, 0.2], 18, 'gold', 3.6, { g: 5.0, sp: 0.6, size: 0.045 }),
   // Domain eruption around Sukuna
-  burst(19.84, 1.3, [-5.2, 0.4, -0.5], 80, 'crimson', 7.0, {
+  burst(EVENTS.domainCast + 0.04, 1.3, [-5.2, 0.4, -0.5], 80, 'crimson', 7.0, {
     g: -1.8,
     sp: 0.3,
     size: 0.07,
     dir: [0, 1, 0],
   }),
-  burst(19.96, 1.0, [-5.2, 1.2, -0.5], 40, 'ink', 5.0, {
+  burst(EVENTS.domainCast + 0.16, 1.0, [-5.2, 1.2, -0.5], 40, 'ink', 5.0, {
     g: -2.4,
     sp: 0.7,
     size: 0.09,
     dir: [0, 1, 0],
   }),
-  burst(20.0, 0.9, [-5.2, 0.8, -0.5], 44, 'white', 5.0, { g: 1.5, size: 0.055 }),
+  burst(EVENTS.domainCast + 0.2, 0.9, [-5.2, 0.8, -0.5], 44, 'white', 5.0, { g: 1.5, size: 0.055 }),
   // Domain interior drifting embers
   burst(20.8, 2.4, [-4.8, 0.8, -0.6], 30, 'crimson', 1.2, { g: -0.6, size: 0.04 }),
   burst(21.5, 2.0, [-3.0, 0.9, 0.2], 24, 'crimson', 1.0, { g: -0.5, size: 0.035 }),
-  // Barrier blocks (23.42 - 24.26) and shatter (24.42)
-  burst(23.42, 0.4, [0.92, 1.25, 0.56], 14, 'blue', 4.6, {
+  // Barrier blocks (every pulse in EVENTS.barrierHits) and shatter
+  burst(EVENTS.barrierHits[1], 0.4, [0.92, 1.25, 0.56], 14, 'blue', 4.6, {
     g: 1,
     sp: 0.75,
     size: 0.045,
     dir: [-1, 0.05, 0],
   }),
-  burst(23.72, 0.4, [0.92, 1.3, 0.56], 14, 'blue', 4.6, {
+  burst(EVENTS.barrierHits[3], 0.4, [0.92, 1.3, 0.56], 14, 'blue', 4.6, {
     g: 1,
     sp: 0.75,
     size: 0.045,
     dir: [-1, 0.05, 0],
   }),
-  burst(24.0, 0.4, [0.92, 1.3, 0.56], 16, 'blue', 4.8, {
+  burst(EVENTS.barrierHits[5], 0.4, [0.92, 1.3, 0.56], 16, 'blue', 4.8, {
     g: 1,
     sp: 0.75,
     size: 0.045,
     dir: [-1, 0.05, 0],
   }),
-  burst(24.26, 0.4, [0.92, 1.2, 0.56], 16, 'blue', 4.8, {
+  burst(EVENTS.barrierHits[7], 0.4, [0.92, 1.2, 0.56], 16, 'blue', 4.8, {
     g: 1,
     sp: 0.75,
     size: 0.045,
     dir: [-1, 0.05, 0],
   }),
-  burst(24.42, 0.6, [0.9, 1.32, 0.56], 40, 'blue', 7.0, { g: 1.2, sp: 0.85, size: 0.055 }),
-  burst(24.42, 0.55, [0.9, 1.32, 0.56], 30, 'white', 5.0, { size: 0.05 }),
-  burst(24.42, 0.5, [0.9, 1.32, 0.56], 20, 'gold', 4.4, { g: 2, sp: 0.85, size: 0.045 }),
-  burst(24.46, 0.5, [1.2, 1.42, 0.57], 24, 'gold', 5.2, { g: 3, sp: 0.8, size: 0.045 }),
+  burst(EVENTS.barrierBreak, 0.6, [0.9, 1.32, 0.56], 40, 'blue', 7.0, {
+    g: 1.2,
+    sp: 0.85,
+    size: 0.055,
+  }),
+  burst(EVENTS.barrierBreak, 0.55, [0.9, 1.32, 0.56], 30, 'white', 5.0, { size: 0.05 }),
+  burst(EVENTS.barrierBreak, 0.5, [0.9, 1.32, 0.56], 20, 'gold', 4.4, {
+    g: 2,
+    sp: 0.85,
+    size: 0.045,
+  }),
+  burst(EVENTS.barrierBreak2, 0.5, [1.2, 1.42, 0.57], 24, 'gold', 5.2, {
+    g: 3,
+    sp: 0.8,
+    size: 0.045,
+  }),
   // Gojo rises: blue aura sparks
   burst(25.5, 1.0, [1.55, 1.1, 0.5], 24, 'blue', 2.2, { g: -0.8, size: 0.04 }),
   // Domain shatters
-  burst(26.3, 1.3, [-5.0, 1.2, -0.5], 60, 'crimson', 5.0, { g: 1, size: 0.06 }),
-  burst(26.3, 1.1, [-5.0, 1.4, -0.5], 30, 'ink', 4.0, { g: 0.5, size: 0.07 }),
-  burst(26.3, 0.7, [1.1, 1.3, 0.5], 30, 'white', 3.6, { size: 0.05 }),
+  burst(EVENTS.domainStreetBack, 1.3, [-5.0, 1.2, -0.5], 60, 'crimson', 5.0, { g: 1, size: 0.06 }),
+  burst(EVENTS.domainStreetBack, 1.1, [-5.0, 1.4, -0.5], 30, 'ink', 4.0, { g: 0.5, size: 0.07 }),
+  burst(EVENTS.domainStreetBack, 0.7, [1.1, 1.3, 0.5], 30, 'white', 3.6, { size: 0.05 }),
   // Final exchange: flurry deflections + palm strike
   burst(27.8, 0.3, [1.3, 1.4, 0.45], 10, 'white', 3.0, { g: 1, sp: 0.8, size: 0.03 }),
   burst(28.0, 0.3, [0.95, 1.2, 0.1], 10, 'white', 3.0, { g: 1, sp: 0.8, size: 0.03 }),
@@ -778,6 +834,10 @@ export const RINGS: RingFx[] = [
   ring(8.57, 0.42, [-0.4, 1.4, 0.12], 'gold', 0.15, 2.0),
   ring(9.34, 0.42, [-1.75, 1.25, 0.02], 'gold', 0.15, 2.3),
   ring(9.6, 0.42, [-1.0, 1.4, 0.1], 'gold', 0.15, 2.2),
+  // Four-arm catch, throw and landing
+  ring(EVENTS.throwCatch, 0.32, [-1.28, 1.32, 0.12], 'gold', 0.15, 1.7),
+  ring(EVENTS.throwLand, 0.36, [1.4, 0.78, 0.2], 'gold', 0.15, 2.0),
+  ring(EVENTS.throwLand, 0.5, [1.4, 0.1, 0.2], 'white', 0.25, 2.8, true),
   // Clash lock
   ring(10.92, 0.4, [0.0, 1.42, 0.4], 'gold', 0.2, 2.2),
   ring(11.42, 0.32, [0.0, 1.42, 0.4], 'white', 0.15, 1.6),
@@ -793,20 +853,20 @@ export const RINGS: RingFx[] = [
   ring(18.1, 0.7, [-5.3, 0.8, -0.5], 'crimson', 0.4, 4.2),
   ring(18.14, 0.9, [-5.0, 0.06, -0.5], 'red', 0.6, 7.0, true),
   // Domain eruption
-  ring(19.84, 0.9, [-5.2, 0.08, -0.5], 'crimson', 0.5, 11.0, true),
-  ring(19.86, 0.8, [-5.2, 2.2, -0.5], 'ink', 0.5, 6.0),
-  ring(20.66, 0.9, [-5.4, 0.08, -0.7], 'crimson', 1.0, 8.0, true),
+  ring(EVENTS.domainCast + 0.04, 0.9, [-5.2, 0.08, -0.5], 'crimson', 0.5, 11.0, true),
+  ring(EVENTS.shrineRise[0], 0.8, [-5.2, 2.2, -0.5], 'ink', 0.5, 6.0),
+  ring(EVENTS.domainCut + 0.04, 0.9, [-5.4, 0.08, -0.7], 'crimson', 1.0, 8.0, true),
   // Barrier blocks
-  ring(23.42, 0.36, [0.9, 1.3, 0.56], 'blue', 0.2, 1.7),
-  ring(24.0, 0.36, [0.9, 1.3, 0.56], 'blue', 0.2, 1.8),
-  ring(24.42, 0.55, [0.88, 1.32, 0.56], 'blue', 0.3, 3.6),
-  ring(24.44, 0.7, [0.9, 0.06, 0.56], 'blue', 0.4, 5.0, true),
+  ring(EVENTS.barrierHits[1], 0.36, [0.9, 1.3, 0.56], 'blue', 0.2, 1.7),
+  ring(EVENTS.barrierHits[5], 0.36, [0.9, 1.3, 0.56], 'blue', 0.2, 1.8),
+  ring(EVENTS.barrierBreak, 0.55, [0.88, 1.32, 0.56], 'blue', 0.3, 3.6),
+  ring(EVENTS.barrierBreak + 0.02, 0.7, [0.9, 0.06, 0.56], 'blue', 0.4, 5.0, true),
   // Gojo rises
   ring(25.5, 0.8, [1.6, 0.06, 0.5], 'blue', 0.4, 3.2, true),
   // Domain shatter
-  ring(26.3, 1.0, [-3.2, 0.08, -0.3], 'crimson', 2.0, 16.0, true),
-  ring(26.3, 0.7, [-3.2, 2.0, -0.4], 'crimson', 1.0, 12.0),
-  ring(26.32, 0.6, [0.8, 1.3, 0.4], 'white', 0.5, 6.0),
+  ring(EVENTS.domainStreetBack, 1.0, [-3.2, 0.08, -0.3], 'crimson', 2.0, 16.0, true),
+  ring(EVENTS.domainStreetBack, 0.7, [-3.2, 2.0, -0.4], 'crimson', 1.0, 12.0),
+  ring(EVENTS.domainStreetBack + 0.02, 0.6, [0.8, 1.3, 0.4], 'white', 0.5, 6.0),
   // Final exchange
   ring(28.5, 0.5, [-0.85, 1.38, 0.15], 'gold', 0.2, 3.2),
   ring(28.5, 0.65, [-0.85, 0.06, 0.15], 'gold', 0.4, 4.5, true),
@@ -873,14 +933,15 @@ export const CHUNKS: ChunkFx[] = [
   ...chunksFor(6.32, [3.1, 0.6, 1.15], 12, 3.2, 41, [0.8, 2.8, 0.6]),
   ...chunksFor(8.57, [-0.6, 0.15, 0.1], 10, 2.6, 51, [-0.8, 2.6, 0]),
   ...chunksFor(9.6, [-1.7, 0.15, 0.05], 12, 2.8, 61, [0.9, 2.8, 0]),
+  ...chunksFor(EVENTS.throwLand, [1.4, 0.15, 0.2], 14, 3.2, 241, [0.7, 2.8, 0]),
   ...chunksFor(11.98, [0.0, 0.2, 0.2], 20, 3.6, 161, [0.0, 3.0, 0]),
   ...chunksFor(14.94, [2.6, 0.15, 0.35], 9, 2.6, 71, [0.5, 2.4, 0.2]),
   ...chunksFor(15.36, [3.0, 0.15, 0.25], 12, 3.0, 81, [0.7, 3.0, 0.2]),
   ...chunksFor(17.76, [-2.8, 0.2, -0.2], 22, 4.6, 91, [-2.6, 3.2, -0.2]),
   ...chunksFor(18.1, [-5.3, 0.3, -0.5], 30, 5.0, 101, [-1.8, 4.6, -0.4]),
-  ...chunksFor(19.86, [-5.2, 0.3, -0.5], 24, 4.4, 111, [0.0, 5.2, 0.0]),
-  ...chunksFor(24.42, [0.8, 0.15, 0.56], 12, 3.0, 171, [-1.2, 2.6, 0.2]),
-  ...chunksFor(26.3, [-4.6, 0.5, -0.3], 18, 4.0, 181, [-1.6, 3.4, -0.3]),
+  ...chunksFor(EVENTS.shrineRise[0], [-5.2, 0.3, -0.5], 24, 4.4, 111, [0.0, 5.2, 0.0]),
+  ...chunksFor(EVENTS.barrierBreak, [0.8, 0.15, 0.56], 12, 3.0, 171, [-1.2, 2.6, 0.2]),
+  ...chunksFor(EVENTS.domainStreetBack, [-4.6, 0.5, -0.3], 18, 4.0, 181, [-1.6, 3.4, -0.3]),
   ...chunksFor(28.5, [-1.0, 0.15, 0.12], 12, 2.8, 191, [-1.0, 2.6, 0]),
   ...chunksFor(28.86, [-2.4, 0.15, -0.08], 10, 2.6, 201, [-1.0, 2.4, 0]),
   ...chunksFor(30.62, [-3.4, 0.5, -0.2], 24, 5.0, 121, [-2.2, 3.4, -0.2]),
@@ -923,6 +984,26 @@ export const DUST: DustFx[] = [
   { t: 5.72, d: 1.6, pos: [3.0, 0.5, 0.45], r0: 0.4, r1: 1.9, n: 9, color: '#6b6472', rise: 0.8 },
   { t: 6.3, d: 1.4, pos: [3.1, 0.6, 1.15], r0: 0.35, r1: 1.6, n: 7, color: '#6b6472', rise: 0.7 },
   { t: 8.6, d: 1.2, pos: [-0.7, 0.5, 0.1], r0: 0.3, r1: 1.3, n: 6, color: '#5b5563', rise: 0.6 },
+  {
+    t: EVENTS.throwCatch,
+    d: 0.7,
+    pos: [-1.1, 1.05, 0.12],
+    r0: 0.2,
+    r1: 0.95,
+    n: 5,
+    color: '#4a3a44',
+    rise: 0.45,
+  },
+  {
+    t: EVENTS.throwLand,
+    d: 1.3,
+    pos: [1.4, 0.45, 0.2],
+    r0: 0.3,
+    r1: 1.7,
+    n: 8,
+    color: '#5b5563',
+    rise: 0.7,
+  },
   { t: 11.98, d: 1.6, pos: [0.0, 0.5, 0.2], r0: 0.4, r1: 2.4, n: 9, color: '#5b5563', rise: 0.7 },
   { t: 15.1, d: 1.5, pos: [2.5, 0.5, 0.5], r0: 0.4, r1: 1.8, n: 8, color: '#5b5563', rise: 0.8 },
   { t: 16.6, d: 1.0, pos: [-2.7, 0.4, -0.2], r0: 0.3, r1: 1.4, n: 6, color: '#5b5563', rise: 0.5 },
@@ -938,7 +1019,7 @@ export const DUST: DustFx[] = [
   },
   { t: 18.9, d: 3.0, pos: [-4.9, 1.6, -0.4], r0: 1.6, r1: 4.2, n: 10, color: '#3d3947', rise: 1.0 },
   {
-    t: 19.86,
+    t: EVENTS.shrineRise[0],
     d: 3.0,
     pos: [-5.2, 0.8, -0.5],
     r0: 0.8,
@@ -947,9 +1028,36 @@ export const DUST: DustFx[] = [
     color: '#2a1c24',
     rise: 1.2,
   },
-  { t: 20.7, d: 3.2, pos: [-4.6, 1.2, -0.4], r0: 1.6, r1: 5.5, n: 14, color: '#3b1420', rise: 0.8 },
-  { t: 24.42, d: 1.4, pos: [1.2, 0.7, 0.57], r0: 0.3, r1: 1.8, n: 7, color: '#4a5a73', rise: 0.7 },
-  { t: 26.3, d: 2.2, pos: [-4.8, 0.7, -0.4], r0: 0.8, r1: 3.4, n: 10, color: '#3d2430', rise: 1.0 },
+  {
+    t: EVENTS.domainGrade[1],
+    d: 3.2,
+    pos: [-4.6, 1.2, -0.4],
+    r0: 1.6,
+    r1: 5.5,
+    n: 14,
+    color: '#3b1420',
+    rise: 0.8,
+  },
+  {
+    t: EVENTS.barrierBreak,
+    d: 1.4,
+    pos: [1.2, 0.7, 0.57],
+    r0: 0.3,
+    r1: 1.8,
+    n: 7,
+    color: '#4a5a73',
+    rise: 0.7,
+  },
+  {
+    t: EVENTS.domainStreetBack,
+    d: 2.2,
+    pos: [-4.8, 0.7, -0.4],
+    r0: 0.8,
+    r1: 3.4,
+    n: 10,
+    color: '#3d2430',
+    rise: 1.0,
+  },
   { t: 28.5, d: 1.2, pos: [-1.0, 0.5, 0.12], r0: 0.3, r1: 1.5, n: 6, color: '#5b5563', rise: 0.6 },
   { t: 28.9, d: 1.2, pos: [-2.4, 0.5, -0.08], r0: 0.3, r1: 1.6, n: 6, color: '#5b5563', rise: 0.6 },
   {
@@ -1065,6 +1173,11 @@ export const KANJI: KanjiFx[] = [
   // Brawl calls
   k(8.52, 8.9, '撃', 'gold', 'slam', 'mid-left', 'xl', { sub: 'IMPACT', rot: -7 }),
   k(9.56, 9.94, '反撃', 'gold', 'slam', 'mid-right', 'xl', { sub: 'COUNTER', rot: 6 }),
+  k(9.8, 10.3, '投', 'crimson', 'brush', 'mid-left', 'lg', { sub: 'THROW', rot: -5 }),
+  k(EVENTS.throwLand, EVENTS.throwLand + 0.46, '砕', 'white', 'slam', 'center', 'md', {
+    sub: 'SLAM',
+    rot: 4,
+  }),
   // Clash lock
   k(10.86, 11.32, '激突', 'white', 'tag', 'top', 'md', { sub: 'CLASH LOCK' }),
   k(11.36, 11.98, '拮抗', 'gold', 'slam', 'top', 'lg', { sub: 'DEADLOCK' }),
@@ -1116,14 +1229,15 @@ export const IMPACT_MARKS: {
   { t: 8.57, d: 0.32, x: 0.43, y: 0.52, color: 'gold', scale: 1.5, kind: 'burst' },
   { t: 9.34, d: 0.26, x: 0.44, y: 0.56, color: 'gold', scale: 1.3, kind: 'slash' },
   { t: 9.6, d: 0.32, x: 0.58, y: 0.52, color: 'gold', scale: 1.4, kind: 'burst' },
+  { t: EVENTS.throwLand, d: 0.34, x: 0.64, y: 0.62, color: 'white', scale: 1.4, kind: 'burst' },
   { t: 10.92, d: 0.24, x: 0.5, y: 0.5, color: 'white', scale: 0.9, kind: 'ring' },
   { t: 11.42, d: 0.2, x: 0.5, y: 0.48, color: 'gold', scale: 0.7, kind: 'star' },
   { t: 11.98, d: 0.38, x: 0.5, y: 0.5, color: 'white', scale: 1.9, kind: 'burst' },
   { t: 15.92, d: 0.26, x: 0.62, y: 0.5, color: 'blue', scale: 1.1, kind: 'ring' },
   { t: 17.74, d: 0.42, x: 0.36, y: 0.5, color: 'red', scale: 2.1, kind: 'burst' },
   { t: 18.1, d: 0.36, x: 0.62, y: 0.56, color: 'crimson', scale: 1.5, kind: 'star' },
-  { t: 19.86, d: 0.36, x: 0.5, y: 0.46, color: 'crimson', scale: 2.0, kind: 'ring' },
-  { t: 24.42, d: 0.34, x: 0.42, y: 0.5, color: 'blue', scale: 1.6, kind: 'burst' },
+  { t: EVENTS.shrineRise[0], d: 0.36, x: 0.5, y: 0.46, color: 'crimson', scale: 2.0, kind: 'ring' },
+  { t: EVENTS.barrierBreak, d: 0.34, x: 0.42, y: 0.5, color: 'blue', scale: 1.6, kind: 'burst' },
   { t: 28.5, d: 0.32, x: 0.42, y: 0.52, color: 'gold', scale: 1.5, kind: 'burst' },
   { t: 30.74, d: 0.5, x: 0.46, y: 0.5, color: 'purple', scale: 2.4, kind: 'burst' },
   { t: 33.86, d: 0.42, x: 0.46, y: 0.52, color: 'blue', scale: 1.9, kind: 'star' },
