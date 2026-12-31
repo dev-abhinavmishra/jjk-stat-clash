@@ -413,7 +413,7 @@ export default function MultiplayerDraft() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(234,179,8,0.1)_0%,transparent_50%)] pointer-events-none z-0"></div>
 
         <div className="z-10 flex flex-col items-center max-w-lg w-full px-4">
-          <div className="bg-zinc-900 border border-yellow-500/30 p-8 rounded-2xl w-full text-center relative overflow-hidden shadow-[0_0_40px_rgba(234,179,8,0.15)]">
+          <div className="bg-zinc-900 border border-yellow-500/30 p-8 rounded-xl w-full text-center relative overflow-hidden">
             <h2 className="text-3xl font-black font-display uppercase tracking-widest text-white mb-2">
               Lobby
             </h2>
@@ -476,7 +476,7 @@ export default function MultiplayerDraft() {
                           onClick={() =>
                             socket.send(JSON.stringify({ type: 'setDraftMode', mode }))
                           }
-                          className={`px-6 py-2 rounded-lg font-bold font-mono text-xs uppercase tracking-widest transition-all ${gameState.draftMode === mode ? 'bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)]' : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'}`}
+                          className={`px-6 py-2 rounded-lg font-bold font-mono text-xs uppercase tracking-widest transition-all ${gameState.draftMode === mode ? 'bg-white text-black ' : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'}`}
                         >
                           {mode}
                         </button>
@@ -743,7 +743,7 @@ export default function MultiplayerDraft() {
                 </p>
               </div>
 
-              <div className="bg-zinc-950/30 border border-zinc-900 rounded-xl p-8 w-full max-w-md backdrop-blur-sm flex flex-col">
+              <div className="bg-zinc-950/30 border border-zinc-900 rounded-xl p-8 w-full max-w-md flex flex-col">
                 <h3 className="text-xl font-bold uppercase mb-4 text-zinc-500">Opponent Bans</h3>
                 <p className="text-xs text-zinc-600 font-mono mb-6 italic">
                   Synchronizing cursed signals...
@@ -831,7 +831,7 @@ export default function MultiplayerDraft() {
                     key={i}
                     className={
                       gameState.roundWins[i] > 0
-                        ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]'
+                        ? 'text-yellow-400'
                         : 'text-zinc-500'
                     }
                   >
@@ -848,10 +848,10 @@ export default function MultiplayerDraft() {
               {gameState.players.map((p: any, index: number) => (
                 <div
                   key={index}
-                  className={`relative transition-all duration-300 ${gameState.draftPhase === 'drafting' && gameState.activePlayer !== index ? 'opacity-70 scale-95 pointer-events-none' : gameState.draftPhase === 'drafting' && gameState.activePlayer === index ? 'ring-4 ring-yellow-500/50 rounded-2xl shadow-[0_0_30px_rgba(234,179,8,0.2)] z-30' : ''}`}
+                  className={`relative transition-all duration-300 ${gameState.draftPhase === 'drafting' && gameState.activePlayer !== index ? 'opacity-70 scale-95 pointer-events-none' : gameState.draftPhase === 'drafting' && gameState.activePlayer === index ? 'ring-4 ring-yellow-500/50 rounded-xl z-30' : ''}`}
                 >
                   {index !== myIndex && gameState.draftPhase === 'drafting' && (
-                    <div className="absolute inset-0 z-50 rounded-2xl pointer-events-auto cursor-not-allowed"></div>
+                    <div className="absolute inset-0 z-50 rounded-xl pointer-events-auto cursor-not-allowed"></div>
                   )}
                   <PlayerCard
                     playerNum={index + 1}
@@ -901,7 +901,7 @@ export default function MultiplayerDraft() {
                   className={`px-12 py-5 rounded-full font-black uppercase text-xl tracking-widest transition-all ${
                     gameState.readyToClash?.[myIndex]
                       ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-red-600 to-red-800 text-white hover:scale-105 shadow-[0_0_30px_rgba(220,38,38,0.4)]'
+                      : 'bg-gradient-to-r from-red-600 to-red-800 text-white hover:scale-105 '
                   }`}
                 >
                   {gameState.readyToClash?.[myIndex]

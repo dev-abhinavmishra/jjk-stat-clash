@@ -101,7 +101,7 @@ export default function CutscenesPage() {
           </div>
           <h1 className="font-display font-black uppercase tracking-[-0.04em] leading-[0.9] text-4xl md:text-6xl text-white">
             Anime{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-b from-red-500 to-red-800">
+            <span className="text-red-500">
               Cutscenes
             </span>
           </h1>
@@ -139,20 +139,17 @@ export default function CutscenesPage() {
             return (
               <article
                 key={cutscene.id}
-                className={`relative overflow-hidden rounded-2xl border p-6 md:p-7 backdrop-blur-sm transition-colors ${
+                className={`relative overflow-hidden rounded-xl border p-6 md:p-7 transition-colors ${
                   ready
-                    ? 'bg-zinc-950/80 border-red-900/50 hover:border-red-500/60 shadow-[0_0_50px_rgba(220,38,38,0.08)]'
+                    ? 'bg-zinc-950/80 border-red-900/50 hover:border-red-500/60'
                     : 'bg-zinc-950/50 border-zinc-800/80'
                 }`}
               >
-                {ready && (
-                  <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 bg-red-600/10 blur-[80px] rounded-full" />
-                )}
                 <div className="relative z-10 flex flex-col md:flex-row md:items-start gap-5">
                   <div
                     className={`shrink-0 w-20 h-20 md:w-24 md:h-24 rounded-xl border flex flex-col items-center justify-center ${
                       ready
-                        ? 'bg-red-950/30 border-red-700/50 shadow-[0_0_28px_rgba(220,38,38,0.18)]'
+                        ? 'bg-red-950/30 border-red-700/50'
                         : 'bg-zinc-900/60 border-zinc-800'
                     }`}
                   >
@@ -213,7 +210,7 @@ export default function CutscenesPage() {
                                   aria-pressed={isSelected}
                                   className={`min-w-9 h-9 px-3 rounded-lg font-mono font-bold text-[10px] uppercase tracking-[0.12em] border transition-all ${
                                     isSelected
-                                      ? 'bg-red-600 border-red-400 text-white shadow-[0_0_18px_rgba(220,38,38,0.45)] scale-105'
+                                      ? 'bg-red-600 border-red-400 text-white scale-105'
                                       : 'bg-zinc-900/70 border-zinc-700 text-zinc-400 hover:border-red-500/60 hover:text-white'
                                   }`}
                                 >
@@ -231,7 +228,7 @@ export default function CutscenesPage() {
                               ? 'WebGL is not available on this device'
                               : `Play ${cutscene.title}${currentOption ? ` — ${currentOption.label}` : ''}`
                           }
-                          className="xl:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all shadow-[0_0_30px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:from-red-600 disabled:hover:to-red-700 shrink-0"
+                          className="xl:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:from-red-600 disabled:hover:to-red-700 shrink-0"
                         >
                           <Play size={16} fill="currentColor" /> Play Cutscene
                         </button>

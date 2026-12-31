@@ -574,7 +574,7 @@ export default function BotDraft() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0 }}
                   onClick={() => setIsSavedDraftsOpen(true)}
-                  className="flex flex-col items-center p-8 rounded-3xl border-2 border-zinc-800 bg-zinc-900/40 backdrop-blur-sm transition-all duration-500 group relative overflow-hidden hover:border-zinc-600 hover:bg-zinc-800/50"
+                  className="flex flex-col items-center p-8 rounded-xl border-2 border-zinc-800 bg-zinc-900/40 transition-all duration-500 group relative overflow-hidden hover:border-zinc-600 hover:bg-zinc-800/50"
                   whileHover={{ y: -10 }}
                 >
                   <div className="mb-6 transform group-hover:scale-110 transition-transform duration-500">
@@ -622,7 +622,7 @@ export default function BotDraft() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.1 }}
                     onClick={() => setDifficulty(diff.id as any)}
-                    className={`flex flex-col items-center p-8 rounded-3xl border-2 bg-zinc-900/40 backdrop-blur-sm transition-all duration-500 group relative overflow-hidden ${diff.color} ${diff.bg}`}
+                    className={`flex flex-col items-center p-8 rounded-xl border-2 bg-zinc-900/40 transition-all duration-500 group relative overflow-hidden ${diff.color} ${diff.bg}`}
                     style={{ boxShadow: `0 0 0 transparent` }}
                     whileHover={{ y: -10, boxShadow: `0 20px 40px ${diff.glow}` }}
                   >
@@ -682,7 +682,7 @@ export default function BotDraft() {
                       setDraftMode('normal');
                       setActiveOverlay('startToBan');
                     }}
-                    className="flex flex-col items-center p-8 bg-black/60 border border-zinc-800 rounded-2xl hover:border-blue-500 transition-all group cursor-pointer pointer-events-auto"
+                    className="flex flex-col items-center p-8 bg-black/60 border border-zinc-800 rounded-xl hover:border-blue-500 transition-all group cursor-pointer pointer-events-auto"
                   >
                     <Target
                       className="text-zinc-500 group-hover:text-blue-500 mb-4 transition-colors"
@@ -703,7 +703,7 @@ export default function BotDraft() {
                       setDraftMode('gamble');
                       setDraftPhase('gambleConfig');
                     }}
-                    className="flex flex-col items-center p-8 bg-black/60 border border-zinc-800 rounded-2xl hover:border-yellow-500 transition-all group cursor-pointer pointer-events-auto"
+                    className="flex flex-col items-center p-8 bg-black/60 border border-zinc-800 rounded-xl hover:border-yellow-500 transition-all group cursor-pointer pointer-events-auto"
                   >
                     <Dices
                       className="text-zinc-500 group-hover:text-yellow-500 mb-4 transition-colors"
@@ -774,13 +774,13 @@ export default function BotDraft() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 1.1 }}
                   transition={{ type: 'spring', damping: 20, stiffness: 100 }}
-                  className="flex flex-col items-center gap-5 w-full max-w-xl bg-black/90 backdrop-blur-xl border border-yellow-500/20 p-6 rounded-2xl shadow-[0_0_50px_rgba(234,179,8,0.15)] relative overflow-y-auto max-h-[85vh] custom-scrollbar"
+                  className="flex flex-col items-center gap-5 w-full max-w-xl bg-black/90 border border-yellow-500/20 p-6 rounded-xl relative overflow-y-auto max-h-[85vh] custom-scrollbar"
                 >
                   <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent opacity-50"></div>
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(234,179,8,0.1)_0%,transparent_70%)] pointer-events-none"></div>
 
                   <div className="text-center z-10 relative">
-                    <h2 className="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-yellow-300 via-yellow-500 to-amber-700 uppercase tracking-widest font-display flex items-center justify-center gap-3 drop-shadow-[0_0_15px_rgba(234,179,8,0.3)]">
+                    <h2 className="text-3xl md:text-4xl font-black uppercase tracking-widest font-display flex items-center justify-center gap-3 text-yellow-500">
                       <Dices size={32} className="text-yellow-500" />
                       Cursed Lottery
                     </h2>
@@ -924,7 +924,7 @@ export default function BotDraft() {
                       primeAudio();
                       setActiveOverlay('startToBan');
                     }}
-                    className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] shadow-[0_0_30px_rgba(234,179,8,0.3)] hover:shadow-[0_0_50px_rgba(234,179,8,0.5)] z-10 text-lg"
+                    className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] hover: z-10 text-lg"
                   >
                     Confirm Vow
                   </motion.button>
@@ -973,10 +973,10 @@ export default function BotDraft() {
                   {players.map((draft, index) => (
                     <div
                       key={index}
-                      className={`relative ${activePlayer !== index ? 'opacity-60 pointer-events-none' : 'ring-4 ring-blue-500/50 rounded-2xl shadow-[0_0_30px_rgba(59,130,246,0.2)]'}`}
+                      className={`relative ${activePlayer !== index ? 'opacity-60 pointer-events-none' : 'ring-4 ring-blue-500/50 rounded-xl '}`}
                     >
                       {index === 1 && activePlayer === 1 && !allSelected && (
-                        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm rounded-2xl">
+                        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 rounded-xl">
                           <div className="bg-zinc-900 border border-red-500 p-4 rounded-xl flex items-center gap-3 animate-pulse">
                             <Cpu className="text-red-500" />
                             <span className="font-mono text-white font-bold">
@@ -1193,13 +1193,13 @@ export default function BotDraft() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSaveConfirmOpen(false)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
+              className="absolute inset-0 bg-black/90"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-md bg-[#0a0a0a] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+              className="relative w-full max-w-md bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col"
             >
               <div className="p-6 border-b border-zinc-800 bg-[#050505]">
                 <h2 className="text-xl font-black font-display text-white uppercase tracking-tighter">
@@ -1239,13 +1239,13 @@ export default function BotDraft() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSavedDraftsOpen(false)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
+              className="absolute inset-0 bg-black/90"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+              className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             >
               <div className="p-6 border-b border-zinc-800 flex items-center justify-between bg-[#050505]">
                 <h2 className="text-xl font-black font-display text-white uppercase tracking-tighter">

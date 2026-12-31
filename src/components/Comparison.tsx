@@ -565,7 +565,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
             initial={{ opacity: 0, y: -50, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.8 }}
-            className="fixed top-8 left-1/2 -translate-x-1/2 z-[9999] bg-yellow-950 border border-yellow-500/50 px-8 py-4 rounded-2xl shadow-[0_0_40px_rgba(234,179,8,0.3)] flex items-center gap-4"
+            className="fixed top-8 left-1/2 -translate-x-1/2 z-[9999] bg-yellow-950 border border-yellow-500/50 px-8 py-4 rounded-xl flex items-center gap-4"
           >
             <Sparkles className="text-yellow-400" size={24} />
             <div>
@@ -578,8 +578,8 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         )}
       </AnimatePresence>
 
-      <div className="relative flex flex-wrap justify-center gap-4 items-center bg-[#0a0a0a]/80 backdrop-blur-md border border-red-900/40 shadow-[0_0_20px_rgba(220,38,38,0.2)] px-6 py-3 rounded-2xl mb-4">
-        <div className="absolute inset-0 bg-red-950/5 rounded-2xl pointer-events-none"></div>
+      <div className="relative flex flex-wrap justify-center gap-4 items-center bg-[#0a0a0a]/80 border border-red-900/40 px-6 py-3 rounded-xl mb-4">
+        <div className="absolute inset-0 bg-red-950/5 rounded-xl pointer-events-none"></div>
         {namedPlayers.map((p, i) => (
           <div key={i} className="flex gap-3 items-center relative z-10">
             <div className="flex flex-col items-end">
@@ -595,7 +595,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                 size={16}
                 className={displayWins[i] > 0 ? 'text-yellow-500 animate-pulse' : 'text-zinc-700'}
               />
-              <span className="font-display font-black text-red-500 text-2xl drop-shadow-[0_0_8px_rgba(220,38,38,0.6)]">
+              <span className="font-display font-black text-red-500 text-2xl">
                 {displayWins[i] || 0}
                 <span className="text-xs ml-1 text-red-900/60 uppercase">Wins</span>
               </span>
@@ -634,7 +634,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                   <div
                     className={`relative bg-[#0a0a0a] border-2 ${players.length > 4 ? 'w-10 h-10 md:w-16 md:h-16 lg:w-20 lg:h-20' : 'w-16 h-16 md:w-24 md:h-24 lg:w-32 lg:h-32'} rounded-full flex items-center justify-center transition-all duration-700 ${
                       isFinished && getWinners().includes(i)
-                        ? 'border-yellow-500 shadow-[0_0_40px_rgba(234,179,8,0.4)] scale-110'
+                        ? 'border-yellow-500  scale-110'
                         : 'border-zinc-800 shadow-inner'
                     }`}
                   >
@@ -642,7 +642,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.02)_50%,transparent_75%,transparent_100%)] bg-[length:10px_10px] rounded-full pointer-events-none"></div>
 
                     <span
-                      className={`${players.length > 4 ? 'text-xs md:text-xl lg:text-3xl' : 'text-xl md:text-3xl lg:text-5xl'} font-black font-display transition-colors duration-700 mt-1 ${isFinished && getWinners().includes(i) ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(234,179,8,0.8)]' : 'text-zinc-600'}`}
+                      className={`${players.length > 4 ? 'text-xs md:text-xl lg:text-3xl' : 'text-xl md:text-3xl lg:text-5xl'} font-black font-display transition-colors duration-700 mt-1 ${isFinished && getWinners().includes(i) ? 'text-yellow-400' : 'text-zinc-600'}`}
                     >
                       {namedPlayers[i].playerName
                         ? namedPlayers[i].playerName.substring(0, 2).toUpperCase()
@@ -687,7 +687,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-[#050505] border border-red-900/30 rounded-2xl p-8 relative overflow-hidden"
+                className="bg-[#050505] border border-red-900/30 rounded-xl p-8 relative overflow-hidden"
               >
                 {/* Background scanner line animation */}
                 <motion.div
@@ -774,7 +774,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     {!showExpansionConfirm ? (
                       <button
                         onClick={() => setShowExpansionConfirm(true)}
-                        className="bg-red-600 hover:bg-red-700 text-white font-black font-display py-5 px-20 rounded-full text-2xl uppercase tracking-[0.3em] shadow-[0_0_50px_rgba(220,38,38,0.3)] transition-all hover:scale-110 flex items-center gap-4 group relative overflow-hidden"
+                        className="bg-red-600 hover:bg-red-700 text-white font-black font-display py-5 px-20 rounded-full text-2xl uppercase tracking-[0.3em] transition-all hover:scale-110 flex items-center gap-4 group relative overflow-hidden"
                       >
                         <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
                         <Swords
@@ -784,11 +784,11 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                         <span className="relative z-10 font-black italic">Initiate Expansion</span>
                       </button>
                     ) : (
-                      <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center">
+                      <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center">
                         <motion.div
                           initial={{ opacity: 0, scale: 0.9, y: 20 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
-                          className="flex flex-col items-center gap-6 bg-zinc-950 border border-red-500/50 p-10 rounded-3xl shadow-[0_0_100px_rgba(220,38,38,0.3)] relative"
+                          className="flex flex-col items-center gap-6 bg-zinc-950 border border-red-500/50 p-10 rounded-xl relative"
                         >
                           <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent"></div>
                           <Swords size={48} className="text-red-500 mb-2 animate-pulse" />
@@ -819,7 +819,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                                   startComparison();
                                 }
                               }}
-                              className="flex-1 py-4 bg-red-600 text-white font-black uppercase tracking-[0.2em] rounded-xl hover:bg-red-500 transition-colors shadow-[0_0_30px_rgba(220,38,38,0.5)]"
+                              className="flex-1 py-4 bg-red-600 text-white font-black uppercase tracking-[0.2em] rounded-xl hover:bg-red-500 transition-colors"
                             >
                               Yes, Expand!
                             </button>
@@ -921,7 +921,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           initial={{ opacity: 0, scale: 0.5, y: 50 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.5 }}
-          className="mt-8 flex flex-col items-center gap-6 bg-[#0a0a0a] border-2 border-yellow-500/50 p-12 rounded-2xl shadow-[0_0_80px_rgba(234,179,8,0.2)] relative overflow-hidden group"
+          className="mt-8 flex flex-col items-center gap-6 bg-[#0a0a0a] border-2 border-yellow-500/50 p-12 rounded-xl relative overflow-hidden group"
         >
           {/* Animated Background Elements */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(234,179,8,0.15)_0%,transparent_70%)] pointer-events-none"></div>
@@ -947,12 +947,12 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 10, ease: 'linear' }}
-            className="absolute -top-32 -left-32 w-64 h-64 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none"
+            className="absolute -top-32 -left-32 w-64 h-64 bg-yellow-500/10 rounded-full pointer-events-none"
           />
           <motion.div
             animate={{ rotate: -360 }}
             transition={{ repeat: Infinity, duration: 15, ease: 'linear' }}
-            className="absolute -bottom-32 -right-32 w-80 h-80 bg-red-500/10 rounded-full blur-3xl pointer-events-none"
+            className="absolute -bottom-32 -right-32 w-80 h-80 bg-red-500/10 rounded-full pointer-events-none"
           />
 
           <motion.div
@@ -968,12 +968,12 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           >
             <Trophy
               size={80}
-              className="text-yellow-500 drop-shadow-[0_0_30px_rgba(234,179,8,0.8)] relative z-10"
+              className="text-yellow-500 relative z-10"
             />
           </motion.div>
 
           <div className="text-center relative z-10">
-            <h2 className="text-6xl md:text-7xl font-black font-display text-white mb-4 tracking-wider uppercase drop-shadow-md">
+            <h2 className="text-6xl md:text-7xl font-black font-display text-white mb-4 tracking-wider uppercase">
               {(getWinners().length > 1 ? 'DRAW!' : 'WINNER!').split('').map((ch, i) => (
                 <motion.span
                   key={i}
@@ -985,7 +985,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                     stiffness: 220,
                     damping: 14,
                   }}
-                  className="inline-block drop-shadow-[0_0_18px_rgba(234,179,8,0.35)]"
+                  className="inline-block"
                 >
                   {ch}
                 </motion.span>
@@ -995,7 +995,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1, duration: 0.5 }}
-              className="text-4xl md:text-5xl font-black font-display text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 uppercase tracking-widest drop-shadow-[0_0_15px_rgba(234,179,8,0.4)]"
+              className="text-4xl md:text-5xl font-black font-display uppercase tracking-widest text-yellow-500"
             >
               {getWinners()
                 .map((i) => playerDisplayName(players[i], i, playerNames))
@@ -1055,11 +1055,11 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               )}
             </div>
           ) : (
-            <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center">
+            <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center">
               <motion.div
                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                className="flex flex-col items-center gap-6 bg-zinc-950 border border-yellow-500/50 p-10 rounded-3xl shadow-[0_0_100px_rgba(234,179,8,0.2)] relative"
+                className="flex flex-col items-center gap-6 bg-zinc-950 border border-yellow-500/50 p-10 rounded-xl relative"
               >
                 <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent"></div>
                 <Trophy size={48} className="text-yellow-500 mb-2 animate-pulse" />
@@ -1076,7 +1076,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                       setHasClickedReset(true);
                       onReset(getWinners(), scores);
                     }}
-                    className="flex-1 py-4 bg-yellow-500 text-black font-black uppercase tracking-[0.2em] rounded-xl hover:bg-yellow-400 transition-colors shadow-[0_0_30px_rgba(234,179,8,0.3)]"
+                    className="flex-1 py-4 bg-yellow-500 text-black font-black uppercase tracking-[0.2em] rounded-xl hover:bg-yellow-400 transition-colors"
                   >
                     Confirm
                   </button>
@@ -1092,11 +1092,11 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           )}
 
           {showPlayAgainConfirm && (
-            <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center">
+            <div className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center">
               <motion.div
                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                className="flex flex-col items-center gap-6 bg-zinc-950 border border-green-500/50 p-10 rounded-3xl shadow-[0_0_100px_rgba(34,197,94,0.2)] relative"
+                className="flex flex-col items-center gap-6 bg-zinc-950 border border-green-500/50 p-10 rounded-xl relative"
               >
                 <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-transparent via-green-500 to-transparent"></div>
                 <Swords size={48} className="text-green-500 mb-2" />
@@ -1112,7 +1112,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                       setShowPlayAgainConfirm(false);
                       onPlayAgain?.();
                     }}
-                    className="flex-1 py-4 bg-green-500 text-black font-black uppercase tracking-[0.2em] rounded-xl hover:bg-green-400 transition-colors shadow-[0_0_30px_rgba(34,197,94,0.3)]"
+                    className="flex-1 py-4 bg-green-500 text-black font-black uppercase tracking-[0.2em] rounded-xl hover:bg-green-400 transition-colors"
                   >
                     Confirm
                   </button>

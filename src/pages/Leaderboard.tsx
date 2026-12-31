@@ -86,7 +86,7 @@ export default function Leaderboard() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl overflow-hidden"
+          className="bg-zinc-950/80 border border-zinc-800 rounded-xl overflow-hidden"
         >
           {/* Table Header */}
           <div className="grid grid-cols-12 gap-4 p-6 border-b border-zinc-800 bg-zinc-900/50 font-mono text-xs uppercase tracking-widest text-zinc-500">

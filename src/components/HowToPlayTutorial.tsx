@@ -52,14 +52,14 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/90 backdrop-blur-md"
+            className="absolute inset-0 bg-black/90"
           />
 
           <motion.div
             initial={{ scale: 0.9, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, y: 20, opacity: 0 }}
-            className="relative w-full max-w-4xl h-[90vh] bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col shadow-[0_0_50px_rgba(0,0,0,1)]"
+            className="relative w-full max-w-4xl h-[90vh] bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="p-6 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50 shrink-0">
@@ -99,7 +99,7 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
                   {activeTab === tab.id && (
                     <motion.div
                       layoutId="htpTab"
-                      className="absolute bottom-0 left-0 right-0 h-1 bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.5)]"
+                      className="absolute bottom-0 left-0 right-0 h-1 bg-red-600"
                     />
                   )}
                 </button>
@@ -110,7 +110,7 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
             <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
               {activeTab === 'overview' && (
                 <div className="max-w-3xl mx-auto space-y-8">
-                  <div className="bg-gradient-to-br from-red-950/30 to-zinc-900/50 rounded-2xl p-8 border border-red-900/20 text-center">
+                  <div className="bg-gradient-to-br from-red-950/30 to-zinc-900/50 rounded-xl p-8 border border-red-900/20 text-center">
                     <Swords className="mx-auto text-red-500 mb-4" size={48} />
                     <h3 className="text-3xl font-black font-display text-white uppercase tracking-tight mb-4">
                       What is JJK Stat Clash?
@@ -466,7 +466,7 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
 
               {activeTab === 'synergies' && (
                 <div className="max-w-3xl mx-auto space-y-8">
-                  <div className="bg-gradient-to-br from-yellow-950/20 to-zinc-900/40 rounded-2xl p-8 border border-yellow-900/20">
+                  <div className="bg-gradient-to-br from-yellow-950/20 to-zinc-900/40 rounded-xl p-8 border border-yellow-900/20">
                     <Zap className="text-yellow-500 mb-4" size={36} />
                     <h3 className="text-2xl font-black font-display text-white uppercase mb-3">
                       How Synergies Work
@@ -541,7 +541,7 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
 
               {activeTab === 'gamble' && (
                 <div className="max-w-3xl mx-auto space-y-8">
-                  <div className="bg-gradient-to-br from-green-950/20 to-zinc-900/40 rounded-2xl p-8 border border-green-900/20">
+                  <div className="bg-gradient-to-br from-green-950/20 to-zinc-900/40 rounded-xl p-8 border border-green-900/20">
                     <Dices className="text-green-500 mb-4" size={36} />
                     <h3 className="text-2xl font-black font-display text-white uppercase mb-3">
                       Gambling Mode
@@ -661,7 +661,7 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
 
               {activeTab === 'tips' && (
                 <div className="max-w-3xl mx-auto space-y-8">
-                  <div className="bg-gradient-to-br from-red-950/20 to-zinc-900/40 rounded-2xl p-8 border border-red-900/20">
+                  <div className="bg-gradient-to-br from-red-950/20 to-zinc-900/40 rounded-xl p-8 border border-red-900/20">
                     <Trophy className="text-yellow-500 mb-4" size={36} />
                     <h3 className="text-2xl font-black font-display text-white uppercase mb-3">
                       Pro Strategies

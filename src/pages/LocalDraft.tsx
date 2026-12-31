@@ -593,13 +593,13 @@ export default function LocalDraft() {
       </div>
 
       {draftPhase !== 'start' && (
-        <header className="w-full py-3 md:py-4 border-b border-zinc-900/80 bg-[#050505]/80 backdrop-blur-xl sticky top-0 z-40">
+        <header className="w-full py-3 md:py-4 border-b border-zinc-900/80 bg-[#050505]/80 sticky top-0 z-40">
           <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-2 md:gap-4">
             <div
               className="flex flex-col items-center md:items-start cursor-pointer"
               onClick={() => navigate('/play')}
             >
-              <h1 className="text-2xl md:text-3xl font-display font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400 uppercase tracking-wide drop-shadow-[0_0_15px_rgba(220,38,38,0.3)] pr-1 hover:from-red-500 hover:to-red-300 transition-all">
+              <h1 className="text-2xl md:text-3xl font-display font-black uppercase tracking-wide pr-1 transition-all text-red-500">
                 JJK DRAFT
               </h1>
               <p className="text-zinc-500 font-mono text-[10px] md:text-xs tracking-widest uppercase hover:text-zinc-400 transition-colors">
@@ -621,7 +621,7 @@ export default function LocalDraft() {
                   disabled={!allSelected}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold font-display uppercase tracking-wider transition-all ${
                     allSelected
-                      ? 'bg-red-600 hover:bg-red-700 text-white shadow-[0_0_20px_rgba(220,38,38,0.4)] hover:scale-105'
+                      ? 'bg-red-600 hover:bg-red-700 text-white  hover:scale-105'
                       : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                   }`}
                 >
@@ -655,7 +655,7 @@ export default function LocalDraft() {
                   key={i}
                   className={
                     roundWins[i] > 0
-                      ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]'
+                      ? 'text-yellow-400'
                       : 'text-zinc-500'
                   }
                 >
@@ -695,7 +695,7 @@ export default function LocalDraft() {
               >
                 JJK
                 <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-b from-red-500 to-red-800 drop-shadow-[0_0_20px_rgba(220,38,38,0.4)] px-2">
+                <span className="px-2 text-red-500">
                   DRAFT
                 </span>
               </motion.div>
@@ -727,7 +727,7 @@ export default function LocalDraft() {
                       setDraftMode('normal');
                       setActiveOverlay('startToBan');
                     }}
-                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-red-900/30 hover:border-red-500 rounded-2xl transition-all duration-300 hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] hover:scale-[1.02] active:scale-[0.98]"
+                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-red-900/30 hover:border-red-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-br from-red-600/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     <div className="absolute top-0 left-0 w-1 h-full bg-red-600 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -755,7 +755,7 @@ export default function LocalDraft() {
                       setDraftMode('gamble');
                       setDraftPhase('gambleConfig');
                     }}
-                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-yellow-900/30 hover:border-yellow-500 rounded-2xl transition-all duration-300 hover:shadow-[0_0_30px_rgba(234,179,8,0.2)] hover:scale-[1.02] active:scale-[0.98]"
+                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-yellow-900/30 hover:border-yellow-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-br from-yellow-600/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     <div className="absolute top-0 left-0 w-1 h-full bg-yellow-600 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -780,7 +780,7 @@ export default function LocalDraft() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 2.0, duration: 0.6 }}
                     onClick={() => navigate('/play/bot')}
-                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-blue-900/30 hover:border-blue-500 rounded-2xl transition-all duration-300 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] hover:scale-[1.02] active:scale-[0.98]"
+                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-blue-900/30 hover:border-blue-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     <div className="absolute top-0 left-0 w-1 h-full bg-blue-600 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -805,7 +805,7 @@ export default function LocalDraft() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 2.1, duration: 0.6 }}
                     onClick={() => navigate('/play/multiplayer')}
-                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-purple-900/30 hover:border-purple-500 rounded-2xl transition-all duration-300 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:scale-[1.02] active:scale-[0.98]"
+                    className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-purple-900/30 hover:border-purple-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <div className="absolute inset-0 bg-gradient-to-br from-purple-600/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     <div className="absolute top-0 left-0 w-1 h-full bg-purple-600 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -860,7 +860,7 @@ export default function LocalDraft() {
                       transition={{ duration: 0.3, ease: 'easeInOut' }}
                       className="overflow-hidden"
                     >
-                      <div className="bg-zinc-900/40 border border-zinc-800 p-5 rounded-2xl backdrop-blur-sm">
+                      <div className="bg-zinc-900/40 border border-zinc-800 p-5 rounded-xl">
                         <div className="flex flex-col gap-4">
                           <div className="flex items-center justify-between">
                             <label className="text-xs font-mono text-zinc-400 uppercase tracking-wider">
@@ -933,7 +933,7 @@ export default function LocalDraft() {
                 transition={{ duration: 3, delay: 0.5, ease: 'easeOut' }}
                 className="absolute inset-0 flex items-center justify-center pointer-events-none -z-10 overflow-hidden"
               >
-                <div className="text-[400px] md:text-[600px] font-black font-display rotate-12 leading-none text-white blur-[4px]">
+                <div className="text-[400px] md:text-[600px] font-black font-display rotate-12 leading-none text-white">
                   呪
                 </div>
               </motion.div>
@@ -1007,13 +1007,13 @@ export default function LocalDraft() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 1.1 }}
                 transition={{ type: 'spring', damping: 20, stiffness: 100 }}
-                className="flex flex-col items-center gap-5 w-full max-w-xl bg-black/90 backdrop-blur-xl border border-yellow-500/20 p-6 rounded-2xl shadow-[0_0_50px_rgba(234,179,8,0.15)] relative overflow-y-auto max-h-[85vh] custom-scrollbar"
+                className="flex flex-col items-center gap-5 w-full max-w-xl bg-black/90 border border-yellow-500/20 p-6 rounded-xl relative overflow-y-auto max-h-[85vh] custom-scrollbar"
               >
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent opacity-50"></div>
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(234,179,8,0.1)_0%,transparent_70%)] pointer-events-none"></div>
 
                 <div className="text-center z-10 relative">
-                  <h2 className="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-yellow-300 via-yellow-500 to-amber-700 uppercase tracking-widest font-display flex items-center justify-center gap-3 drop-shadow-[0_0_15px_rgba(234,179,8,0.3)]">
+                  <h2 className="text-3xl md:text-4xl font-black uppercase tracking-widest font-display flex items-center justify-center gap-3 text-yellow-500">
                     <Dices size={32} className="text-yellow-500" />
                     Cursed Lottery
                   </h2>
@@ -1157,7 +1157,7 @@ export default function LocalDraft() {
                     primeAudio();
                     setActiveOverlay('startToBan');
                   }}
-                  className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] shadow-[0_0_30px_rgba(234,179,8,0.3)] hover:shadow-[0_0_50px_rgba(234,179,8,0.5)] z-10 text-lg"
+                  className="mt-4 w-full py-4 bg-[linear-gradient(45deg,#b45309,#eab308,#b45309)] bg-[length:200%_auto] text-black font-black uppercase tracking-[0.3em] rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98] animate-[gradient_3s_ease_infinite] hover: z-10 text-lg"
                 >
                   Confirm Vow
                 </motion.button>
@@ -1505,13 +1505,13 @@ export default function LocalDraft() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSaveConfirmOpen(false)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
+              className="absolute inset-0 bg-black/90"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-md bg-[#0a0a0a] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+              className="relative w-full max-w-md bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col"
             >
               <div className="p-6 border-b border-zinc-800 bg-[#050505]">
                 <h2 className="text-xl font-black font-display text-white uppercase tracking-tighter">
@@ -1551,13 +1551,13 @@ export default function LocalDraft() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsSavedDraftsOpen(false)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
+              className="absolute inset-0 bg-black/90"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+              className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             >
               <div className="p-6 border-b border-zinc-800 flex items-center justify-between bg-[#050505]">
                 <h2 className="text-xl font-black font-display text-white uppercase tracking-tighter">

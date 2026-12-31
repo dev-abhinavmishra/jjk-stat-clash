@@ -22,13 +22,13 @@ export function LoadingSpinner({
         <motion.div
           animate={{ rotate: -360 }}
           transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
-          className="absolute inset-2 rounded-full border-2 border-transparent border-t-red-500 border-r-red-500/60 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+          className="absolute inset-2 rounded-full border-2 border-transparent border-t-red-500 border-r-red-500/60"
         />
         {/* Core kanji */}
         <motion.span
           animate={{ opacity: [0.4, 1, 0.4], scale: [0.95, 1.05, 0.95] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-          className="font-black font-display text-red-500 text-xl select-none drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]"
+          className="font-black font-display text-red-500 text-xl select-none"
         >
           呪
         </motion.span>

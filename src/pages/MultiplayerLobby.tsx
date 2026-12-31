@@ -61,7 +61,7 @@ export default function MultiplayerLobby() {
       <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="z-10 flex flex-col items-center bg-zinc-950/60 p-12 rounded-3xl border border-zinc-800/50 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] relative overflow-hidden"
+        className="z-10 flex flex-col items-center bg-zinc-950/60 p-12 rounded-xl border border-zinc-800/50 relative overflow-hidden"
       >
         {/* Animated Scanning Bar */}
         <motion.div
@@ -89,7 +89,7 @@ export default function MultiplayerLobby() {
           <div className="flex flex-col gap-6 w-full max-w-sm">
             <button
               onClick={createRoom}
-              className="group w-full bg-yellow-600 hover:bg-yellow-500 text-black font-black uppercase tracking-[0.2em] py-5 rounded-xl flex items-center justify-center gap-3 transition-all shadow-[0_0_30px_rgba(234,179,8,0.3)] hover:scale-[1.02] active:scale-95"
+              className="group w-full bg-yellow-600 hover:bg-yellow-500 text-black font-black uppercase tracking-[0.2em] py-5 rounded-xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-95"
             >
               <Users size={24} className="group-hover:rotate-12 transition-transform" />
               <span>Initiate New Draft</span>
@@ -153,7 +153,7 @@ export default function MultiplayerLobby() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center"
+            className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center"
           >
             <div className="relative">
               <motion.div

@@ -34,7 +34,7 @@ export const GameFooter: React.FC<GameFooterProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ delay: 2.6, duration: 0.6 }}
-      className="w-full border-t border-zinc-900/80 bg-[#050505]/60 backdrop-blur-sm relative z-30"
+      className="w-full border-t border-zinc-900/80 bg-[#050505]/60 relative z-30"
     >
       <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="flex flex-col items-center md:items-start">

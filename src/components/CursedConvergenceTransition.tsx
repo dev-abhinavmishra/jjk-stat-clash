@@ -118,7 +118,7 @@ function LegacyCursedConvergence({
                     ? { duration: 0.4, ease: 'easeIn' }
                     : { duration: 0.6, delay: i * 0.1, ease: [0.19, 1, 0.22, 1] }
                 }
-                className="absolute inset-0 shadow-[inset_0_0_150px_rgba(0,0,0,0.9)] overflow-hidden"
+                className="absolute inset-0 overflow-hidden"
                 style={{
                   backgroundColor: color,
                   clipPath: `polygon(${tl}% 0%, ${tr}% 0%, ${br}% 100%, ${bl}% 100%)`,
@@ -148,7 +148,7 @@ function LegacyCursedConvergence({
                     }}
                   />
                   <motion.div
-                    className="absolute w-2 md:w-3 h-[200%] bg-white transform -skew-x-[15deg] shadow-[0_0_20px_rgba(255,255,255,0.8)]"
+                    className="absolute w-2 md:w-3 h-[200%] bg-white transform -skew-x-[15deg]"
                     style={{
                       left: '50%',
                       marginLeft: `${slant}%`,
@@ -193,7 +193,7 @@ function LegacyCursedConvergence({
                     className="absolute bottom-24 inset-x-0 flex justify-center pointer-events-none"
                   >
                     <span
-                      className="font-mono font-black text-[10px] md:text-xs uppercase tracking-[0.35em] text-white/90 bg-black/60 border border-white/20 px-3 py-1 rounded-full backdrop-blur-sm"
+                      className="font-mono font-black text-[10px] md:text-xs uppercase tracking-[0.35em] text-white/90 bg-black/60 border border-white/20 px-3 py-1 rounded-full"
                       style={{ boxShadow: `0 0 18px ${color}` }}
                     >
                       {p.playerName || `Player ${i + 1}`}
@@ -224,7 +224,6 @@ function LegacyCursedConvergence({
                   stroke="rgba(0,0,0,0.8)"
                   strokeWidth="0.5"
                   vectorEffect="non-scaling-stroke"
-                  className="drop-shadow-[0_0_10px_rgba(0,0,0,1)]"
                 />
               );
             })}
@@ -357,17 +356,17 @@ function LegacyCursedConvergence({
           className="flex flex-col items-center"
         >
           {/* Kanji Block */}
-          <div className="relative px-16 md:px-24 py-8 bg-black border-y-[10px] border-white transform skew-x-[15deg] shadow-[0_0_100px_rgba(255,255,255,0.6)] backdrop-blur-sm">
+          <div className="relative px-16 md:px-24 py-8 bg-black border-y-[10px] border-white transform skew-x-[15deg]">
             {/* Echo layers */}
             <motion.span
               aria-hidden
               animate={{ x: [0, -14, 0], opacity: [0, 0.6, 0] }}
               transition={{ duration: 0.5, delay: 2.7, repeat: 1 }}
-              className="absolute inset-0 flex items-center justify-center text-[5rem] md:text-[9rem] font-black font-display uppercase tracking-tighter italic -skew-x-[15deg] leading-none text-red-600 blur-[4px] select-none"
+              className="absolute inset-0 flex items-center justify-center text-[5rem] md:text-[9rem] font-black font-display uppercase tracking-tighter italic -skew-x-[15deg] leading-none text-red-600 select-none"
             >
               戦闘開始
             </motion.span>
-            <span className="relative text-[5rem] md:text-[9rem] font-black font-display uppercase tracking-tighter italic block -skew-x-[15deg] leading-none text-transparent bg-clip-text bg-gradient-to-b from-white to-zinc-400 drop-shadow-[0_0_20px_rgba(255,255,255,1)]">
+            <span className="relative text-[5rem] md:text-[9rem] font-black font-display uppercase tracking-tighter italic block -skew-x-[15deg] leading-none text-zinc-400">
               戦闘開始
             </span>
           </div>
@@ -379,7 +378,7 @@ function LegacyCursedConvergence({
             transition={{ delay: 2.75, duration: 0.3 }}
             className="mt-8 flex flex-col items-center"
           >
-            <div className="bg-white px-10 py-3 transform skew-x-[15deg] shadow-[0_0_60px_rgba(255,255,255,0.9)]">
+            <div className="bg-white px-10 py-3 transform skew-x-[15deg]">
               <span className="text-2xl md:text-5xl font-mono font-black text-black uppercase tracking-[0.3em] block -skew-x-[15deg]">
                 CURSED CONVERGENCE
               </span>

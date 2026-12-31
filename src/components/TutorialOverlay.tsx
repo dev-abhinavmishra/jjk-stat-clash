@@ -84,13 +84,13 @@ export function TutorialOverlay({ isOpen, onClose, currentPhase }: TutorialOverl
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4"
       >
         <motion.div
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden"
+          className="relative w-full max-w-lg bg-[#0a0a0a] border border-zinc-800 rounded-xl shadow-2xl overflow-hidden"
         >
           {/* Header */}
           <div className="p-6 border-b border-zinc-800 bg-[#050505] flex items-center justify-between">
@@ -118,7 +118,7 @@ export function TutorialOverlay({ isOpen, onClose, currentPhase }: TutorialOverl
           {/* Content */}
           <div className="p-8">
             <div className="flex flex-col items-center text-center gap-6">
-              <div className="w-20 h-20 bg-zinc-900 rounded-2xl flex items-center justify-center border border-zinc-800">
+              <div className="w-20 h-20 bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-800">
                 {currentStep.icon}
               </div>
               <div>

@@ -21,49 +21,49 @@ const playerAccents = [
     text: 'text-red-500',
     bg: 'bg-red-500',
     border: 'border-red-500/50',
-    glow: 'shadow-[0_0_25px_rgba(239,68,68,0.15)]',
+    glow: '',
   },
   {
     text: 'text-blue-500',
     bg: 'bg-blue-500',
     border: 'border-blue-500/50',
-    glow: 'shadow-[0_0_25px_rgba(59,130,246,0.15)]',
+    glow: '',
   },
   {
     text: 'text-green-500',
     bg: 'bg-green-500',
     border: 'border-green-500/50',
-    glow: 'shadow-[0_0_25px_rgba(34,197,94,0.15)]',
+    glow: '',
   },
   {
     text: 'text-purple-500',
     bg: 'bg-purple-500',
     border: 'border-purple-500/50',
-    glow: 'shadow-[0_0_25px_rgba(168,85,247,0.15)]',
+    glow: '',
   },
   {
     text: 'text-yellow-500',
     bg: 'bg-yellow-500',
     border: 'border-yellow-500/50',
-    glow: 'shadow-[0_0_25px_rgba(234,179,8,0.15)]',
+    glow: '',
   },
   {
     text: 'text-orange-500',
     bg: 'bg-orange-500',
     border: 'border-orange-500/50',
-    glow: 'shadow-[0_0_25px_rgba(249,115,22,0.15)]',
+    glow: '',
   },
   {
     text: 'text-pink-500',
     bg: 'bg-pink-500',
     border: 'border-pink-500/50',
-    glow: 'shadow-[0_0_25px_rgba(236,72,153,0.15)]',
+    glow: '',
   },
   {
     text: 'text-cyan-500',
     bg: 'bg-cyan-500',
     border: 'border-cyan-500/50',
-    glow: 'shadow-[0_0_25px_rgba(6,182,212,0.15)]',
+    glow: '',
   },
 ];
 
@@ -110,7 +110,7 @@ export function BanPhase({
         <p className="text-[10px] font-mono text-red-600/70 uppercase tracking-[0.5em] mb-3">
           封印 // Sealing Protocol
         </p>
-        <h2 className="text-4xl md:text-5xl font-black font-display text-red-500 uppercase tracking-widest mb-3 flex items-center justify-center gap-4 drop-shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+        <h2 className="text-4xl md:text-5xl font-black font-display text-red-500 uppercase tracking-widest mb-3 flex items-center justify-center gap-4">
           <Ban size={40} /> Ban Phase
         </h2>
         <p className="text-zinc-400 font-mono text-xs uppercase tracking-widest">
@@ -155,7 +155,7 @@ export function BanPhase({
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: pIndex * 0.08 }}
-              className={`bg-zinc-900/80 border ${complete ? accent.border : 'border-zinc-800'} rounded-2xl p-6 flex flex-col gap-4 w-full max-w-sm relative transition-all duration-300 hover:z-50 focus-within:z-50 ${complete ? accent.glow : ''}`}
+              className={`bg-zinc-900/80 border ${complete ? accent.border : 'border-zinc-800'} rounded-xl p-6 flex flex-col gap-4 w-full max-w-sm relative transition-all duration-300 hover:z-50 focus-within:z-50 ${complete ? accent.glow : ''}`}
             >
               {/* Player accent bar */}
               <div
@@ -259,7 +259,7 @@ export function BanPhase({
         {onAddPlayer && players.length < 8 && (
           <button
             onClick={onAddPlayer}
-            className="h-full min-h-[220px] w-full max-w-sm flex flex-col items-center justify-center gap-3 bg-zinc-900/30 border border-dashed border-zinc-700 hover:border-red-500/60 hover:bg-zinc-900/60 text-zinc-500 hover:text-red-400 rounded-2xl font-mono text-sm uppercase tracking-widest transition-all cursor-pointer"
+            className="h-full min-h-[220px] w-full max-w-sm flex flex-col items-center justify-center gap-3 bg-zinc-900/30 border border-dashed border-zinc-700 hover:border-red-500/60 hover:bg-zinc-900/60 text-zinc-500 hover:text-red-400 rounded-xl font-mono text-sm uppercase tracking-widest transition-all cursor-pointer"
           >
             <Plus size={24} /> Add Challenger
           </button>
@@ -315,7 +315,7 @@ export function BanPhase({
         disabled={!canBegin}
         className={`relative z-10 font-black font-display py-4 px-12 rounded-full text-xl uppercase tracking-widest transition-all flex items-center gap-3 ${
           canBegin
-            ? 'bg-red-600 hover:bg-red-700 text-white shadow-[0_0_25px_rgba(220,38,38,0.4)] hover:scale-105'
+            ? 'bg-red-600 hover:bg-red-700 text-white  hover:scale-105'
             : 'bg-zinc-900 border border-zinc-800 text-zinc-600 cursor-not-allowed'
         }`}
       >

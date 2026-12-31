@@ -63,7 +63,7 @@ export function LegacyPhaseTransition({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="absolute inset-0 bg-black/85 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/85"
           />
         )}
       </AnimatePresence>
@@ -86,7 +86,7 @@ export function LegacyPhaseTransition({
               transition={{ duration: 0.1 }}
             >
               <motion.div
-                className="absolute left-0 right-0 h-[3px] bg-red-600 shadow-[0_0_40px_rgba(220,38,38,0.9)]"
+                className="absolute left-0 right-0 h-[3px] bg-red-600"
                 initial={{ top: '-4px', opacity: 0 }}
                 animate={{ top: '100%', opacity: [0, 1, 1, 0] }}
                 transition={{ duration: 0.18, ease: 'easeIn' }}
@@ -116,7 +116,7 @@ export function LegacyPhaseTransition({
                 initial={{ x: -60, opacity: 0.8 }}
                 animate={{ x: -4, opacity: 0.5 }}
                 transition={{ duration: 0.3, ease: 'easeOut' }}
-                className="absolute text-[120px] md:text-[250px] font-black font-display leading-none text-red-600 tracking-widest blur-[3px] mix-blend-screen select-none"
+                className="absolute text-[120px] md:text-[250px] font-black font-display leading-none text-red-600 tracking-widest mix-blend-screen select-none"
               >
                 {topKanji}
               </motion.span>
@@ -125,12 +125,12 @@ export function LegacyPhaseTransition({
                 initial={{ x: 60, opacity: 0.8 }}
                 animate={{ x: 4, opacity: 0.4 }}
                 transition={{ duration: 0.3, ease: 'easeOut' }}
-                className="absolute text-[120px] md:text-[250px] font-black font-display leading-none text-sky-400 tracking-widest blur-[3px] mix-blend-screen select-none"
+                className="absolute text-[120px] md:text-[250px] font-black font-display leading-none text-sky-400 tracking-widest mix-blend-screen select-none"
               >
                 {topKanji}
               </motion.span>
 
-              <div className="relative text-[120px] md:text-[250px] font-black font-display leading-none text-white tracking-widest drop-shadow-[0_0_30px_rgba(220,38,38,0.9)]">
+              <div className="relative text-[120px] md:text-[250px] font-black font-display leading-none text-white tracking-widest">
                 {topKanji}
               </div>
 
@@ -142,7 +142,7 @@ export function LegacyPhaseTransition({
                     initial={{ opacity: 0, scale: 1.6, x: 24 }}
                     animate={{ opacity: 1, scale: 1, x: 0 }}
                     transition={{ type: 'spring', damping: 12, stiffness: 220 }}
-                    className="absolute bg-white text-black px-6 py-2 border-l-8 border-red-600 font-black font-display uppercase tracking-[0.5em] text-2xl md:text-5xl whitespace-nowrap shadow-[0_0_60px_rgba(255,255,255,0.4)] rotate-3"
+                    className="absolute bg-white text-black px-6 py-2 border-l-8 border-red-600 font-black font-display uppercase tracking-[0.5em] text-2xl md:text-5xl whitespace-nowrap rotate-3"
                   >
                     {topEnglish}
                   </motion.div>
@@ -227,17 +227,17 @@ export function LegacyPhaseTransition({
                 initial={{ width: 0 }}
                 animate={{ width: '60%' }}
                 transition={{ duration: 0.35, delay: 0.1, ease: 'easeOut' }}
-                className="h-px bg-gradient-to-r from-transparent via-red-600 to-transparent mb-5 shadow-[0_0_12px_rgba(220,38,38,0.8)]"
+                className="h-px bg-gradient-to-r from-transparent via-red-600 to-transparent mb-5"
               />
               <motion.div
                 initial={{ opacity: 0, letterSpacing: '1.2em' }}
                 animate={{ opacity: 1, letterSpacing: '0.8em' }}
                 transition={{ duration: 0.5, delay: 0.1 }}
-                className="text-2xl md:text-4xl font-mono text-red-500 uppercase mb-3 font-bold drop-shadow-[0_0_10px_rgba(220,38,38,0.6)]"
+                className="text-2xl md:text-4xl font-mono text-red-500 uppercase mb-3 font-bold"
               >
                 {bottomPhase}
               </motion.div>
-              <h1 className="text-5xl md:text-[100px] font-black font-display text-white tracking-[0.1em] uppercase leading-none drop-shadow-[0_0_20px_rgba(0,0,0,1)]">
+              <h1 className="text-5xl md:text-[100px] font-black font-display text-white tracking-[0.1em] uppercase leading-none">
                 {bottomTitle.split('').map((ch, i) => (
                   <motion.span
                     key={i}
@@ -259,7 +259,7 @@ export function LegacyPhaseTransition({
                 initial={{ width: 0 }}
                 animate={{ width: '60%' }}
                 transition={{ duration: 0.35, delay: 0.25, ease: 'easeOut' }}
-                className="h-px bg-gradient-to-r from-transparent via-red-600 to-transparent mt-5 shadow-[0_0_12px_rgba(220,38,38,0.8)]"
+                className="h-px bg-gradient-to-r from-transparent via-red-600 to-transparent mt-5"
               />
             </motion.div>
           )}

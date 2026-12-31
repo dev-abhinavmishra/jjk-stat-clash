@@ -146,7 +146,7 @@ export default function Home() {
 
         {/* Refined Overlays */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-[#050505] opacity-80"></div>
-        <div className="absolute inset-0 bg-[#050505]/20 backdrop-blur-[1px]"></div>
+        <div className="absolute inset-0 bg-[#050505]/20"></div>
 
         {/* Subtle Cursed Energy Particles */}
         <div className="absolute inset-0 z-0">
@@ -182,17 +182,12 @@ export default function Home() {
           className="text-6xl md:text-[160px] font-black font-display uppercase tracking-[-0.06em] text-center leading-[0.85] mb-12 relative cursor-pointer"
           onClick={handleStart}
         >
-          <span className="relative z-10 block text-white drop-shadow-[0_0_30px_rgba(255,255,255,0.2)]">
+          <span className="relative z-10 block text-white">
             JJK STAT
           </span>
-          <span
-            className="text-transparent bg-clip-text bg-gradient-to-b from-red-500 via-red-600 to-red-950 drop-shadow-[0_0_60px_rgba(220,38,38,0.8)] relative z-10 block mt-2"
-            style={{ WebkitTextStroke: '1px rgba(255,255,255,0.1)' }}
-          >
+          <span className="relative z-10 block mt-2 text-red-500">
             CLASH
           </span>
-          {/* Subtle Outer Glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-red-600/5 blur-[120px] rounded-full -z-10"></div>
         </motion.div>
 
         <motion.div
@@ -201,13 +196,13 @@ export default function Home() {
           transition={{ delay: 0.8, duration: 1 }}
           className="flex flex-col items-center gap-12"
         >
-          <p className="text-zinc-300 font-mono tracking-[0.4em] uppercase text-[10px] md:text-xs text-center max-w-2xl mx-auto leading-relaxed bg-black/40 border border-white/5 py-4 px-10 rounded-sm backdrop-blur-md shadow-2xl">
+          <p className="text-zinc-300 font-mono tracking-[0.4em] uppercase text-[10px] md:text-xs text-center max-w-2xl mx-auto leading-relaxed bg-black/40 border border-white/5 py-4 px-10 rounded-sm shadow-2xl">
             領域展開 • 伏魔御廚子 • 無下限呪術
           </p>
 
           <button onClick={handleStart} className="group relative">
-            <div className="absolute -inset-4 bg-red-600/20 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-            <div className="px-12 md:px-20 py-6 md:py-7 bg-zinc-950/80 border border-white/10 group-hover:border-red-500/50 text-white font-black text-xl md:text-2xl uppercase tracking-[0.3em] relative overflow-hidden transition-all backdrop-blur-md hover:shadow-[0_0_50px_rgba(220,38,38,0.3)] flex items-center justify-center gap-4 md:gap-6 group-active:scale-95">
+            <div className="absolute -inset-4 bg-red-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <div className="px-12 md:px-20 py-6 md:py-7 bg-zinc-950/80 border border-white/10 group-hover:border-red-500/50 text-white font-black text-xl md:text-2xl uppercase tracking-[0.3em] relative overflow-hidden transition-all hover: flex items-center justify-center gap-4 md:gap-6 group-active:scale-95">
               <div className="absolute inset-0 bg-gradient-to-r from-red-600/0 via-red-600/10 to-red-600/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
               <Swords
                 size={28}
@@ -226,8 +221,8 @@ export default function Home() {
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 w-full mt-16 md:mt-24"
         >
           {/* Online Multiplayer Card */}
-          <div className="bg-zinc-900/30 border border-purple-500/10 p-6 md:p-8 rounded-2xl backdrop-blur-xl hover:border-purple-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-purple-600/10 blur-[50px] rounded-full group-hover:bg-purple-600/20 transition-all"></div>
+          <div className="bg-zinc-900/30 border border-purple-500/10 p-6 md:p-8 rounded-xl hover:border-purple-500/40 transition-all group relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-purple-600/10 rounded-full group-hover:bg-purple-600/20 transition-all"></div>
             <Users className="text-purple-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 group-hover:rotate-6 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Online Clash
@@ -242,8 +237,8 @@ export default function Home() {
           </div>
 
           {/* Cursed Lottery Card */}
-          <div className="bg-zinc-900/30 border border-yellow-500/10 p-6 md:p-8 rounded-2xl backdrop-blur-xl hover:border-yellow-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-600/10 blur-[50px] rounded-full group-hover:bg-yellow-600/20 transition-all"></div>
+          <div className="bg-zinc-900/30 border border-yellow-500/10 p-6 md:p-8 rounded-xl hover:border-yellow-500/40 transition-all group relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-yellow-600/10 rounded-full group-hover:bg-yellow-600/20 transition-all"></div>
             <Dices className="text-yellow-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 group-hover:-rotate-6 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Cursed Lottery
@@ -258,8 +253,8 @@ export default function Home() {
           </div>
 
           {/* Simulated Combat Card */}
-          <div className="bg-zinc-900/30 border border-blue-500/10 p-6 md:p-8 rounded-2xl backdrop-blur-xl hover:border-blue-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-600/10 blur-[50px] rounded-full group-hover:bg-blue-600/20 transition-all"></div>
+          <div className="bg-zinc-900/30 border border-blue-500/10 p-6 md:p-8 rounded-xl hover:border-blue-500/40 transition-all group relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-600/10 rounded-full group-hover:bg-blue-600/20 transition-all"></div>
             <Cpu className="text-blue-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Elite AI
@@ -274,8 +269,8 @@ export default function Home() {
           </div>
 
           {/* Secret Bonds Card */}
-          <div className="bg-zinc-900/30 border border-red-500/10 p-6 md:p-8 rounded-2xl backdrop-blur-xl hover:border-red-500/40 transition-all group relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-red-600/10 blur-[50px] rounded-full group-hover:bg-red-600/20 transition-all"></div>
+          <div className="bg-zinc-900/30 border border-red-500/10 p-6 md:p-8 rounded-xl hover:border-red-500/40 transition-all group relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-red-600/10 rounded-full group-hover:bg-red-600/20 transition-all"></div>
             <Zap className="text-red-500 mb-4 md:mb-6 w-8 h-8 md:w-10 md:h-10 group-hover:scale-110 transition-transform" />
             <h3 className="text-lg md:text-xl font-black font-display uppercase tracking-wider mb-3 text-white">
               Forbidden Ties
@@ -319,7 +314,7 @@ export default function Home() {
         </motion.div>
       </main>
 
-      <footer className="relative z-10 w-full py-8 border-t border-white/5 bg-black/40 backdrop-blur-md">
+      <footer className="relative z-10 w-full py-8 border-t border-white/5 bg-black/40">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col items-center md:items-start">
             <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-[0.4em] mb-2">
