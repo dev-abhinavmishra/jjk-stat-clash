@@ -258,9 +258,6 @@ export default class DraftServer implements PartyServer {
   }
 
   onClose(conn: Connection) {
-    console.log(
-      `[party][close] id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
-    );
     if (this.state.draftPhase === 'setup') {
       const index = this.state.players.findIndex((p: any) => p.id === conn.id);
       if (index !== -1) {
@@ -275,6 +272,9 @@ export default class DraftServer implements PartyServer {
         this.broadcastState();
       }
     }
+    console.log(
+      `[party][close] id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
+    );
   }
 
   onMessage(message: string, sender: Connection) {

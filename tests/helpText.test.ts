@@ -68,6 +68,12 @@ describe('Help and rule text matches the code', () => {
     expect(helpFlat).toContain('rounded down');
     expect(help).toContain('Life Gamble');
     expect(help).toContain('doubles Strength, Speed and Body');
+    expect(helpFlat).toContain(
+      'Durability:</span> Defense and staying power. Scored in its own row; Life Gamble sets it to 1'
+    );
+    expect(helpFlat).not.toMatch(
+      /Durability:<\/span>\s*Defense and staying power\. Scored in its own row; physical stat with higher Black Flash odds/
+    );
     expect(helpFlat).toContain('"The Honored One" requires Gojo Satoru + Limitless + Six Eyes');
     expect(help).not.toContain('Soul Binding');
 
