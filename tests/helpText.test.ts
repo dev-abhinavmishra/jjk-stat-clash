@@ -41,6 +41,9 @@ describe('Help and rule text matches the code', () => {
       /\(IQ \+ CE\) \/ 2/i,
       /immunity to "?Sure-Hit"?/i,
       /cannot be targeted by domain simple barrier/i,
+      /Both players select 2 bans/i,
+      /all players must confirm ready before/i,
+      /Both Standard and Cursed Lottery use the same draft rules/i,
     ];
 
     for (const file of [...helpFiles, 'README.md']) {
@@ -80,6 +83,9 @@ describe('Help and rule text matches the code', () => {
     expect(protocolFlat).toContain('auto-picks or auto-rolls for the active player');
     expect(protocolFlat).toContain('server selects rolled entities');
     expect(protocolFlat).toContain('server calculates clash winners');
+    expect(protocolFlat).toContain('All players select 2 bans');
+    expect(protocolFlat).toContain('or 15 seconds after the draft completes');
+    expect(howTo.replace(/\s+/g, ' ')).toContain('starts new rolls only on empty required slots');
 
     expect(readme).toContain('12 required stat slots');
     expect(readme).toContain('16 public pairings + 7 secret pairings');

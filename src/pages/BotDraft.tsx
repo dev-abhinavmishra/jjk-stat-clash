@@ -786,9 +786,9 @@ export default function BotDraft() {
                       </div>
                       <input
                         type="range"
-                        min="10"
+                        min="12"
                         max="300"
-                        step="5"
+                        step="1"
                         value={gambleConfig.totalRolls}
                         onChange={(e) => {
                           const val = +e.target.value;

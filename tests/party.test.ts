@@ -151,6 +151,16 @@ describe('PartyKit server trust and validation', () => {
 
     send(server, c1, {
       type: 'updateGambleConfig',
+      config: { totalRolls: 3, luckyRolls: 99, rollsPerStat: 5 },
+    });
+    expect(server.state.gambleConfig).toEqual({
+      totalRolls: 12,
+      luckyRolls: 12,
+      rollsPerStat: 5,
+    });
+
+    send(server, c1, {
+      type: 'updateGambleConfig',
       config: { totalRolls: 50, luckyRolls: 10, rollsPerStat: 5 },
     });
     expect(server.state.gambleConfig).toEqual({
@@ -210,6 +220,29 @@ describe('PartyKit server trust and validation', () => {
     send(server, c2, { type: 'submitBans', bans: ['shrine', 'yuji'] });
     expect(server.state.lockedBans[1]).toBe(true);
     expect(server.state.draftPhase).toBe('drafting');
+  });
+
+  it('allows an existing player to reconnect even when the room is at capacity', () => {
+    const { server, party } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    const c3 = conn('c3');
+    startDrafting(server, c1, c2, 'normal');
+    expect(server.state.players).toHaveLength(2);
+
+    // Existing player reconnects with the same id after the game started.
+    const broadcastsBefore = party.broadcasts.length;
+    const reconnect = conn('c2');
+    server.onConnect(reconnect as any);
+    expect(reconnect.sent.some((m) => m.type === 'error')).toBe(false);
+    expect(server.state.players).toHaveLength(2);
+    expect(party.broadcasts.length).toBeGreaterThan(broadcastsBefore);
+    expect(party.broadcasts[party.broadcasts.length - 1].type).toBe('sync');
+
+    // A new player still cannot join a full room in progress.
+    server.onConnect(c3 as any);
+    expect(c3.sent.some((m) => m.type === 'error' && m.message === 'Lobby is full')).toBe(true);
+    expect(server.state.players).toHaveLength(2);
   });
 
   it('validates normal draft picks and rejects normal picks during Gambling mode', () => {
@@ -328,18 +361,54 @@ describe('PartyKit server-owned Gambling rolls', () => {
     expect(server.state.gambleStates.c1.statRolls.bindingVow).toBeUndefined();
 
     server.state.players[0].draft.specialPower1 = 'binding-vow';
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const expectedVow = bindingVows[Math.floor(0.5 * bindingVows.length)].id;
     send(server, c1, {
       type: 'gambleRoll',
       stat: 'bindingVow',
       entityId: 'open-barrier',
       isLucky: false,
     });
-    expect(bindingVows.map((v) => v.id)).toContain(server.state.players[0].draft.bindingVow);
-    expect(server.state.players[0].draft.bindingVow).not.toBe('open-barrier');
+    expect(server.state.players[0].draft.bindingVow).toBe(expectedVow);
     expect(server.state.gambleStates.c1.remainingTotal).toBe(50);
     expect(server.state.gambleStates.c1.remainingLucky).toBe(10);
     expect(server.state.gambleStates.c1.statRolls.bindingVow).toBe(1);
     expect(server.state.currentRollingStat).toBeNull();
+  });
+
+  it('locks filled slots on the server once the remaining pool equals the empty slot count', () => {
+    const { server } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    startDrafting(server, c1, c2, 'gamble');
+
+    // 11 required slots are still empty. With 11 global rolls left, a filled
+    // slot must be locked against re-rolls so the draft cannot be stranded.
+    server.state.players[0].draft.strength = 'gojo';
+    server.state.gambleStates.c1.remainingTotal = 12;
+    send(server, c1, { type: 'gambleRoll', stat: 'strength', isLucky: false });
+    // 12 > 11: re-rolling the filled slot is still allowed.
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(11);
+    expect(server.state.gambleStates.c1.statRolls.strength).toBe(1);
+    expect(server.state.currentRollingStat).toBe('strength');
+    send(server, c1, { type: 'finishGambleTurn' });
+
+    server.state.activePlayer = 0;
+    server.state.currentRollingStat = null;
+    // Now remainingTotal (11) equals emptyRequiredCount (11): filled slots lock.
+    const strengthBefore = server.state.players[0].draft.strength;
+    send(server, c1, { type: 'gambleRoll', stat: 'strength', isLucky: false });
+    expect(server.state.players[0].draft.strength).toBe(strengthBefore);
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(11);
+    expect(server.state.gambleStates.c1.statRolls.strength).toBe(1);
+    expect(server.state.currentRollingStat).toBeNull();
+
+    // Empty slots can still be rolled at the boundary.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    send(server, c1, { type: 'gambleRoll', stat: 'speed', isLucky: false });
+    expect(server.state.players[0].draft.speed).not.toBeNull();
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(10);
+    expect(server.state.gambleStates.c1.statRolls.speed).toBe(1);
   });
 });
 

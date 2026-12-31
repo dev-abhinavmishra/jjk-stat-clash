@@ -215,6 +215,13 @@ export default class DraftServer implements PartyServer {
   }
 
   onConnect(conn: Connection, _ctx: any) {
+    // Reconnection must work even when the room is at capacity.
+    const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
+    if (existingPlayer) {
+      this.broadcastState();
+      return;
+    }
+
     const cap = this.getPlayerCap();
     if (this.state.players.length >= cap) {
       conn.send(JSON.stringify({ type: 'error', message: 'Lobby is full' }));
@@ -222,12 +229,6 @@ export default class DraftServer implements PartyServer {
     }
 
     if (this.state.draftPhase !== 'setup') {
-      // Reconnection logic: find player by ID
-      const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
-      if (existingPlayer) {
-        this.broadcastState();
-        return;
-      }
       conn.send(JSON.stringify({ type: 'error', message: 'Game already in progress' }));
       return;
     }
@@ -315,7 +316,7 @@ export default class DraftServer implements PartyServer {
         typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : fallback;
       const totalRolls = Math.min(
         300,
-        Math.max(10, readInt(data.config.totalRolls, current.totalRolls))
+        Math.max(12, readInt(data.config.totalRolls, current.totalRolls))
       );
       const rollsPerStat = Math.min(
         30,
@@ -496,10 +497,17 @@ export default class DraftServer implements PartyServer {
       const isLucky = stat !== 'bindingVow' && data.isLucky;
       const gState = this.state.gambleStates[sender.id];
       if (!gState) return;
+      const player = this.state.players[pIndex];
 
       // Restrict to rolling one stat per turn
       if (this.state.currentRollingStat && this.state.currentRollingStat !== stat) return;
       if (this.getLegalPool(pIndex, stat).length === 0) return;
+
+      // Match the client safeguard on the server: once the remaining global pool
+      // is no larger than the unfilled required slots, filled slots lock and
+      // cannot be re-rolled.
+      const emptyRequiredCount = REQUIRED_STATS.filter((s) => player.draft[s] === null).length;
+      if (gState.remainingTotal <= emptyRequiredCount && player.draft[stat] !== null) return;
 
       const nextGambleState = applyGambleRollCost(
         gState,
@@ -514,7 +522,7 @@ export default class DraftServer implements PartyServer {
       if (!rolledId) return;
 
       this.state.gambleStates[sender.id] = nextGambleState;
-      this.state.players[pIndex].draft[stat] = rolledId;
+      player.draft[stat] = rolledId;
       this.pruneDraft(pIndex);
       this.state.currentRollingStat = stat === 'bindingVow' ? null : stat;
       this.broadcastState();

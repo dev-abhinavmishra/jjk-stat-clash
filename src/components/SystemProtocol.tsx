@@ -150,7 +150,7 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
                 <p className="flex items-start gap-2">
                   <span className="text-purple-500 mt-0.5">▸</span>{' '}
                   <span>
-                    <span className="text-zinc-300">Ban Sync</span> — Both players select 2 bans
+                    <span className="text-zinc-300">Ban Sync</span> — All players select 2 bans
                     simultaneously. Bans sync in real-time and lock on submission; duplicate,
                     unknown, or conflicting bans are rejected.
                   </span>
@@ -159,7 +159,8 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
                   <span className="text-purple-500 mt-0.5">▸</span>{' '}
                   <span>
                     <span className="text-zinc-300">Clash Ready</span> — After drafting, all players
-                    must confirm ready before the clash comparison begins.
+                    confirm ready. The room moves to the clash transition when everyone is ready, or
+                    15 seconds after the draft completes.
                   </span>
                 </p>
                 <p className="flex items-start gap-2">

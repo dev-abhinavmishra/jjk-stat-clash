@@ -637,8 +637,8 @@ export const HowToPlayTutorial: React.FC<HowToPlayTutorialProps> = ({ isOpen, on
                         <p className="text-zinc-500 text-xs leading-relaxed">
                           Play against AI opponents in 3 difficulty levels: Easy (randomized picks),
                           Medium (prioritizes high stats and grades), and Hard (hate drafting and
-                          complex synergy completion). Both Standard and Cursed Lottery use the same
-                          draft rules as the other modes.
+                          complex synergy completion). In Cursed Lottery the bot pays the normal
+                          roll costs and limits, and starts new rolls only on empty required slots.
                         </p>
                       </div>
                       <div className="bg-zinc-900/30 border border-zinc-800 rounded-xl p-5 hover:border-purple-500/30 transition-all">
