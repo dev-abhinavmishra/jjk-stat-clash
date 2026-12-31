@@ -574,7 +574,7 @@ export function createStreet(group: THREE.Group): Street {
   }));
   const moonCraters = new THREE.Mesh(
     mergeColored(craterParts),
-    new THREE.MeshBasicMaterial({ color: 0xb9b1a0, fog: false })
+    new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })
   );
   moonGroup.add(moonCraters);
   for (const p of craterParts) p.geo.dispose();
@@ -947,7 +947,7 @@ export function createStreet(group: THREE.Group): Street {
   }
   const pillars = new THREE.Mesh(
     mergeColored(pillarParts),
-    new THREE.MeshBasicMaterial({ color: 0x3a3543 })
+    new THREE.MeshBasicMaterial({ vertexColors: true })
   );
   group.add(pillars);
   for (const p of pillarParts) p.geo.dispose();

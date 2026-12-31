@@ -163,12 +163,15 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   at 22.15 and looks at the shrine; the tunnel is behind the camera, so it never reads in the
   hero frame). **Round 6:** the tunnel is visible only from `EVENTS.domainCut` (20.62) to
   `EVENTS.domainTunnelEnd` (22.16). Inside the interior group, the street reveal (`T <= 20.62`)
-  draws only the sun disc (child 13); the barrier shots (`23.2 < T < 24.46`) draw only the water
-  base, the two ripple layers and the red backdrop (children 6, 9, 10, 23); the tunnel, skulls,
-  bones, reflections, foam, halo, mist and the rest are hidden there. The boundary is strict at
-  23.2 because shot 30's `t1` is inclusive and the camera still resolves the hero shot at that
-  exact instant, so the full interior stays on. Pixel-diff (hide vs force all children visible,
-  320×180): 0.000% changed pixels at 20.0, 20.3, 20.55, 23.2, 23.3, 23.4, 24.2 and 24.4.
+  draws only the sun disc; the barrier shots (`23.2 < T <= 24.46`) draw only the water base, the
+  two ripple layers and the red backdrop (`revealKids` / `barrierKids` sets built from the named
+  children, not indices); the tunnel, skulls, bones, reflections, foam, halo, mist and the rest
+  are hidden there. Both boundaries match the inclusive shot ends in `camera.ts`: the boundary is
+  strict at 23.2 because shot 30's `t1` is inclusive and the camera still resolves the hero shot
+  at that exact instant, so the full interior stays on; at exactly 24.46 the barrier shot
+  (`t1 = 24.46`) is still active, so the barrier slice stays on. Pixel-diff (hide vs force all
+  children visible, 320×180): 0.000% changed pixels at 20.0, 20.3, 20.55, 23.2, 23.3, 23.4, 24.2,
+  24.4 and 24.46.
 - Skull and bone field: merged procedural skulls (cranium, brow, cheekbones, maxilla, mandible,
   teeth) with dark sockets/nose and knuckled long bones, drawn as five instanced meshes: toon-shaded
   bone and skull (`MeshToonMaterial` + 3-step ramp) and inverted-hull ink outlines on both, plus a
@@ -227,14 +230,15 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   slicing, round 5 → round 6 calls / tris: 11.4 lock 69 / 47,200 → 63 / 47,552; 14.8 barrage
   111 / 47,810 → 74 / 48,034; 22.3 Domain hero 74 / 66,338 → 74 / 66,338 (unchanged); 26.9
   exchange 80 / 47,256 → 71 / 47,602; 30.8 purple 124 / 46,918 → 75 / 47,150; 33.9 finish
-  77 / 47,276 → 71 / 47,628 (street tris rise by about 230 - 350 from the merged vertex-coloured
+  77 / 47,276 → 71 / 47,628 (street tris rise by about 220 - 350 from the merged vertex-coloured
   geometry). **Reveal, 20.3: 144 / 69,626 → 74 / 49,574 (−49% calls, −29% tris); 20.55:
   145 / 69,628 → 74 / 49,574; 19.9: 129 / 69,508 → 70 / 49,526. Barrier, 23.3: 131 / 68,560 →
   89 / 50,138; 23.4: 133 / 68,564 → 91 / 50,142; 24.2: 112 / 68,270 → 87 / 49,904; 24.3:
   110 / 68,244 → 87 / 49,904; 24.4: 85 / 49,900.** The exact 23.2 boundary keeps the hero camera
   and the full interior (99 / 68,926, 0.000% pixel diff vs all-visible); 23.21 is 90 / 50,140.
-  After the barrier ends, 24.46 - 26.0 draws 91 - 98 calls / 68.5 - 68.8k tris; 26.3 cut 63 /
-  49,150. A 38-frame 1 s sweep: 0 page errors, max 97 calls (t = 16), 32 programs with 0 failed
+  The exact 24.46 frame stays on the barrier slice (85 / 49,670, 0.000% pixel diff vs
+  all-visible); 24.461 - 26.0 draws the full interior at 91 - 99 calls / 68.5 - 68.8k tris; the
+  26.3 cut is 63 / 49,150. A 38-frame 1 s sweep: 0 page errors, max 97 calls (t = 16), 32 programs with 0 failed
   (31 in round 5). Before/after captures at 20.3, 20.55, 23.3, 23.4 and 24.2 look the same
   (`sheet_v6_final.jpg`).
 - **Round 5 live frame time** (real `play()` RAF loop, no seeks, 10 s wall per beat, quality
@@ -304,8 +308,10 @@ that failed to link (empty array when all shaders compile).
   at 1280 × 720 and 6 - 8 fps at 640 × 360, guard in `lite` at pixel ratio 1.0. Round 6 did not
   re-time the live beats; it ran a natural autoplay at 480 × 270 (`/clash-duel?autoplay=1`,
   quality `auto`, no skip): done at t = 37.2 in 58.3 s wall, `lite = true`, 12.2 fps, 0 page or
-  console errors. The full natural match in the `/play/local` gate took about 131 s wall at a
-  small viewport. Real-phone frame rate is still not measured.
+  console errors. The full natural match in the `/play/local` gate took about 131 s wall on
+  software WebGL (draft at 960 × 540, duel started at 480 × 270; the long wait frames rendered at
+  1024 × 693 because the viewport changed between preview calls). Real-phone frame rate is still
+  not measured.
 - The lock gap solver is unchanged from round 5: head gap 0.636 - 0.662 m and chest gap
   0.678 - 0.720 m for the whole hold; the closing comes from the roots, not the torsos. Reach on
   Gojo's left wrist is now 0.468 m of 0.488 m (was 0.480 m); the measured wrist error stays
@@ -317,15 +323,17 @@ that failed to link (empty array when all shaders compile).
   pose and checked by eye only. Gojo's lower hand now reads below the lead arm on Sukuna's red
   sleeve at 11.3, 11.65 and 11.82, though the lead forearms still cover it at some instants.
 - Domain calls are now all under 100 in the sampled frames: reveal 74 calls / 49,574 tris at 20.3
-  (was 144 / 69,626), barrier 85 - 92 calls / 49.9k - 50.1k tris at 23.21 - 24.4 (was 131 - 133 /
+  (was 144 / 69,626), barrier 85 - 92 calls / 49.7k - 50.1k tris at 23.21 - 24.46 (was 131 - 133 /
   68.6k at 23.3 - 23.4), exact 23.2 boundary 99 calls / 68,926 tris (hero camera still active, full
-  interior, 0.000% pixel diff vs all-visible), full interior after the barrier 91 - 98 calls, hero
-  22.3 unchanged at 74 / 66,338. The 1 s sweep peaks at 97 calls (t = 16). Skull teeth and bones
+  interior, 0.000% pixel diff vs all-visible), 24.46 stays sliced at 85 / 49,670 (0.000% diff),
+  24.461 - 26.0 full interior 91 - 99 calls, hero 22.3 unchanged at 74 / 66,338. The 1 s sweep peaks
+  at 97 calls (t = 16). Skull teeth and bones
   are still low-poly, so they would look faceted in a very close shot; the water reflection strips
   still leave the frame at the same times as round 5.
 - Regression re-check (round 6): a real `/play/local` draft (Standard Protocol, four seals, both
   12/13 picks, Finish Draft) played the gate naturally through every beat and returned to the
-  draft compare rows (no debug API, `SKIP ESC` present, ~131 s wall); a natural autoplay with no
+  draft compare rows (no debug API, `SKIP ESC` present, ~131 s wall, software WebGL: 480 × 270
+  start then 1024 × 693 wait frames); a natural autoplay with no
   skip reached the end card at 480 × 270 (58.3 s wall); water and skulls are present at 20.85 -
   23.4 in seek frames and in the gate's `伏魔御廚子` capture; street frames after the merge show
   cars, lamps, signs, traffic light, skyline, craters and debris. Not re-run live at 1280 × 720

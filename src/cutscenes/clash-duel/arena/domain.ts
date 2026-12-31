@@ -854,6 +854,11 @@ export function createDomain(group: THREE.Group): Domain {
   backdrop.lookAt(-1.6, 1.6, 5.2);
   interior.add(backdrop);
 
+  // Round 6: named interior children for the reveal / barrier slices, so a later
+  // reorder of interior.add() calls cannot hide the wrong mesh.
+  const revealKids = new Set<THREE.Object3D>([sun]);
+  const barrierKids = new Set<THREE.Object3D>([water, rippleA, rippleB, backdrop]);
+
   // ------------------------------------------------------------------ update
   function update(T: number, time: number, dk: number) {
     // shrine rise / shatter
@@ -884,21 +889,21 @@ export function createDomain(group: THREE.Group): Domain {
     // looks at the shrine (EVENTS.domainTunnelEnd), it is behind the camera from there on.
     // Round 6: it also only reads from the cut (EVENTS.domainCut) on, not in the street reveal.
     if (tunnel) tunnel.visible = T > EVENTS.domainCut && T < EVENTS.domainTunnelEnd;
-    // Round 6: sub-visibility inside the interior. Child order: 0 tunnel, 1-5 skull/bone
-    // instanced, 6-12 water / reflections / ripples / foam, 13 sun, 14-22 sun halo + mist
-    // sprites, 23 backdrop. In the street reveal only the sun disc peeks past the shrine; in
-    // the barrier shots only the water base, two ripple layers and the red backdrop show
-    // (pixel-diff checked at 20.3 and 23.4). The rest is hidden there, which saves about 20
-    // draws in the reveal and 13 in the barrier shots with no visible change.
+    // Round 6: sub-visibility inside the interior. In the street reveal only the sun disc
+    // peeks past the shrine; in the barrier shots only the water base, two ripple layers and
+    // the red backdrop show (pixel-diff checked at 20.3 and 23.4). The rest is hidden there,
+    // which saves about 20 draws in the reveal and 13 in the barrier shots with no visible
+    // change. Both shot boundaries are inclusive in camera.ts: at exactly 23.2 the hero shot
+    // (t1 = 23.2) still wins, so the full interior stays on; at exactly 24.46 the barrier shot
+    // (t1 = 24.46) is still active, so the slice stays on.
     const revealStage = T <= EVENTS.domainCut;
-    // Strict `>`: at exactly 23.2 the camera still resolves the hero shot (its t1 is inclusive),
-    // so the full interior must stay on for that single instant.
-    const barrierStage = T > EVENTS.domainStreetHide[1] && T < EVENTS.shots.barrierEnd;
+    const barrierStage = T > EVENTS.domainStreetHide[1] && T <= EVENTS.shots.barrierEnd;
     if (interiorVisible && (revealStage || barrierStage)) {
+      const show = revealStage ? revealKids : barrierKids;
       for (let i = 0; i < interior.children.length; i++) {
         const c = interior.children[i];
         if (c === tunnel) continue;
-        c.visible = revealStage ? i === 13 : i === 6 || i === 9 || i === 10 || i === 23;
+        c.visible = show.has(c);
       }
     } else if (interiorVisible) {
       // Never override the tunnel here: its visibility is timing-driven above.
