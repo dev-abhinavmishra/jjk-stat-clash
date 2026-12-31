@@ -105,7 +105,7 @@ programs(), raw, ready}`. In the real match the debug API is off.
 | 41  | Water, reflections, ripples, foam      | Depth-graded blood-water base, two additive reflection strips, two scrolling ripple-line layers, two foam strips; fixed render order water → reflection → ripples → foam                                                                          | 20.85–22.62                                                                                              | Browser             |
 | 42  | Water layer extended for hero push-in  | Water and ripple planes 15.6 × 8.8 at x −7.1, z 2.3 (was 10.4 × 7.6 at −4.6, 2.6); reflections at x −8.4 and −10.5; foam strips at z 2.1 and 2.72 near x −8.8; shot 30 ends lower and wider (p `[-4.75,1.62,4.85]`, l `[-8.8,1.98,0.45]`, fov 42) | `?t=22.45`, `?t=22.62` (water/foam in frame), `?t=22.85` (water leaving), `?t=23.1` (close-up, no water) | Browser             |
 | 43  | Reflection strip visible in wide shots | Reflection strips moved toward the shrine so they stay in frame through the tunnel dolly and early push-in                                                                                                                                        | 20.85, 21.4, 21.9, 22.25, 22.45                                                                          | Browser             |
-| 44  | Barrier shield and shatter             | Blue barrier dome around Gojo; 8 Dismantle hits 23.26–24.26; break at 24.42 / 24.46; `崩`; Gojo knocked back and cut (detailed frames in round 3, sweep frame at 24.2 in round 4). **Round 6:** barrier shots 23.21–24.46 draw only water base, two ripple layers and red backdrop from the interior group: 85–92 calls / 49.7k–50.1k tris (23.4 was 133 / 68.6k; 24.2 was 112 / 68.3k; exact 24.46 stays sliced at 85 / 49,670, 0.000% diff)                                                                 | 23.2–24.6                                                                                                | Browser             |
+| 44  | Barrier shield and shatter             | Blue barrier dome around Gojo; 8 Dismantle hits 23.26–24.26; break at 24.42 / 24.46; `崩`; Gojo knocked back and cut (detailed frames in round 3, sweep frame at 24.2 in round 4). **Round 6:** barrier shots 23.21–24.46 draw only water base, two ripple layers and red backdrop from the interior group: 85–93 calls / 49.7k–50.1k tris (0.01 s sweep 23.21–24.46: 81–93, 40 of 126 samples over 90, peak 93 at 23.42–23.43 and 23.7; round 6 wrote 85–92; 23.4 was 133 / 68.6k; 24.2 was 112 / 68.3k; exact 24.46 stays sliced at 85 / 49,670, 0.000% diff). **Round 7:** left as is (all four barrier layers add visible pixels at 23.4; see row 102) | 23.2–24.6 | Browser |
 | 45  | Domain shatter cut back to street      | Interior and shrine sink and shatter 26.3–26.75; street restored at 26.3                                                                                                                                                                          | 26.3–26.75                                                                                               | Browser             |
 
 ## MAPPA-style effects
@@ -145,10 +145,10 @@ programs(), raw, ready}`. In the real match the debug API is off.
 | 66  | Gate fallback to legacy animation on error | Any load / shader / GLB / context-loss error, or the 9 s load watchdog, renders the legacy clash transition and completes once (round 3 screenshots `gate_ctxlost_fallback.jpg`, `fallback_webgl_1.jpg`; gate code unchanged in round 4) | Same draft flow with reduced motion or a forced context loss                                                                                                                                                                                                 | R3 browser |
 | 67  | Overlay is skippable while loading         | Gate skip during `loading` sets done immediately and any late mount disposes itself (gate code unchanged since round 3)                                                                                                                  | Gate code path reviewed                                                                                                                                                                                                                                      | Test only  |
 | 68  | Play again                                 | Preview done screen shows Play again; replays from t = 0 (replay path unchanged since round 3)                                                                                                                                           | After Skip on `/clash-duel`: Play again button visible                                                                                                                                                                                                       | Browser    |
-| 69  | Legacy three.js isolation                  | Three.js and the duel code live only in the lazy duel chunk; gate file has no three.js imports                                                                                                                                           | `npm run build`: entry chunk (round 7 build `dist/assets/index-CmjbqQHO.js`, 376.58 kB) has 0 `WebGLRenderer` matches; only the lazy duel chunk (`index-CjYtD9u1.js`, 727.48 kB) has it (35 literal matches) — hashes change per build | Test only  |
+| 69  | Legacy three.js isolation                  | Three.js and the duel code live only in the lazy duel chunk; gate file has no three.js imports                                                                                                                                           | `npm run build`: entry chunk (round 7 build `dist/assets/index-B5O1F8Xx.js`, 376.58 kB) has 0 `WebGLRenderer` matches; only the lazy duel chunk (`index-C81jGaJx.js`, 727.50 kB) has it (35 literal matches) — hashes change per build | Test only  |
 | 70  | Unit tests                                 | Existing vitest suite (`tests/botLogic.test.ts`, `tests/smoke.test.ts`)                                                                                                                                                                  | `npx vitest run` (round 7): 2 files, 3 tests passed | Test only  |
 | 71  | Typecheck                                  | `npx tsc --noEmit` | Round 7: 0 errors | Test only  |
-| 72  | Production build                           | `npm run build` | Round 7: final build 4.8 s wall (4.43 s vite), 0 errors (chunk-size and CSS warnings only) | Test only  |
+| 72  | Production build                           | `npm run build` | Round 7: final build 7.7 s wall (7.24 s vite), 0 errors (chunk-size and CSS warnings only) | Test only  |
 
 ## Performance numbers (software WebGL, 1280×720, quality `high`)
 
@@ -278,6 +278,7 @@ rise timecodes listed with a round 6 value are the ones measured in round 6.
 | 23.2 (hero camera edge) | 99 / 68,926 | 99 / 68,926 | unchanged (left at 99, row 97) |
 | 23.3 (barrier) | 89 / 50,138 | 89 / 50,138 | unchanged |
 | 23.4 (barrier) | 91 / 50,142 | 91 / 50,142 | unchanged |
+| 23.21–24.46 (barrier sweep) | 85–92 stated (under-count by 1) | 81–93 calls, 40 of 126 samples > 90; peak 93 at 23.42–23.43 and 23.7 | code unchanged; range corrected |
 | 24.2 / 24.3 | 87 / 49,904 | 87 / 49,904 | unchanged |
 | 24.4 | 85 / 49,900 | 85 / 49,900 | unchanged |
 | 24.46 (barrier end) | 85 / 49,670 | 85 / 49,670 | unchanged (slice stays) |
@@ -301,7 +302,7 @@ done at t = 37.2, `lite = true` from the first sampled frame at t = 0.257, 0 pag
 
 | Beat (start T) | Frames | Median | Worst |
 | --- | --- | --- | --- |
-| faceoff (0.0) | 35 | 267 | 316 |
+| faceoff (0.0; sampled from 0.257) | 35 | 267 | 316 |
 | blue (2.4) | 39 | 266 | 333 |
 | slash (4.7) | 43 | 250 | 284 |
 | brawl (7.3) | 57 | 267 | 317 |
@@ -314,6 +315,9 @@ done at t = 37.2, `lite = true` from the first sampled frame at t = 0.257, 0 pag
 | purple (29.3) | 35 | 233 | 284 |
 | finish (31.4) | 97 | 250 | 401 |
 
+The sampler's first frame was at t = 0.257 (after the duel was ready), so the first 0.26 s of
+faceoff is not in the table.
+
 | # | Item | Before | After (round 7) | Where / how | Status |
 | --- | --- | --- | --- | --- | --- |
 | 96 | Rise slice 24.46–26.3 (item 4) | Round 6: 24.461–26.0 full interior, 91–99 calls / 68.5k–68.8k tris | 24.461–26.25: 82–89 calls / 49.6k–63.5k tris (max 89 at 24.93–24.95); `riseEarlyKids` (water, ripples, sun halo, backdrop) until 24.9, `riseKids` adds the three skull instanced meshes; 0.000% pixel diff vs all children visible at 24.461, 24.465, 24.47, 24.7, 24.86, 24.88, 24.9, 24.91, 24.93, 24.94, 24.95, 25.0, 25.2, 25.3, 25.4, 25.5, 25.8, 26.0, 26.25, 26.29 (320×180, threshold ΔRGB > 12) | `seek` + `renderer.info.render`, pixel diff probe; `domain.ts`, `EVENTS.skullRiseStart` | Browser |
@@ -322,6 +326,7 @@ done at t = 37.2, `lite = true` from the first sampled frame at t = 0.257, 0 pag
 | 99 | Natural autoplay 1280×720 (item 1) | Round 6: 480×270 only, 58.3 s wall, 12.2 fps | 617 advancing frames, 172.2 s wall (2 min 52 s; average 3.6 fps), done at t = 37.2, `lite = true` from first sampled frame (t = 0.257), 0 page errors; per-beat medians 217–300 ms, worst 583 ms (Domain); table above | rAF sampler on `/clash-duel?autoplay=1&quality=auto`, 1280×720, no skip | Browser |
 | 100 | Gate Skip real mouse click (item 2) | Round 6: click timed out under software GL, unconfirmed | Real `/play/local` draft → gate `playing` at 480×270; `SKIP ESC` at (933, 40), hit test = button; real mouse click closed gate in ~1.1 s, root + canvas removed, compare rows + `INITIATE EXPANSION` back, 0 page errors | `r7_gate_before_click.jpg`, `r7_gate_after_click.jpg` | Browser |
 | 101 | Shader programs and errors (round 7) | Round 6: 32 programs, 0 failed | 33 programs after probe seeks and a 0.1 s sweep, 0 failed; 0 page errors in probes, natural run and gate test | `renderer.info.programs.length`, `api.programs()`, pageerror listener | Browser |
+| 102 | Barrier frames over 90 (item 4 scope note) | Round 6 wrote 85–92 calls for 23.21–24.46 | 0.01 s sweep over 23.21–24.46: 81–93 calls, 40 of 126 samples over 90, peak 93 at 23.42–23.43 and 23.7. At 23.4 all four visible interior children contribute pixels (water 4.15%, rippleA 1.14%, rippleB 0.27%, backdrop 2.80%); at 23.7 (93 calls) rippleA adds 0 pixels so hiding it saves only 1 call (92); at 24.0 (91 calls) rippleA adds 0 pixels so hiding it reaches 90, but the peak stays above 90 and 23.4 has no zero-pixel layer. Left unchanged; not one of the two round 6 frames named for item 4 (23.2 and the 24.461–26.0 rise) | Barrier 0.01 s sweep + per-child pixel probe at 23.4 / 23.6 / 23.7 / 24.0 (320×180) | Browser |
 
 ## Still weak / next round
 
@@ -329,17 +334,21 @@ done at t = 37.2, `lite = true` from the first sampled frame at t = 0.257, 0 pag
   live frame times; round 7 natural 1280×720 run: 617 advancing frames, 172.2 s wall, average
   3.6 fps, `lite = true`). No real phone GPU has run it.
 - 23.2 stays at 99 calls / 68,926 tris: the hero camera sees the full interior; only 4 zero-pixel
-  children exist (hiding them gives 95 calls, still > 90), so any further cut removes visible
-  content. 0.000% diff vs all-visible is kept. The 0.1 s sweep peaks at 100 calls at t = 15.9
-  (street barrage beat, untouched by round 7).
+  children exist (mist sprites 15, 19, 20 and backdrop 23; hiding them gives 95 calls, still
+  > 90), so any further cut removes visible content. 0.000% diff vs all-visible is kept. Barrier
+  frames also stay over 90 (23.21–24.46: 81–93 calls, 40 of 126 samples over 90 at 0.01 s steps,
+  peak 93 at 23.42–23.43 and 23.7); all four visible barrier layers add pixels at 23.4, and the
+  single zero-pixel ripple layer on some frames saves only 1 call, so they were left as is. The
+  0.1 s sweep peaks at 100 calls at t = 15.9 (street barrage beat, untouched by round 7).
 - Lock: gap solver and lean poses unchanged (head 0.636–0.662 m, chest 0.678–0.720 m); Gojo's left
   wrist reach need is 0.482 of 0.488 m (0.005–0.006 m slack), wrist error 0.0000 m from 11.04 to
   11.82 before the blend-out. The grip (all four fingers including pinky closed, thumb wrap) is
   still one fixed pose per hand, with no finger physics or collision; overlap is avoided by pose
   and checked by eye at 11.3 / 11.65 / 11.82. Gojo's lower hand is now fully visible, clear of
   the lead forearms, at those three frames.
-- Domain: reveal 74 calls / 49.6k tris, barrier 85–92 calls / 49.7k–50.1k tris, exact 24.46 edge
-  85 / 49.7k, rise 24.461–26.25 = 82–89 calls / 49.6k–63.5k tris, exact 23.2 edge 99 / 68.9k,
+- Domain: reveal 74 calls / 49.6k tris, barrier 85–93 calls / 49.7k–50.1k tris (peak 93 at
+  23.42–23.43 and 23.7), exact 24.46 edge 85 / 49.7k, rise 24.461–26.25 = 82–89 calls /
+  49.6k–63.5k tris, exact 23.2 edge 99 / 68.9k,
   hero 22.3 = 74 / 66.3k. Rise slice switches at fixed times (24.46, 24.9, 26.3) matched to
   pixel probes; skull teeth / bones are low-poly; water reflections still leave the frame
   22.85–23.2 as in round 5.

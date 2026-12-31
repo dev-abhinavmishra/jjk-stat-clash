@@ -261,12 +261,18 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   Domain snapshots are unchanged from round 6: 11.4 lock 63 / 47,552; 14.8 barrage 74 / 48,034;
   22.3 Domain hero 74 / 66,338; 26.9 exchange 71 / 47,602; 30.8 purple 75 / 47,150; 33.9 finish
   71 / 47,628. Reveal 20.3 / 20.55 = 74 / 49,574; barrier 23.3 = 89 / 50,138, 23.4 = 91 /
-  50,142, 24.2 / 24.3 = 87 / 49,904, 24.4 = 85 / 49,900, 24.46 = 85 / 49,670 (all unchanged).
-  The exact 23.2 hero-camera edge stays at 99 / 68,926: a per-child pixel probe found only 4
-  children with zero pixels (the mist sprites and backdrop); hiding them gives 95 calls, still
-  over 90, and every other child adds visible pixels, so it was left at 99. Programs: 33 with 0
-  failed after the probe seeks and a 0.1 s sweep (0 page errors). 1 s sweep: max 97 calls at
-  t = 16. 0.1 s sweep: peak 100 calls at t = 15.9 (street barrage beat, not touched in round 7).
+  50,142, 24.2 / 24.3 = 87 / 49,904, 24.4 = 85 / 49,900, 24.46 = 85 / 49,670 (all unchanged; a
+  0.01 s sweep over 23.21 - 24.46 finds the barrier range 81 - 93 calls, 40 of 126 samples over
+  90, peak 93 at 23.42 - 23.43 and 23.7; at 23.4 all four visible children — water, rippleA,
+  rippleB, backdrop — contribute 4.15% / 1.14% / 0.27% / 2.80% of pixels, and the one zero-pixel
+  layer on some frames (rippleA at 23.7 / 24.0) saves only 1 call, 93 → 92, so the barrier slice
+  was left as is). The exact 23.2 hero-camera edge stays at 99 / 68,926: a per-child pixel probe
+  found only 4 children with zero pixels (mist sprites 15, 19 and 20 and backdrop 23); hiding
+  them gives 95 calls, still over 90, and every other child adds visible pixels, so it was left
+  at 99. The rise 24.461 - 26.25 is 82 - 89 calls (0.02 s sweep over the whole range: min 82,
+  max 89 at 24.941, no sample at or above 90). Programs: 33 with 0 failed after the probe seeks
+  and a 0.1 s sweep (0 page errors). 1 s sweep: max 97 calls at t = 16. 0.1 s sweep: peak 100
+  calls at t = 15.9 (street barrage beat, not touched in round 7).
 - **Round 7 natural run timing** (real autoplay with no skip, `/clash-duel?autoplay=1&quality=auto`,
   1280 × 720, software WebGL): an rAF sampler recorded wall time, `state().t` and `state().beat`
   each frame. 617 advancing frames reached t = 37.2 (done) in 172.2 s wall (2 min 52 s; average
@@ -276,7 +282,7 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 
   | Beat (start T) | Frames | Median | Worst |
   | -------------- | ------ | ------ | ----- |
-  | faceoff (0.0) | 35 | 267 | 316 |
+  | faceoff (0.0; sampled from 0.257) | 35 | 267 | 316 |
   | blue (2.4) | 39 | 266 | 333 |
   | slash (4.7) | 43 | 250 | 284 |
   | brawl (7.3) | 57 | 267 | 317 |
@@ -288,6 +294,9 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   | exchange (26.6) | 45 | 234 | 316 |
   | purple (29.3) | 35 | 233 | 284 |
   | finish (31.4) | 97 | 250 | 401 |
+
+  The sampler's first frame was at t = 0.257 (after the duel was ready), so the first 0.26 s of
+  faceoff is not in the table.
 
 - **Round 5 live frame time** (real `play()` RAF loop, no seeks, 10 s wall per beat, quality
   `auto`, 1280 × 720 and 640 × 360 viewports, software WebGL; `devicePixelRatio` is 1 in the
@@ -369,9 +378,13 @@ that failed to link (empty array when all shaders compile).
   hero-camera frame stays at 99 calls / 68,926 tris: a per-child probe at 320 × 180 found only
   four children with zero pixels (15 / 19 / 20 mist sprites and 23 backdrop); hiding all four
   gives 95 calls, still over 90, while every other child contributes visible pixels (skulls,
-  bones, water, sun, mist, reflections). Going lower would remove visible content, so 23.2 was
-  left at 99 and is still 0.000% diff at all-visible. A 0.1 s sweep peaks at 100 calls at
-  t = 15.9 (street barrage beat, untouched in round 7); the 1 s sweep peaks at 97 (t = 16).
+  bones, water, sun, mist, reflections).   Going lower would remove visible content, so 23.2 was
+  left at 99 and is still 0.000% diff at all-visible. The barrier slice still has frames over 90
+  calls (0.01 s sweep 23.21 - 24.46: 81 - 93 calls, 40 of 126 samples over 90, peak 93 at
+  23.42 - 23.43 and 23.7); all four visible layers add pixels at 23.4, and hiding the single
+  zero-pixel ripple layer on some frames saves only 1 call (93 → 92), so it was left as is too.
+  A 0.1 s sweep peaks at 100 calls at t = 15.9 (street barrage beat, untouched in round 7); the
+  1 s sweep peaks at 97 (t = 16).
 - Lock (round 7): all four fingers — Index, Middle, Ring and Pinky — close on all four hands
   (z −0.9 rad) and the thumb wraps across the forearm (mixed y/z Euler, see above), so the pinky
   is no longer open and the thumb is no longer a simple curl. Gojo's lower hand target is
@@ -382,13 +395,14 @@ that failed to link (empty array when all shaders compile).
   chest gap 0.678 - 0.720 m are unchanged. The grip is still one fixed pose per hand with no
   finger physics or collision, checked by eye at 1280 × 720 (`sheet_r7_real_full.jpg`,
   `sheet_r7_real_crop.jpg`).
-- Domain: reveal 74 calls / 49,574 tris at 20.3 (20.55 same), barrier shots 85 - 92 calls at
-  23.21 - 24.46 (23.3: 89 / 50,138; 23.4: 91 / 50,142), exact 24.46 stays sliced at 85 / 49,670,
-  rise 24.461 - 26.25 is 82 - 89 calls / 49.6k - 63.5k tris, 26.3 cut 63 / 49,150, hero 22.3
-  unchanged at 74 / 66,338. The 23.2 edge (99 calls) is the only sampled Domain frame near the
-  cap. Skull teeth / bones are still low-poly; water reflections still leave the frame at the
-  same times as round 5 (22.85 - 23.2). The rise slice switches at fixed times matched to pixel
-  probes (24.46, 24.9, 26.3).
+- Domain: reveal 74 calls / 49,574 tris at 20.3 (20.55 same), barrier shots 85 - 93 calls at
+  23.21 - 24.46 (23.3: 89 / 50,138; 23.4: 91 / 50,142; peak 93 at 23.42 - 23.43 and 23.7), exact
+  24.46 stays sliced at 85 / 49,670, rise 24.461 - 26.25 is 82 - 89 calls / 49.6k - 63.5k tris,
+  26.3 cut 63 / 49,150, hero 22.3 unchanged at 74 / 66,338. Frames over 90 that remain: the 23.2
+  edge (99 calls, left with reason above) and barrier frames up to 93 calls (all four barrier
+  layers add visible pixels; left as is). Skull teeth / bones are still low-poly; water
+  reflections still leave the frame at the same times as round 5 (22.85 - 23.2). The rise slice
+  switches at fixed times matched to pixel probes (24.46, 24.9, 26.3).
 - Regression re-check (round 7): the `/play/local` draft reached the gate and the real mouse
   click on `SKIP ESC` returned to the compare rows (details above); natural autoplay ran at
   1280 × 720 with no skip from t = 0.26 to done at t = 37.2, 0 errors. Round 6's full natural gate

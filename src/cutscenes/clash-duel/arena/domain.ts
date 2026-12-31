@@ -434,7 +434,7 @@ export function createDomain(group: THREE.Group): Domain {
     tunnel.add(ribsMesh, spikesMesh);
     interior.add(tunnel);
   }
-  let riseSkulls: THREE.Object3D[] = [];
+  const riseSkulls: THREE.Object3D[] = [];
   {
     // skull field + long bones: instanced, toon-shaded, inked, varied in size and tilt.
     // Five instanced draws cover the whole field (skull, sockets, skull ink, bone, bone ink).
@@ -515,7 +515,7 @@ export function createDomain(group: THREE.Group): Domain {
     sockMesh.instanceMatrix.needsUpdate = true;
     skullInkMesh.instanceMatrix.needsUpdate = true;
     interior.add(skullInkMesh, skullMesh, sockMesh);
-    riseSkulls = [skullInkMesh, skullMesh, sockMesh];
+    riseSkulls.push(skullInkMesh, skullMesh, sockMesh);
 
     const NB = 84;
     const bonesMesh = new THREE.InstancedMesh(boneGeo, boneToon, NB);
@@ -908,24 +908,21 @@ export function createDomain(group: THREE.Group): Domain {
     // Round 6/7: sub-visibility inside the interior. In the street reveal only the sun disc
     // peeks past the shrine; in the barrier shots only the water base, two ripple layers and
     // the red backdrop show; after the barrier only the water/ripples, the sun halo, the
-    // backdrop and (around 25.2) the skulls show (pixel-diff checked per child at 20.3, 23.4,
-    // 24.461 - 26.25). The rest is hidden there, which saves about 20 draws in the reveal, 13
-    // in the barrier shots and 15 during Gojo's rise with no visible change. Both shot
-    // boundaries are inclusive in camera.ts: at exactly 23.2 the hero shot (t1 = 23.2) still
-    // wins, so the full interior stays on; at exactly 24.46 the barrier shot (t1 = 24.46) is
-    // still active, so the barrier slice stays on.
+    // backdrop and (from EVENTS.skullRiseStart on) the skulls show (pixel-diff checked per
+    // child at 20.3, 23.4, 24.461 - 26.25). The rest is hidden there, which saves about 20 draws
+    // in the reveal, 13 in the barrier shots and 15 during Gojo's rise with no visible change.
+    // Both shot boundaries are inclusive in camera.ts: at exactly 23.2 the hero shot (t1 = 23.2)
+    // still wins, so the full interior stays on; at exactly 24.46 the barrier shot (t1 = 24.46)
+    // is still active, so the barrier slice stays on.
     const revealStage = T <= EVENTS.domainCut;
     const barrierStage = T > EVENTS.domainStreetHide[1] && T <= EVENTS.shots.barrierEnd;
     const riseEarlyStage = T > EVENTS.shots.barrierEnd && T < EVENTS.skullRiseStart;
     const riseStage = T >= EVENTS.skullRiseStart && T < EVENTS.interiorEnd;
     if (interiorVisible && (revealStage || barrierStage || riseEarlyStage || riseStage)) {
-      const show = revealStage
-        ? revealKids
-        : barrierStage
-          ? barrierKids
-          : riseEarlyStage
-            ? riseEarlyKids
-            : riseKids;
+      let show = riseKids;
+      if (revealStage) show = revealKids;
+      else if (barrierStage) show = barrierKids;
+      else if (riseEarlyStage) show = riseEarlyKids;
       for (let i = 0; i < interior.children.length; i++) {
         const c = interior.children[i];
         if (c === tunnel) continue;
