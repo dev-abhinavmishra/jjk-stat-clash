@@ -19,21 +19,24 @@ const tutorialSteps: TutorialStep[] = [
   {
     id: 'banning',
     title: 'Ban Phase',
-    description: 'Each player bans 2 entities from the global pool. These entities cannot be drafted by anyone. Use this strategically to remove powerful synergies from your opponents.',
-    icon: <Ban size={32} />
+    description:
+      'Each player bans 2 entities by default from the global pool (Local custom rules allow 1–3; Bot and Online use 2). These entities cannot be drafted by anyone. Use this strategically to remove powerful synergies from your opponents.',
+    icon: <Ban size={32} />,
   },
   {
     id: 'drafting',
     title: 'Draft Phase',
-    description: 'Fill 11 slots: Character stats (Strength, Speed, Durability, CE, Body, IQ), Cursed Technique, Tool, Shikigami, Domain Expansion, and 2 Special Powers. Look for synergies between entities to maximize your power.',
-    icon: <Swords size={32} />
+    description:
+      'Fill 12 required slots: six Character stat slots (Strength, Speed, Durability, CE, Body, IQ), Cursed Technique, Tool, 2 Special Powers, Shikigami, and Domain Expansion. An optional Vow Pact unlocks with the Binding Vow special power. Look for synergies between entities to maximize your power.',
+    icon: <Swords size={32} />,
   },
   {
     id: 'comparing',
     title: 'Clash Phase',
-    description: 'Stats are compared head-to-head with synergy bonuses, Black Flash crits (2.5× multiplier), Binding Vow modifiers, and Heavenly Restriction interactions. The player with the most stat wins takes the round!',
-    icon: <Zap size={32} />
-  }
+    description:
+      'Stats are compared head-to-head with synergy bonuses, Black Flash crits (2.5× multiplier), Binding Vow modifiers, and Heavenly Restriction interactions. The player with the highest total score across all stats wins the clash; a tied total is a draw.',
+    icon: <Zap size={32} />,
+  },
 ];
 
 export function TutorialOverlay({ isOpen, onClose, currentPhase }: TutorialOverlayProps) {
@@ -96,7 +99,9 @@ export function TutorialOverlay({ isOpen, onClose, currentPhase }: TutorialOverl
                 <HelpCircle className="text-red-500" size={20} />
               </div>
               <div>
-                <h2 className="text-lg font-black font-display text-white uppercase tracking-tight">Tutorial</h2>
+                <h2 className="text-lg font-black font-display text-white uppercase tracking-tight">
+                  Tutorial
+                </h2>
                 <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest">
                   Step {currentStepIndex + 1} of {tutorialSteps.length}
                 </p>
@@ -120,9 +125,7 @@ export function TutorialOverlay({ isOpen, onClose, currentPhase }: TutorialOverl
                 <h3 className="text-2xl font-black font-display text-white uppercase tracking-tight mb-3">
                   {currentStep.title}
                 </h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">
-                  {currentStep.description}
-                </p>
+                <p className="text-sm text-zinc-400 leading-relaxed">{currentStep.description}</p>
               </div>
             </div>
           </div>

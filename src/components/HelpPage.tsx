@@ -1,7 +1,21 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { characters, statLabels, categoryLabels, pairings } from '../data/characters';
-import { Search, Info, Swords, Target, Zap, Shield, Brain, Heart, FastForward, HelpCircle, X, ChevronRight, Ban } from 'lucide-react';
+import {
+  Search,
+  Info,
+  Swords,
+  Target,
+  Zap,
+  Shield,
+  Brain,
+  Heart,
+  FastForward,
+  HelpCircle,
+  X,
+  ChevronRight,
+  Ban,
+} from 'lucide-react';
 
 interface HelpPageProps {
   isOpen: boolean;
@@ -14,39 +28,52 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
   const [filterRarity, setFilterRarity] = useState('All');
   const [sortBy, setSortBy] = useState('Default');
 
-  let filteredCharacters = characters.filter(char => {
-    const matchesSearch = char.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          (char.loreDescription && char.loreDescription.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesRarity = filterRarity === 'All' || char.grade === filterRarity || (filterRarity === 'Common' && (!char.grade || char.grade === 'Common'));
+  let filteredCharacters = characters.filter((char) => {
+    const matchesSearch =
+      char.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (char.loreDescription &&
+        char.loreDescription.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesRarity =
+      filterRarity === 'All' ||
+      char.grade === filterRarity ||
+      (filterRarity === 'Common' && (!char.grade || char.grade === 'Common'));
     return matchesSearch && matchesRarity;
   });
 
   const rarityOrder: Record<string, number> = {
-    'Calamity': 6,
-    'Mythic': 5,
-    'Legendary': 4,
-    'Epic': 3,
-    'Rare': 2,
-    'Uncommon': 1,
-    'Common': 0
+    Calamity: 6,
+    Mythic: 5,
+    Legendary: 4,
+    Epic: 3,
+    Rare: 2,
+    Uncommon: 1,
+    Common: 0,
   };
 
   if (sortBy === 'Rarity') {
-    filteredCharacters.sort((a, b) => rarityOrder[b.grade || 'Common'] - rarityOrder[a.grade || 'Common']);
+    filteredCharacters.sort(
+      (a, b) => rarityOrder[b.grade || 'Common'] - rarityOrder[a.grade || 'Common']
+    );
   } else if (sortBy === 'Alphabetical') {
     filteredCharacters.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  const publicSynergies = pairings.filter(p => !p.isSecret);
+  const publicSynergies = pairings.filter((p) => !p.isSecret);
 
   const getRarityColor = (grade: string = 'Common') => {
     switch (grade) {
-      case 'Calamity': return 'text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.6)]';
-      case 'Mythic': return 'text-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]';
-      case 'Legendary': return 'text-yellow-500';
-      case 'Epic': return 'text-purple-500';
-      case 'Rare': return 'text-blue-500';
-      default: return 'text-zinc-400';
+      case 'Calamity':
+        return 'text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.6)]';
+      case 'Mythic':
+        return 'text-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]';
+      case 'Legendary':
+        return 'text-yellow-500';
+      case 'Epic':
+        return 'text-purple-500';
+      case 'Rare':
+        return 'text-blue-500';
+      default:
+        return 'text-zinc-400';
     }
   };
 
@@ -60,7 +87,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
           className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8"
         >
           {/* Backdrop */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -82,11 +109,15 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                   <HelpCircle size={24} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-black font-display uppercase tracking-widest text-white leading-none">System Archives</h2>
-                  <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest mt-1">Central Knowledge Database</p>
+                  <h2 className="text-xl font-black font-display uppercase tracking-widest text-white leading-none">
+                    System Archives
+                  </h2>
+                  <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest mt-1">
+                    Central Knowledge Database
+                  </p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={onClose}
                 className="w-10 h-10 rounded-full hover:bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-colors"
               >
@@ -101,7 +132,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                 { id: 'synergies', label: 'Known Bonds', icon: Zap },
                 { id: 'stats', label: 'Entity Database', icon: Info },
                 { id: 'rarity', label: 'Rarity Guide', icon: Target },
-              ].map(tab => (
+              ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
@@ -112,7 +143,10 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                   <tab.icon size={14} />
                   {tab.label}
                   {activeTab === tab.id && (
-                    <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.5)]" />
+                    <motion.div
+                      layoutId="activeTab"
+                      className="absolute bottom-0 left-0 right-0 h-1 bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.5)]"
+                    />
                   )}
                 </button>
               ))}
@@ -128,20 +162,37 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     </h3>
                     <div className="bg-zinc-900/50 rounded-xl p-6 border border-zinc-800">
                       <p className="text-zinc-400 text-xs leading-relaxed mb-4">
-                        JJK Stat Clash is a competitive drafting game where you build a sorcerer by selecting entities across 11 categories, then battle against opponents in stat-based combat. The goal is to create synergies and maximize your power to win head-to-head stat comparisons.
+                        JJK Stat Clash is a competitive drafting game where you build a sorcerer by
+                        filling 12 required stat slots (plus an optional Vow Pact), then battle
+                        against opponents in stat-based combat. The goal is to create synergies and
+                        maximize your total score to win the clash.
                       </p>
                       <div className="grid md:grid-cols-3 gap-4 mt-6">
                         <div className="bg-zinc-800/50 p-4 rounded-lg border border-zinc-700">
-                          <h5 className="text-white font-bold text-xs uppercase mb-2">Step 1: Ban</h5>
-                          <p className="text-zinc-500 text-[10px] leading-relaxed">Remove 2 entities from the pool to weaken opponents</p>
+                          <h5 className="text-white font-bold text-xs uppercase mb-2">
+                            Step 1: Ban
+                          </h5>
+                          <p className="text-zinc-500 text-[10px] leading-relaxed">
+                            Remove 2 entities from the pool to weaken opponents (Local custom rules:
+                            1–3)
+                          </p>
                         </div>
                         <div className="bg-zinc-800/50 p-4 rounded-lg border border-zinc-700">
-                          <h5 className="text-white font-bold text-xs uppercase mb-2">Step 2: Draft</h5>
-                          <p className="text-zinc-500 text-[10px] leading-relaxed">Fill 11 slots with characters, techniques, and abilities</p>
+                          <h5 className="text-white font-bold text-xs uppercase mb-2">
+                            Step 2: Draft
+                          </h5>
+                          <p className="text-zinc-500 text-[10px] leading-relaxed">
+                            Fill 12 required slots with characters, techniques, and abilities (plus
+                            an optional Vow Pact)
+                          </p>
                         </div>
                         <div className="bg-zinc-800/50 p-4 rounded-lg border border-zinc-700">
-                          <h5 className="text-white font-bold text-xs uppercase mb-2">Step 3: Clash</h5>
-                          <p className="text-zinc-500 text-[10px] leading-relaxed">Compare stats head-to-head to win rounds</p>
+                          <h5 className="text-white font-bold text-xs uppercase mb-2">
+                            Step 3: Clash
+                          </h5>
+                          <p className="text-zinc-500 text-[10px] leading-relaxed">
+                            Compare stats head-to-head — highest total score wins the clash
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -155,19 +206,33 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                       <div className="bg-zinc-900/50 rounded-xl p-6 border border-zinc-800 hover:border-red-900/40 transition-colors">
                         <div className="flex items-center gap-2 mb-4">
                           <Ban size={16} className="text-red-500" />
-                          <h4 className="text-white font-display text-sm uppercase tracking-widest font-bold">Banning Phase</h4>
+                          <h4 className="text-white font-display text-sm uppercase tracking-widest font-bold">
+                            Banning Phase
+                          </h4>
                         </div>
                         <p className="text-zinc-400 text-xs leading-relaxed">
-                          The game begins by sealing power. Each player selects 2 entities (Characters, Techniques, or Tools) to remove from the global pool. Strategic bans can dismantle entire build archetypes before they begin. Consider banning high-tier characters or key synergy components.
+                          The game begins by sealing power. Each player selects 2 entities from any
+                          category (Characters, Techniques, Tools, Shikigami, Domains, Special
+                          Powers) to remove from the global pool. Bot and Online always use 2 bans;
+                          Local custom rules allow 1–3 per player. Strategic bans can dismantle
+                          entire build archetypes before they begin.
                         </p>
                       </div>
                       <div className="bg-zinc-900/50 rounded-xl p-6 border border-zinc-800 hover:border-red-900/40 transition-colors">
                         <div className="flex items-center gap-2 mb-4">
                           <Target size={16} className="text-red-500" />
-                          <h4 className="text-white font-display text-sm uppercase tracking-widest font-bold">11 Slot Protocol</h4>
+                          <h4 className="text-white font-display text-sm uppercase tracking-widest font-bold">
+                            12 Slot Protocol
+                          </h4>
                         </div>
                         <p className="text-zinc-400 text-xs leading-relaxed">
-                          Build your sorcerer across 11 distinct categories: Character, Strength, Speed, Durability, CE, Body, IQ, Cursed Technique, Tool, Shikigami, and Domain Expansion. Every choice contributes specialized stat points. Note: Some abilities have <span className="text-red-500">Prerequisites</span> (e.g., Limitless requires Six Eyes).
+                          Build your sorcerer across 12 required slots: six Character stat slots
+                          (Strength, Speed, Durability, CE, Body, IQ — each filled with a
+                          Character), Cursed Technique, Tool, Special Power 1, Special Power 2,
+                          Shikigami, and Domain Expansion. The optional Vow Pact slot unlocks only
+                          if you draft the Binding Vow special power. Some abilities have{' '}
+                          <span className="text-red-500">Prerequisites</span> (e.g., Limitless
+                          requires Six Eyes).
                         </p>
                       </div>
                     </div>
@@ -179,21 +244,52 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     </h3>
                     <div className="grid md:grid-cols-2 gap-4">
                       <div className="bg-zinc-900/30 rounded-xl p-4 border border-zinc-800">
-                        <h5 className="text-white font-bold text-xs uppercase mb-2">Physical Stats</h5>
+                        <h5 className="text-white font-bold text-xs uppercase mb-2">
+                          Physical Stats
+                        </h5>
                         <ul className="text-zinc-500 text-[10px] space-y-1">
-                          <li><span className="text-red-400">Strength:</span> Raw physical power, affects melee damage</li>
-                          <li><span className="text-red-400">Speed:</span> Movement and attack speed, determines initiative</li>
-                          <li><span className="text-red-400">Durability:</span> Defense and health, ability to withstand attacks</li>
-                          <li><span className="text-red-400">Body:</span> Physical mastery, increases Black Flash chance</li>
+                          <li>
+                            <span className="text-red-400">Strength:</span> Raw physical power.
+                            Scored in its own row; physical stat with higher Black Flash odds
+                          </li>
+                          <li>
+                            <span className="text-red-400">Speed:</span> Movement and reflexes.
+                            Scored in its own row; physical stat with higher Black Flash odds
+                          </li>
+                          <li>
+                            <span className="text-red-400">Durability:</span> Defense and staying
+                            power. Scored in its own row; physical stat with higher Black Flash odds
+                          </li>
+                          <li>
+                            <span className="text-red-400">Body:</span> Physical mastery. Its
+                            Character's Body value boosts Black Flash chance; Life Gamble doubles it
+                          </li>
                         </ul>
                       </div>
                       <div className="bg-zinc-900/30 rounded-xl p-4 border border-zinc-800">
-                        <h5 className="text-white font-bold text-xs uppercase mb-2">Cursed Stats</h5>
+                        <h5 className="text-white font-bold text-xs uppercase mb-2">
+                          Cursed Stats
+                        </h5>
                         <ul className="text-zinc-500 text-[10px] space-y-1">
-                          <li><span className="text-purple-400">CE (Cursed Energy):</span> Energy reserves for techniques</li>
-                          <li><span className="text-purple-400">IQ (Battle IQ):</span> Tactical intelligence, affects domain clashes</li>
-                          <li><span className="text-purple-400">CT (Cursed Technique):</span> Special ability selection</li>
-                          <li><span className="text-purple-400">DE (Domain Expansion):</span> Ultimate technique, sure-hit effect</li>
+                          <li>
+                            <span className="text-purple-400">CE (Cursed Energy):</span> Scored in
+                            its own row; 5% of its value is added to Domain Expansion by Domain
+                            Refinement
+                          </li>
+                          <li>
+                            <span className="text-purple-400">IQ (Battle IQ):</span> Scored in its
+                            own row; 10% of its value is added to Domain Expansion by Domain
+                            Refinement
+                          </li>
+                          <li>
+                            <span className="text-purple-400">CT (Cursed Technique):</span> Scored
+                            in its own row; nullified by Heavenly Restriction or Heavenly Pact
+                          </li>
+                          <li>
+                            <span className="text-purple-400">DE (Domain Expansion):</span> Scored
+                            in its own row; gains Domain Refinement and is nullified by Heavenly
+                            Restriction, Simple Territory or Heavenly Pact
+                          </li>
                         </ul>
                       </div>
                     </div>
@@ -205,30 +301,58 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     </h3>
                     <div className="grid gap-4">
                       <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
-                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-red-500 transition-colors">Domain Clashes & Refinement</h4>
+                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-red-500 transition-colors">
+                          Domain Clashes & Refinement
+                        </h4>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          When two Domain Expansions clash, the one with the higher <span className="text-purple-400">Battle IQ (IQ)</span> and <span className="text-purple-400">Cursed Energy (CE)</span> is considered more "refined." The refined domain will gradually erode the opponent's barrier until it collapses, granting the user full "Sure-Hit" access. Domain Expansion efficiency is calculated as: (IQ + CE) / 2.
+                          Domain Refinement adds a one-time hidden bonus to your Domain Expansion
+                          total: 10% of your drafted{' '}
+                          <span className="text-purple-400">Battle IQ (IQ)</span> plus 5% of your
+                          drafted <span className="text-purple-400">Cursed Energy (CE)</span>,
+                          rounded down. The bonus applies only when Domain Expansion has a base
+                          value above 0; Heavenly Restriction, Simple Territory and Heavenly Pact
+                          nullify Domain Expansion first.
                         </p>
                       </div>
 
                       <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
-                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-yellow-500 transition-colors">Black Flash Trait</h4>
+                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-yellow-500 transition-colors">
+                          Black Flash Trait
+                        </h4>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          Any physical attack has a rare chance to trigger a <span className="text-yellow-400">Black Flash</span>. This distortion in space multiplies the strike's power by exactly <span className="text-white font-bold">2.5</span>. Characters with high "Body" stats and martial arts proficiency have a higher chance of entering the "Zone." Base chance is 1.5%, but can be boosted by Body stat and abilities.
+                          Each stat comparison can trigger a{' '}
+                          <span className="text-yellow-400">Black Flash</span>, multiplying that
+                          stat's final total by exactly{' '}
+                          <span className="text-white font-bold">2.5</span> (rounded down). Physical
+                          stats (Strength, Speed, Body) use a base chance of 1.5% plus Body/1000 (up
+                          to +12%); other stats use 20% of that chance. The Black Flash special
+                          power raises the base to 8% and guarantees at least one Black Flash per
+                          clash (assigned to a physical stat if none rolls naturally).
                         </p>
                       </div>
 
                       <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
-                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-blue-500 transition-colors">Binding Vows</h4>
+                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-blue-500 transition-colors">
+                          Binding Vows
+                        </h4>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          Binding Vows are high-risk, high-reward abilities that sacrifice certain stats to boost others. For example, "Life Gamble" drops Durability to 1 but doubles Strength and Speed. These can turn the tide of battle but leave you vulnerable. Choose wisely based on your build strategy.
+                          Binding Vows are optional high-risk, high-reward modifiers. Draft the
+                          Binding Vow special power to unlock the Vow Pact slot. For example, "Life
+                          Gamble" drops Durability to 1 but doubles Strength, Speed and Body. The
+                          pact slot itself adds no score; it only modifies your stats.
                         </p>
                       </div>
 
                       <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
-                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-green-500 transition-colors">Synergies</h4>
+                        <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-green-500 transition-colors">
+                          Synergies
+                        </h4>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          Certain combinations of entities grant bonus stats. For example, pairing "Gojo Satoru" with "Six Eyes" grants massive bonuses to CE and IQ. Some synergies are public and listed in the Known Bonds tab, while others are secret and must be discovered through experimentation. Building around synergies is key to victory.
+                          Certain combinations of entities grant bonus stats. For example, "The
+                          Honored One" requires Gojo Satoru + Limitless + Six Eyes and grants +22
+                          Speed, +12 CE and +12 Battle IQ. Some synergies are public and listed in
+                          the Known Bonds tab, while others are secret and must be discovered
+                          through experimentation. Every required entity must be in your own draft.
                         </p>
                       </div>
                     </div>
@@ -240,24 +364,39 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     </div>
                     <div className="flex items-center gap-4 mb-6">
                       <div className="w-14 h-14 bg-zinc-950 rounded border border-zinc-800 flex items-center justify-center shrink-0">
-                         <Ban className="text-red-500" size={32} />
+                        <Ban className="text-red-500" size={32} />
                       </div>
                       <div>
-                        <h3 className="text-xl font-black text-white uppercase font-display leading-none">Heavenly Restriction</h3>
-                        <p className="text-red-500/70 font-mono text-[10px] uppercase tracking-widest mt-2">Special Modification Protocol</p>
+                        <h3 className="text-xl font-black text-white uppercase font-display leading-none">
+                          Heavenly Restriction
+                        </h3>
+                        <p className="text-red-500/70 font-mono text-[10px] uppercase tracking-widest mt-2">
+                          Special Modification Protocol
+                        </p>
                       </div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-8 relative z-10">
                       <div>
-                        <span className="text-xs font-bold text-zinc-300 uppercase tracking-widest block mb-2">Zero Cursed Energy (Toji/Maki)</span>
+                        <span className="text-xs font-bold text-zinc-300 uppercase tracking-widest block mb-2">
+                          Zero Cursed Energy (Toji/Maki or Heavenly Restriction)
+                        </span>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          These entities cannot be targeted by domain simple barrier logic. They gain absolute immunity to "Sure-Hit" effects. However, their CE, CT, and DE slots contribute 0 value, forcing a focus on Tools and Pure Physicality. This makes them excellent counters to domain-heavy builds.
+                          Triggered by drafting Toji Fushiguro or Maki Zenin in the Body slot, or
+                          the Heavenly Restriction special power. CE, CT and Domain Expansion score
+                          0. Speed, Durability and Battle IQ gain +25, and Durability gains another
+                          +35 if any opponent has a Domain Expansion. This makes them strong
+                          counters to domain-heavy builds.
                         </p>
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-zinc-300 uppercase tracking-widest block mb-2">High Output / Low Life (Mechamaru)</span>
+                        <span className="text-xs font-bold text-zinc-300 uppercase tracking-widest block mb-2">
+                          Heavenly Pact & Simple Territory (Binding Vows)
+                        </span>
                         <p className="text-zinc-500 text-xs leading-relaxed">
-                          Born with immense range and power in exchange for a destroyed body. These builds excel in CE output but suffer massive penalties to Durability and Speed. Use them for long-range dominance but protect them from melee combat.
+                          Heavenly Pact sets CE, CT and Domain Expansion to 0 and adds +40 to
+                          Strength, Speed, Durability and Body (+15 if already Heavenly
+                          Restriction). Simple Territory nullifies your Domain Expansion and adds
+                          +20 Durability when an opponent has a Domain Expansion.
                         </p>
                       </div>
                     </div>
@@ -271,23 +410,43 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                       <ul className="text-zinc-400 text-xs space-y-3">
                         <li className="flex gap-3">
                           <span className="text-red-500 font-black">1.</span>
-                          <span><strong className="text-white">Ban strategically:</strong> Remove characters that counter your planned build or are essential to popular synergies.</span>
+                          <span>
+                            <strong className="text-white">Ban strategically:</strong> Remove
+                            characters that counter your planned build or are essential to popular
+                            synergies.
+                          </span>
                         </li>
                         <li className="flex gap-3">
                           <span className="text-red-500 font-black">2.</span>
-                          <span><strong className="text-white">Build synergies:</strong> Focus on completing known pairings for massive stat bonuses rather than picking individual strong entities.</span>
+                          <span>
+                            <strong className="text-white">Build synergies:</strong> Focus on
+                            completing known pairings for massive stat bonuses rather than picking
+                            individual strong entities.
+                          </span>
                         </li>
                         <li className="flex gap-3">
                           <span className="text-red-500 font-black">3.</span>
-                          <span><strong className="text-white">Balance your stats:</strong> Don't neglect defense. A glass cannon build can be countered by high Durability opponents.</span>
+                          <span>
+                            <strong className="text-white">Balance your stats:</strong> Don't
+                            neglect defense. A glass cannon build can be countered by high
+                            Durability opponents.
+                          </span>
                         </li>
                         <li className="flex gap-3">
                           <span className="text-red-500 font-black">4.</span>
-                          <span><strong className="text-white">Consider Binding Vows:</strong> If you're behind in certain stats, a Binding Vow can flip the matchup in your favor.</span>
+                          <span>
+                            <strong className="text-white">Consider Binding Vows:</strong> If you're
+                            behind in certain stats, a Binding Vow can flip the matchup in your
+                            favor.
+                          </span>
                         </li>
                         <li className="flex gap-3">
                           <span className="text-red-500 font-black">5.</span>
-                          <span><strong className="text-white">Watch for prerequisites:</strong> Some abilities require specific other abilities (e.g., Limitless needs Six Eyes). Plan accordingly.</span>
+                          <span>
+                            <strong className="text-white">Watch for prerequisites:</strong> Some
+                            abilities require specific other abilities (e.g., Limitless needs Six
+                            Eyes). Plan accordingly.
+                          </span>
                         </li>
                       </ul>
                     </div>
@@ -297,50 +456,69 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
 
               {activeTab === 'synergies' && (
                 <div className="max-w-4xl mx-auto">
-                    <div className="flex items-center gap-3 mb-10">
-                      <Zap className="text-yellow-500" />
-                      <div>
-                        <h3 className="text-2xl font-black text-white uppercase font-display leading-none">Known Pairings</h3>
-                        <p className="text-zinc-500 font-mono text-[10px] uppercase tracking-widest mt-1">Confirmed Stat-Amplification Records</p>
-                      </div>
+                  <div className="flex items-center gap-3 mb-10">
+                    <Zap className="text-yellow-500" />
+                    <div>
+                      <h3 className="text-2xl font-black text-white uppercase font-display leading-none">
+                        Known Pairings
+                      </h3>
+                      <p className="text-zinc-500 font-mono text-[10px] uppercase tracking-widest mt-1">
+                        Confirmed Stat-Amplification Records
+                      </p>
                     </div>
+                  </div>
 
-                    <div className="grid md:grid-cols-2 gap-4">
-                      {publicSynergies.map(p => (
-                        <div key={p.id} className="bg-zinc-900/40 border border-zinc-800 p-6 rounded-2xl group hover:border-yellow-900/50 transition-all">
-                           <h4 className="text-white font-bold uppercase tracking-wider mb-2 font-display group-hover:text-yellow-500 transition-colors">{p.name}</h4>
-                           <p className="text-zinc-500 text-[10px] uppercase mb-4 font-mono tracking-tighter leading-tight">{p.description}</p>
-                           
-                           <div className="flex flex-wrap gap-2 mb-4">
-                              {p.entities.map(eid => {
-                                const entity = characters.find(c => c.id === eid);
-                                return (
-                                  <span key={eid} className="px-2 py-1 bg-black/50 border border-zinc-800 rounded text-[9px] text-zinc-400 font-mono uppercase">
-                                    {entity?.name || eid}
-                                  </span>
-                                );
-                              })}
-                           </div>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {publicSynergies.map((p) => (
+                      <div
+                        key={p.id}
+                        className="bg-zinc-900/40 border border-zinc-800 p-6 rounded-2xl group hover:border-yellow-900/50 transition-all"
+                      >
+                        <h4 className="text-white font-bold uppercase tracking-wider mb-2 font-display group-hover:text-yellow-500 transition-colors">
+                          {p.name}
+                        </h4>
+                        <p className="text-zinc-500 text-[10px] uppercase mb-4 font-mono tracking-tighter leading-tight">
+                          {p.description}
+                        </p>
 
-                           <div className="pt-4 border-t border-zinc-800/50 flex gap-4">
-                              {Object.entries(p.bonusStats).map(([stat, val]) => (
-                                <div key={stat} className="text-[10px] font-mono">
-                                   <span className="text-zinc-600 uppercase">{statLabels[stat] || stat}:</span>
-                                   <span className="text-yellow-500 ml-1">+{val}</span>
-                                </div>
-                              ))}
-                           </div>
+                        <div className="flex flex-wrap gap-2 mb-4">
+                          {p.entities.map((eid) => {
+                            const entity = characters.find((c) => c.id === eid);
+                            return (
+                              <span
+                                key={eid}
+                                className="px-2 py-1 bg-black/50 border border-zinc-800 rounded text-[9px] text-zinc-400 font-mono uppercase"
+                              >
+                                {entity?.name || eid}
+                              </span>
+                            );
+                          })}
                         </div>
-                      ))}
-                    </div>
 
-                    <div className="mt-12 bg-zinc-900/20 border border-dashed border-zinc-800 p-8 rounded-2xl text-center">
-                       <HelpCircle size={32} className="text-zinc-800 mx-auto mb-4" />
-                       <h4 className="text-zinc-500 font-black uppercase text-xs tracking-widest">Secret Synergies Exist</h4>
-                       <p className="text-zinc-700 text-[10px] font-mono uppercase max-w-sm mx-auto mt-2">
-                         Numerous undocumented pairings exist within the system archives. Experiment with character themes and lore connections to discover hidden power spikes.
-                       </p>
-                    </div>
+                        <div className="pt-4 border-t border-zinc-800/50 flex gap-4">
+                          {Object.entries(p.bonusStats).map(([stat, val]) => (
+                            <div key={stat} className="text-[10px] font-mono">
+                              <span className="text-zinc-600 uppercase">
+                                {statLabels[stat] || stat}:
+                              </span>
+                              <span className="text-yellow-500 ml-1">+{val}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-12 bg-zinc-900/20 border border-dashed border-zinc-800 p-8 rounded-2xl text-center">
+                    <HelpCircle size={32} className="text-zinc-800 mx-auto mb-4" />
+                    <h4 className="text-zinc-500 font-black uppercase text-xs tracking-widest">
+                      Secret Synergies Exist
+                    </h4>
+                    <p className="text-zinc-700 text-[10px] font-mono uppercase max-w-sm mx-auto mt-2">
+                      Numerous undocumented pairings exist within the system archives. Experiment
+                      with character themes and lore connections to discover hidden power spikes.
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -349,19 +527,22 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                   {/* Search Bar */}
                   <div className="relative mb-8 max-w-xl mx-auto w-full shrink-0 flex flex-col gap-4">
                     <div className="relative w-full">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
-                      <input 
-                        type="text" 
+                      <Search
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500"
+                        size={18}
+                      />
+                      <input
+                        type="text"
                         placeholder="Search entities, techniques, or tools..."
                         value={searchTerm}
-                        onChange={e => setSearchTerm(e.target.value)}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-full py-3 pl-12 pr-6 text-sm focus:border-red-500 outline-none transition-all placeholder:text-zinc-600 font-mono"
                       />
                     </div>
                     <div className="flex gap-4 justify-center">
-                      <select 
-                        value={filterRarity} 
-                        onChange={e => setFilterRarity(e.target.value)}
+                      <select
+                        value={filterRarity}
+                        onChange={(e) => setFilterRarity(e.target.value)}
                         className="bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2 text-xs font-mono text-zinc-400 focus:border-red-500 outline-none"
                       >
                         <option value="All">All Rarities</option>
@@ -373,9 +554,9 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                         <option value="Uncommon">Uncommon</option>
                         <option value="Common">Common</option>
                       </select>
-                      <select 
-                        value={sortBy} 
-                        onChange={e => setSortBy(e.target.value)}
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
                         className="bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2 text-xs font-mono text-zinc-400 focus:border-red-500 outline-none"
                       >
                         <option value="Default">Default Sort</option>
@@ -387,33 +568,51 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
 
                   {/* Character Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-20">
-                    {filteredCharacters.map(char => (
-                      <div key={char.id} className="bg-zinc-900/30 border border-zinc-900 p-4 rounded-xl hover:bg-zinc-900/50 transition-colors group flex flex-col">
+                    {filteredCharacters.map((char) => (
+                      <div
+                        key={char.id}
+                        className="bg-zinc-900/30 border border-zinc-900 p-4 rounded-xl hover:bg-zinc-900/50 transition-colors group flex flex-col"
+                      >
                         <div className="flex justify-between items-start mb-3">
                           <div className="flex-1">
-                            <h4 className="text-white font-bold font-display uppercase tracking-wider text-sm line-clamp-1">{char.name}</h4>
+                            <h4 className="text-white font-bold font-display uppercase tracking-wider text-sm line-clamp-1">
+                              {char.name}
+                            </h4>
                             <span className="text-[9px] font-mono font-black text-zinc-600 uppercase tracking-widest">
                               {categoryLabels[char.category] || char.category}
                             </span>
                           </div>
-                          <span className={`text-[9px] font-mono font-black uppercase px-2 py-0.5 border border-current rounded shrink-0 whitespace-nowrap ${getRarityColor(char.grade)}`}>
+                          <span
+                            className={`text-[9px] font-mono font-black uppercase px-2 py-0.5 border border-current rounded shrink-0 whitespace-nowrap ${getRarityColor(char.grade)}`}
+                          >
                             {char.grade || 'Common'}
                           </span>
                         </div>
-                        
+
                         {char.category === 'character' && (char as any).stats ? (
                           <div className="grid grid-cols-3 gap-1.5 mt-2">
                             {Object.entries((char as any).stats).map(([stat, val]) => (
-                                <div key={stat} className="bg-black/40 p-1 rounded border border-zinc-800/50">
-                                  <div className="text-[7px] font-mono text-zinc-500 uppercase leading-none mb-0.5">{statLabels[stat] || stat}</div>
-                                  <div className="text-[10px] font-black text-zinc-100">{val as number}</div>
+                              <div
+                                key={stat}
+                                className="bg-black/40 p-1 rounded border border-zinc-800/50"
+                              >
+                                <div className="text-[7px] font-mono text-zinc-500 uppercase leading-none mb-0.5">
+                                  {statLabels[stat] || stat}
                                 </div>
+                                <div className="text-[10px] font-black text-zinc-100">
+                                  {val as number}
+                                </div>
+                              </div>
                             ))}
                           </div>
                         ) : (char as any).statValue ? (
                           <div className="bg-red-950/10 p-2 rounded border border-red-900/30 text-center mt-2">
-                            <div className="text-[7px] font-mono text-red-500 uppercase mb-0.5">Power Contribution</div>
-                            <div className="text-sm font-black text-red-100">+{(char as any).statValue}</div>
+                            <div className="text-[7px] font-mono text-red-500 uppercase mb-0.5">
+                              Power Contribution
+                            </div>
+                            <div className="text-sm font-black text-red-100">
+                              +{(char as any).statValue}
+                            </div>
                           </div>
                         ) : null}
 
@@ -428,8 +627,12 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
 
                   {filteredCharacters.length === 0 && (
                     <div className="text-center py-20 flex-1 flex flex-col items-center justify-center">
-                      <div className="text-zinc-800 text-5xl font-black mb-4 uppercase font-display">No Access</div>
-                      <p className="text-zinc-600 font-mono text-[10px] uppercase tracking-[0.3em]">Search term not found in archives.</p>
+                      <div className="text-zinc-800 text-5xl font-black mb-4 uppercase font-display">
+                        No Access
+                      </div>
+                      <p className="text-zinc-600 font-mono text-[10px] uppercase tracking-[0.3em]">
+                        Search term not found in archives.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -437,30 +640,67 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
 
               {activeTab === 'rarity' && (
                 <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto pb-20">
-                   {[
-                     { grade: 'Calamity', color: 'bg-indigo-600 text-indigo-400', desc: 'Beings that warp the balance of the world. Satoru Gojo, Ryomen Sukuna, Modulo Yuji, and Dabura. Stats push beyond 100, reaching the absolute ceiling of 120.' },
-                     { grade: 'Mythic', color: 'bg-red-600 text-red-500', desc: 'Entities that transcend reality. The Sorcerer Killer, Open Barrier domains, and indestructible cursed objects. Stats typically range 95-120.' },
-                     { grade: 'Legendary', color: 'bg-yellow-600 text-yellow-500', desc: 'Pinnacle sorcery. 10 Shadows, Rika, and Six Eyes users. Stats range 90-115.' },
-                     { grade: 'Epic', color: 'bg-purple-600 text-purple-500', desc: 'First-grade essentials. High CE density, advanced Reverse Cursed Technique usage. Stats 85-108.' },
-                     { grade: 'Rare', color: 'bg-blue-600 text-blue-500', desc: 'Standard sorcerers. Core techniques and reliable tools. Stats 72-96.' },
-                     { grade: 'Uncommon', color: 'bg-zinc-400 text-zinc-400', desc: 'Basic sorcery and tools. Standard curriculum items. Stats 48-84.' },
-                     { grade: 'Common', color: 'bg-zinc-600 text-zinc-600', desc: 'Auxiliary managers and simple tools. Minimal combat utility. Stats below 60.' }
-                   ].map(r => (
-                     <div key={r.grade} className="bg-zinc-900/50 p-6 rounded-2xl border border-zinc-800 relative overflow-hidden group">
-                        <div className={`absolute top-0 right-0 w-24 h-24 ${r.color.split(' ')[0]} blur-[80px] opacity-10 group-hover:opacity-30 transition-opacity`} />
-                        <span className={`text-[10px] font-mono font-black uppercase tracking-[0.3em] px-3 py-1 border border-current rounded mb-4 inline-block ${r.color.split(' ')[1]}`}>
-                          Grade: {r.grade}
-                        </span>
-                        <p className="text-zinc-400 text-xs leading-relaxed">{r.desc}</p>
-                     </div>
-                   ))}
+                  {[
+                    {
+                      grade: 'Calamity',
+                      color: 'bg-indigo-600 text-indigo-400',
+                      desc: 'The top tier: Satoru Gojo, Ryomen Sukuna, Modulo Yuji, Dabura, and their peak techniques and domains. Non-zero stat values range from 95 to 120.',
+                    },
+                    {
+                      grade: 'Mythic',
+                      color: 'bg-red-600 text-red-500',
+                      desc: "Elite characters such as Toji Fushiguro, plus high-end techniques, tools and powers like Rika, Ten Shadows, Sukuna's Fingers, Heavenly Restriction and Six Eyes. Non-zero stat values range from 96 to 120.",
+                    },
+                    {
+                      grade: 'Legendary',
+                      color: 'bg-yellow-600 text-yellow-500',
+                      desc: 'Strong sorcerers and high-utility techniques, tools and powers. Non-zero stat values range from 48 to 120.',
+                    },
+                    {
+                      grade: 'Epic',
+                      color: 'bg-purple-600 text-purple-500',
+                      desc: 'Mid-to-high-tier sorcerers, techniques and abilities. Non-zero stat values range from 48 to 120.',
+                    },
+                    {
+                      grade: 'Rare',
+                      color: 'bg-blue-600 text-blue-500',
+                      desc: 'Standard sorcerers, techniques and reliable tools. Non-zero stat values range from 60 to 102.',
+                    },
+                    {
+                      grade: 'Uncommon',
+                      color: 'bg-zinc-400 text-zinc-400',
+                      desc: 'Basic sorcery and tools. Non-zero stat values range from 48 to 102.',
+                    },
+                    {
+                      grade: 'Common',
+                      color: 'bg-zinc-600 text-zinc-600',
+                      desc: 'Auxiliary managers and simple tools. Non-zero stat values range from 36 to 90.',
+                    },
+                  ].map((r) => (
+                    <div
+                      key={r.grade}
+                      className="bg-zinc-900/50 p-6 rounded-2xl border border-zinc-800 relative overflow-hidden group"
+                    >
+                      <div
+                        className={`absolute top-0 right-0 w-24 h-24 ${r.color.split(' ')[0]} blur-[80px] opacity-10 group-hover:opacity-30 transition-opacity`}
+                      />
+                      <span
+                        className={`text-[10px] font-mono font-black uppercase tracking-[0.3em] px-3 py-1 border border-current rounded mb-4 inline-block ${r.color.split(' ')[1]}`}
+                      >
+                        Grade: {r.grade}
+                      </span>
+                      <p className="text-zinc-400 text-xs leading-relaxed">{r.desc}</p>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
 
             {/* Footer */}
             <div className="p-4 border-t border-zinc-900 bg-zinc-950 text-center shrink-0">
-               <p className="text-[10px] font-mono text-zinc-700 uppercase tracking-widest">Version 1.5.0 Alpha Archive Access Granted</p>
+              <p className="text-[10px] font-mono text-zinc-700 uppercase tracking-widest">
+                Version 1.6.0 Archive Access Granted
+              </p>
             </div>
           </motion.div>
         </motion.div>

@@ -1,13 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePartySocket from 'partysocket/react';
-import { characters, statsList, statCategoryMap, Entity } from '../data/characters';
-import {
-  PlayerCard,
-  SearchableSelect,
-  DraftSelection,
-  bindingVows,
-} from '../components/PlayerCard';
+import { characters, statsList, Entity } from '../data/characters';
+import { PlayerCard, SearchableSelect, DraftSelection } from '../components/PlayerCard';
 import { Comparison } from '../components/Comparison';
 import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
 import { PhaseTransition } from '../components/PhaseTransition';
@@ -82,7 +77,15 @@ export default function MultiplayerDraft() {
   };
 
   const hasVessel = (draft: any) =>
-    ['yuji', 'modulo-yuji', 'sukuna', 'megumi'].some((id) => Object.values(draft).includes(id));
+    Object.values(draft).some((id) => {
+      if (!id || typeof id !== 'string') return false;
+      if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
+      const char = characters.find((c) => c.id === id);
+      return !!(
+        char?.loreDescription &&
+        (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
+      );
+    });
 
   const handleSelect = (playerIndex: number, stat: string, entityId: string) => {
     const myIndex = gameState.players.findIndex((p: any) => p.id === socket.id);
@@ -130,47 +133,13 @@ export default function MultiplayerDraft() {
 
     const isVow = stat === 'bindingVow';
     if (!isVow && gState.remainingTotal <= 0) return;
-    if (isLucky && gState.remainingLucky <= 0) return;
+    if (isLucky && !isVow && gState.remainingLucky <= 0) return;
     if ((gState.statRolls[stat] || 0) >= gameState.gambleConfig.rollsPerStat) return;
 
-    const myDraft = gameState.players[myIndex].draft;
-    const category = statCategoryMap[stat] || 'character';
-
-    // Vow rolls draw from the pact pool and require the 'Binding Vow' power;
-    // every other stat pulls its entity category.
-    let available: any[] = isVow
-      ? myDraft.specialPower1 === 'binding-vow' || myDraft.specialPower2 === 'binding-vow'
-        ? bindingVows
-        : []
-      : getAvailableEntities(myDraft[stat], category, myDraft);
-    if (available.length === 0) return;
-
-    if (isLucky) {
-      const getEntityPower = (entity: any) => {
-        let pwr = 50;
-        if (entity.statValue) pwr = entity.statValue;
-        else if (entity.stats && entity.stats[stat]) pwr = entity.stats[stat];
-        const grade = entity.grade || '';
-        if (grade === 'Calamity') pwr += 200;
-        else if (grade === 'Mythic') pwr += 100;
-        else if (grade === 'Legendary') pwr += 50;
-        else if (grade === 'Epic') pwr += 30;
-        else if (grade === 'Rare') pwr += 15;
-        return pwr;
-      };
-      const sorted = [...available].sort((a, b) => getEntityPower(b) - getEntityPower(a));
-      available = sorted.slice(0, Math.max(1, Math.ceil(sorted.length * 0.3)));
-    }
-
-    let randomEntity = available[Math.floor(Math.random() * available.length)];
-    if (category === 'character' && !isLucky && Math.random() < 0.3) {
-      const humanEntity = available.find((c) => c.id === 'human');
-      if (humanEntity) randomEntity = humanEntity as any;
-    }
-    // The server treats a vow roll as a free action — don't mark the stat as
-    // being rolled locally either.
+    // The server owns the dice roll and the roll budget. Send only the choice.
+    // Vow soul rolls are free actions, so they do not start a stat roll.
     if (!isVow) setLocalActiveRollingStat(stat);
-    socket.send(JSON.stringify({ type: 'gambleRoll', stat, entityId: randomEntity.id, isLucky }));
+    socket.send(JSON.stringify({ type: 'gambleRoll', stat, isLucky: isVow ? false : isLucky }));
   };
 
   const handleFinishGambleTurn = () => {
@@ -410,7 +379,7 @@ export default function MultiplayerDraft() {
                                   totalRolls: val,
                                   rollsPerStat: Math.min(
                                     gameState.gambleConfig.rollsPerStat,
-                                    Math.floor(val / 10)
+                                    Math.max(1, Math.floor(val / 12))
                                   ),
                                 },
                               })
@@ -470,7 +439,7 @@ export default function MultiplayerDraft() {
                                 config: {
                                   ...gameState.gambleConfig,
                                   rollsPerStat: val,
-                                  totalRolls: Math.max(gameState.gambleConfig.totalRolls, val * 10),
+                                  totalRolls: Math.max(gameState.gambleConfig.totalRolls, val * 12),
                                 },
                               })
                             );
@@ -817,17 +786,16 @@ export default function MultiplayerDraft() {
           <div className="w-full flex justify-center pb-24 relative z-20">
             <Comparison
               players={gameState.players.map((p: any) => p.draft)}
+              playerNames={gameState.players.map((p: any) => p.name)}
+              localPlayerIndex={myIndex}
               roundWins={gameState.roundWins}
               readyToReset={gameState.readyToReset}
               isMultiplayer={true}
               onPlayAgain={() => {
                 navigate('/play/multiplayer');
               }}
-              onReset={(winners) => {
+              onReset={() => {
                 socket.send(JSON.stringify({ type: 'readyToReset' }));
-                if (isHost) {
-                  socket.send(JSON.stringify({ type: 'recordWin', winners }));
-                }
               }}
             />
           </div>
