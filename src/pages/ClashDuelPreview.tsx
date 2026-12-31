@@ -10,11 +10,14 @@ const BEAT_LABELS: Record<string, string> = {
   blue: 'Limitless Blue',
   slash: 'Dismantle slash',
   brawl: 'Hand-to-hand',
-  dismantle: 'Dismantle barrage',
+  lock: 'Clash lock',
+  taunt: 'Sukuna taunt',
+  barrage: 'Dismantle barrage',
   red: 'Reversal Red',
   domain: 'Domain Expansion',
+  exchange: 'Final exchange',
   purple: 'Hollow Purple',
-  aftermath: 'Aftermath',
+  finish: 'Final blow',
 };
 
 export default function ClashDuelPreview() {
@@ -196,7 +199,8 @@ export default function ClashDuelPreview() {
           </h1>
           <p>
             五条 悟 vs 両面宿儺 — a MAPPA-style street clash in ruined Shibuya. Face-off, Limitless
-            Blue, Dismantle, Red, Malevolent Shrine and Hollow Purple in about 26 seconds.
+            Blue, Dismantle, the clash lock, Red, Malevolent Shrine, the final exchange and Hollow
+            Purple in about 37 seconds.
           </p>
           {phase === 'blocked' && <div className="clash-preview-error">{blockedReason}</div>}
           {phase === 'error' && (
@@ -217,7 +221,7 @@ export default function ClashDuelPreview() {
               <button
                 type="button"
                 className="cd-ghost-btn"
-                onClick={() => void start({ seek: 14.93, autoplay: false })}
+                onClick={() => void start({ seek: 17.72, autoplay: false })}
               >
                 Jump to Red
               </button>
@@ -226,7 +230,7 @@ export default function ClashDuelPreview() {
               <button
                 type="button"
                 className="cd-ghost-btn"
-                onClick={() => void start({ seek: 21.66, autoplay: false })}
+                onClick={() => void start({ seek: 30.74, autoplay: false })}
               >
                 Jump to Purple
               </button>
@@ -249,7 +253,7 @@ export default function ClashDuelPreview() {
               Play again
             </button>
           </div>
-          <div className="clash-preview-status">duration 26.4s · plays once · skippable</div>
+          <div className="clash-preview-status">duration 37.2s · plays once · skippable</div>
         </div>
       )}
     </div>

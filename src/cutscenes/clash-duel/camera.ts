@@ -1,4 +1,4 @@
-// Camera shot list, snap zooms, impact shake and handheld drift.
+// Camera shot list, snap zooms, impact shake and handheld drift (round 2, 37.2 s).
 import { DURATION, type Ease } from './timeline';
 
 export interface CamState {
@@ -25,33 +25,33 @@ export const SHOTS: Shot[] = [
   // 0. Face-off: crane down the ruined street onto the two fighters
   {
     t0: 0.0,
-    t1: 1.05,
+    t1: 0.95,
     ease: 'out',
     a: { p: [0.6, 7.4, 14.6], l: [0.0, 3.6, -6.0], fov: 46 },
     b: { p: [0.3, 2.3, 9.8], l: [0.0, 1.45, 0.1], fov: 40 },
   },
   // 1. Gojo close-up (white hair, blindfold): camera in front of him
   {
-    t0: 1.05,
-    t1: 1.95,
+    t0: 0.95,
+    t1: 1.75,
     ease: 'inout',
     cut: true,
     a: { p: [0.95, 1.68, 1.78], l: [2.66, 1.6, 0.2], fov: 35, roll: -0.03 },
-    b: { p: [1.38, 1.64, 1.3], l: [2.66, 1.58, 0.2], fov: 28, roll: 0.02 },
+    b: { p: [1.38, 1.64, 1.3], l: [2.66, 1.58, 0.2], fov: 27, roll: 0.02 },
   },
-  // 2. Sukuna close-up (markings, grin)
+  // 2. Sukuna close-up: four arms unfurl behind his shoulders
   {
-    t0: 1.95,
-    t1: 2.7,
-    ease: 'inout',
+    t0: 1.75,
+    t1: 2.4,
+    ease: 'out',
     cut: true,
-    a: { p: [-1.05, 1.62, 1.62], l: [-2.68, 1.56, -0.08], fov: 35, roll: 0.03 },
-    b: { p: [-1.45, 1.58, 1.18], l: [-2.68, 1.54, -0.08], fov: 27, roll: -0.02 },
+    a: { p: [-0.72, 1.62, 2.0], l: [-2.62, 1.52, -0.06], fov: 35, roll: 0.03 },
+    b: { p: [-0.95, 1.58, 1.62], l: [-2.64, 1.5, -0.06], fov: 30, roll: -0.02 },
   },
   // 3. Blue charge: low hero angle from Gojo's front-right
   {
-    t0: 2.7,
-    t1: 3.55,
+    t0: 2.4,
+    t1: 3.25,
     ease: 'inout',
     cut: true,
     a: { p: [0.55, 1.35, 2.75], l: [2.62, 1.42, 0.2], fov: 40 },
@@ -59,8 +59,8 @@ export const SHOTS: Shot[] = [
   },
   // 4. Blue rush: whip pan ahead of Gojo as he blurs past
   {
-    t0: 3.55,
-    t1: 4.15,
+    t0: 3.25,
+    t1: 3.85,
     ease: 'inout',
     cut: true,
     a: { p: [-3.1, 1.35, 3.3], l: [2.4, 1.35, 0.2], fov: 42, roll: 0.06 },
@@ -68,8 +68,8 @@ export const SHOTS: Shot[] = [
   },
   // 5. Blue palm strike whiff
   {
-    t0: 4.15,
-    t1: 4.76,
+    t0: 3.85,
+    t1: 4.46,
     ease: 'out',
     cut: true,
     a: { p: [-2.9, 1.42, 3.0], l: [-0.75, 1.35, 0.18], fov: 40 },
@@ -77,8 +77,8 @@ export const SHOTS: Shot[] = [
   },
   // 6. Reset two-shot
   {
-    t0: 4.76,
-    t1: 5.2,
+    t0: 4.46,
+    t1: 4.7,
     ease: 'inout',
     cut: true,
     a: { p: [-0.6, 1.62, 7.2], l: [-1.85, 1.35, -0.05], fov: 42 },
@@ -86,8 +86,8 @@ export const SHOTS: Shot[] = [
   },
   // 7. Slash 1: Sukuna's crescent flies at Gojo
   {
-    t0: 5.2,
-    t1: 5.7,
+    t0: 4.7,
+    t1: 5.2,
     ease: 'out',
     cut: true,
     a: { p: [-1.5, 1.52, 5.9], l: [-2.15, 1.34, -0.1], fov: 43 },
@@ -95,8 +95,8 @@ export const SHOTS: Shot[] = [
   },
   // 8. Slash 2 / Gojo jumps
   {
-    t0: 5.7,
-    t1: 6.4,
+    t0: 5.2,
+    t1: 5.9,
     ease: 'inout',
     cut: true,
     a: { p: [-1.25, 0.85, 4.0], l: [0.75, 1.55, 0.3], fov: 45 },
@@ -104,8 +104,8 @@ export const SHOTS: Shot[] = [
   },
   // 9. Slash 3 & roll
   {
-    t0: 6.4,
-    t1: 7.1,
+    t0: 5.9,
+    t1: 6.6,
     ease: 'inout',
     cut: true,
     a: { p: [0.1, 1.46, 4.9], l: [1.15, 1.15, 0.5], fov: 40 },
@@ -113,8 +113,8 @@ export const SHOTS: Shot[] = [
   },
   // 10. Approach
   {
-    t0: 7.1,
-    t1: 7.8,
+    t0: 6.6,
+    t1: 7.3,
     ease: 'inout',
     cut: true,
     a: { p: [-0.6, 1.52, 5.5], l: [0.35, 1.3, 0.15], fov: 41 },
@@ -122,8 +122,8 @@ export const SHOTS: Shot[] = [
   },
   // 11. Brawl: jab / cross / block
   {
-    t0: 7.8,
-    t1: 8.36,
+    t0: 7.3,
+    t1: 7.86,
     ease: 'inout',
     cut: true,
     a: { p: [0.45, 1.5, 4.3], l: [-0.2, 1.32, 0.12], fov: 38 },
@@ -131,8 +131,8 @@ export const SHOTS: Shot[] = [
   },
   // 12. Counter exchange
   {
-    t0: 8.36,
-    t1: 8.95,
+    t0: 7.86,
+    t1: 8.45,
     ease: 'inout',
     cut: true,
     a: { p: [-1.75, 1.46, 3.3], l: [-0.15, 1.32, 0.14], fov: 37 },
@@ -140,8 +140,8 @@ export const SHOTS: Shot[] = [
   },
   // 13. Gojo's hook lands
   {
-    t0: 8.95,
-    t1: 9.5,
+    t0: 8.45,
+    t1: 9.0,
     ease: 'out',
     cut: true,
     a: { p: [0.3, 1.46, 3.0], l: [-0.45, 1.34, 0.12], fov: 36 },
@@ -149,8 +149,8 @@ export const SHOTS: Shot[] = [
   },
   // 14. Kick: low angle from Gojo's front
   {
-    t0: 9.5,
-    t1: 10.04,
+    t0: 9.0,
+    t1: 9.54,
     ease: 'inout',
     cut: true,
     a: { p: [-2.55, 1.1, 3.7], l: [-0.8, 1.28, 0.1], fov: 43 },
@@ -158,205 +158,393 @@ export const SHOTS: Shot[] = [
   },
   // 15. Sukuna's counter / reset
   {
-    t0: 10.04,
-    t1: 11.2,
+    t0: 9.54,
+    t1: 10.7,
     ease: 'out',
     cut: true,
     a: { p: [0.0, 1.46, 5.4], l: [-0.65, 1.3, 0.08], fov: 41 },
-    b: { p: [0.25, 1.46, 5.8], l: [-0.55, 1.3, 0.08], fov: 40 },
+    b: { p: [0.2, 1.5, 6.1], l: [-0.45, 1.32, 0.05], fov: 40 },
   },
-  // 16. Sukuna leaps
+  // 16. Clash lock: tight side profile of both faces, forearms crossed between them
   {
-    t0: 11.2,
-    t1: 11.75,
+    t0: 10.7,
+    t1: 11.38,
+    ease: 'out',
+    cut: true,
+    a: { p: [0.28, 1.52, 3.25], l: [-0.02, 1.46, 0.24], fov: 31, roll: 0.02 },
+    b: { p: [0.12, 1.5, 2.68], l: [-0.02, 1.48, 0.24], fov: 25, roll: -0.02 },
+  },
+  // 17. Clash lock close-up: drift in over the crossed forearms
+  {
+    t0: 11.38,
+    t1: 11.9,
+    ease: 'inout',
+    cut: true,
+    a: { p: [0.18, 1.55, 2.72], l: [-0.02, 1.5, 0.24], fov: 27, roll: -0.03 },
+    b: { p: [0.1, 1.57, 2.5], l: [-0.02, 1.49, 0.24], fov: 24, roll: 0.03 },
+  },
+  // 18. Shockwave break: both skid apart
+  {
+    t0: 11.9,
+    t1: 12.45,
+    ease: 'out',
+    cut: true,
+    a: { p: [0.2, 1.45, 4.9], l: [-0.15, 1.35, 0.1], fov: 46, roll: 0.05 },
+    b: { p: [0.3, 1.5, 5.4], l: [-0.3, 1.35, 0.1], fov: 42, roll: -0.03 },
+  },
+  // 19. Taunt: slow low-angle orbit around four-armed Sukuna
+  {
+    t0: 12.45,
+    t1: 13.55,
+    ease: 'inout',
+    cut: true,
+    a: { p: [-0.9, 1.12, 3.2], l: [-2.15, 1.38, 0.02], fov: 40 },
+    b: { p: [-0.15, 1.55, 2.35], l: [-1.95, 1.46, 0.02], fov: 31 },
+  },
+  // 20. Gojo answers the taunt: close-up glare
+  {
+    t0: 13.55,
+    t1: 14.05,
+    ease: 'out',
+    cut: true,
+    a: { p: [0.65, 1.62, 1.6], l: [1.55, 1.58, 0.2], fov: 33 },
+    b: { p: [0.95, 1.6, 1.22], l: [1.55, 1.58, 0.2], fov: 26 },
+  },
+  // 21. Sukuna leaps
+  {
+    t0: 14.05,
+    t1: 14.6,
     ease: 'inout',
     cut: true,
     a: { p: [-0.2, 0.86, 4.6], l: [-2.55, 1.75, -0.2], fov: 47 },
     b: { p: [-0.45, 0.95, 5.0], l: [-2.9, 2.0, -0.3], fov: 43 },
   },
-  // 17. Dismantle barrage: wide tracking
+  // 22. Dismantle barrage: wide tracking
   {
-    t0: 11.75,
-    t1: 12.78,
+    t0: 14.6,
+    t1: 15.62,
     ease: 'inout',
     cut: true,
     a: { p: [0.25, 1.45, 7.5], l: [-0.35, 1.55, 0.1], fov: 45 },
     b: { p: [0.9, 1.35, 6.5], l: [0.25, 1.5, 0.3], fov: 40 },
   },
-  // 18. Gojo cornered, jumping and blocking
+  // 23. Gojo cornered, jumping and blocking
   {
-    t0: 12.78,
-    t1: 13.5,
+    t0: 15.62,
+    t1: 16.34,
     ease: 'out',
     cut: true,
     a: { p: [0.85, 1.18, 3.35], l: [2.4, 1.38, 0.86], fov: 39 },
     b: { p: [1.3, 1.3, 2.95], l: [2.3, 1.36, 0.86], fov: 32 },
   },
-  // 19. Red charge: push in on Gojo's front
+  // 24. Red charge: push in on Gojo's front
   {
-    t0: 13.5,
-    t1: 14.74,
+    t0: 16.34,
+    t1: 17.6,
     ease: 'inout',
     cut: true,
     a: { p: [0.1, 1.48, 2.45], l: [2.02, 1.42, 0.8], fov: 37, roll: 0.02 },
     b: { p: [0.78, 1.56, 1.65], l: [2.0, 1.44, 0.8], fov: 26, roll: -0.03 },
   },
-  // 20. Red blast over Gojo's shoulder toward Sukuna
+  // 25. Red blast over Gojo's shoulder toward Sukuna
   {
-    t0: 14.74,
-    t1: 15.26,
+    t0: 17.6,
+    t1: 18.1,
     ease: 'out',
     cut: true,
     a: { p: [3.95, 1.95, 3.3], l: [-2.0, 1.3, 0.0], fov: 48, roll: 0.04 },
     b: { p: [3.6, 1.85, 3.05], l: [-2.4, 1.26, -0.05], fov: 43, roll: -0.03 },
   },
-  // 21. Sukuna crash
+  // 26. Sukuna crash
   {
-    t0: 15.26,
-    t1: 16.3,
+    t0: 18.1,
+    t1: 19.15,
     ease: 'out',
     cut: true,
     a: { p: [-1.35, 1.38, 5.3], l: [-4.65, 1.05, -0.45], fov: 44 },
     b: { p: [-2.15, 1.26, 4.65], l: [-5.05, 0.95, -0.48], fov: 36 },
   },
-  // 22. Rubble settles
+  // 27. Rubble settles / Sukuna rises
   {
-    t0: 16.3,
-    t1: 17.0,
+    t0: 19.15,
+    t1: 19.8,
     ease: 'inout',
     cut: true,
     a: { p: [-2.55, 1.28, 4.7], l: [-5.15, 0.95, -0.5], fov: 36 },
-    b: { p: [-2.85, 1.22, 4.3], l: [-5.2, 0.95, -0.5], fov: 33 },
+    b: { p: [-2.85, 1.08, 5.7], l: [-5.15, 1.3, -0.48], fov: 41 },
   },
-  // 23. Sukuna rises / domain begins
+  // 28. Domain reveal: shrine erupts behind Sukuna (領域展開)
   {
-    t0: 17.0,
-    t1: 17.62,
-    ease: 'inout',
-    cut: true,
-    a: { p: [-2.9, 1.05, 5.9], l: [-5.15, 1.25, -0.48], fov: 40 },
-    b: { p: [-2.5, 1.0, 6.6], l: [-5.3, 1.5, -0.48], fov: 45 },
-  },
-  // 24. Domain reveal: shrine erupts behind Sukuna
-  {
-    t0: 17.62,
-    t1: 18.5,
+    t0: 19.8,
+    t1: 20.62,
     ease: 'out',
     cut: true,
     a: { p: [-1.9, 1.0, 7.0], l: [-5.7, 2.2, -0.7], fov: 46, roll: -0.05 },
     b: { p: [-1.0, 1.5, 9.8], l: [-6.0, 3.6, -1.2], fov: 52, roll: 0.03 },
   },
-  // 25. Domain wide
+  // 29. Domain interior dolly: through the rib tunnel, over bone-black water and skulls
   {
-    t0: 18.5,
-    t1: 19.3,
+    t0: 20.62,
+    t1: 22.15,
     ease: 'inout',
     cut: true,
-    a: { p: [-0.6, 1.8, 10.8], l: [-5.6, 3.2, -1.2], fov: 52 },
-    b: { p: [0.1, 1.9, 9.6], l: [-4.9, 2.7, -1.0], fov: 48 },
+    a: { p: [3.4, 1.28, 6.4], l: [-5.6, 2.3, -1.5], fov: 44, roll: 0.02 },
+    b: { p: [0.3, 1.5, 3.1], l: [-5.6, 2.7, -1.4], fov: 37, roll: -0.02 },
   },
-  // 26. Gojo inside the domain: front 3/4
+  // 30. Sanctuary: Sukuna on the shrine steps, four arms spread
   {
-    t0: 19.3,
-    t1: 20.2,
+    t0: 22.15,
+    t1: 23.2,
     ease: 'inout',
     cut: true,
-    a: { p: [-0.3, 1.52, 2.45], l: [1.55, 1.48, 0.55], fov: 35 },
-    b: { p: [0.22, 1.54, 2.0], l: [1.6, 1.48, 0.55], fov: 28 },
+    a: { p: [0.3, 1.5, 3.1], l: [-5.3, 2.3, -1.1], fov: 37 },
+    b: { p: [-2.6, 1.5, 3.2], l: [-5.35, 1.75, -0.85], fov: 41 },
   },
-  // 27. Purple merge: both palms come together
+  // 31. Barrier: Gojo inside the domain, Dismantle crescents hammer his shield
   {
-    t0: 20.2,
-    t1: 21.2,
+    t0: 23.2,
+    t1: 24.46,
     ease: 'inout',
     cut: true,
-    a: { p: [0.3, 1.54, 2.05], l: [1.65, 1.47, 0.52], fov: 32 },
-    b: { p: [0.88, 1.58, 1.68], l: [1.62, 1.48, 0.52], fov: 26 },
+    a: { p: [0.15, 1.45, 3.0], l: [1.25, 1.32, 0.6], fov: 40, roll: 0.02 },
+    b: { p: [0.62, 1.35, 2.5], l: [1.2, 1.32, 0.58], fov: 32, roll: -0.03 },
   },
-  // 28. Purple launch: wide side view of the beam
+  // 32. Barrier shatters: whip out as Gojo is cut and knocked back
   {
-    t0: 21.2,
-    t1: 22.2,
+    t0: 24.46,
+    t1: 25.3,
+    ease: 'out',
+    cut: true,
+    a: { p: [1.75, 1.48, 2.6], l: [1.5, 1.32, 0.58], fov: 40, roll: -0.06 },
+    b: { p: [2.2, 1.62, 3.8], l: [1.62, 1.28, 0.55], fov: 46, roll: 0.04 },
+  },
+  // 33. Gojo rises: push-in, blue aura starts
+  {
+    t0: 25.3,
+    t1: 26.3,
+    ease: 'inout',
+    cut: true,
+    a: { p: [0.35, 1.55, 2.25], l: [1.62, 1.5, 0.5], fov: 34 },
+    b: { p: [0.8, 1.58, 1.78], l: [1.58, 1.5, 0.5], fov: 27 },
+  },
+  // 34. Domain shatters: back on the night street
+  {
+    t0: 26.3,
+    t1: 26.75,
+    ease: 'out',
+    cut: true,
+    a: { p: [-0.4, 1.5, 7.6], l: [-0.6, 1.35, 0.1], fov: 46, roll: 0.03 },
+    b: { p: [-0.3, 1.48, 7.0], l: [-0.4, 1.35, 0.1], fov: 42 },
+  },
+  // 35. Final exchange: both faces in one tight profile frame (push-in)
+  {
+    t0: 26.75,
+    t1: 27.72,
+    ease: 'inout',
+    cut: true,
+    a: { p: [0.12, 1.5, 4.2], l: [-0.2, 1.47, 0.2], fov: 30 },
+    b: { p: [0.02, 1.49, 3.62], l: [-0.2, 1.47, 0.2], fov: 26 },
+  },
+  // 36. Four-arm flurry: Gojo weaves through the crescents
+  {
+    t0: 27.72,
+    t1: 28.36,
+    ease: 'inout',
+    cut: true,
+    a: { p: [0.3, 1.35, 5.2], l: [-0.35, 1.35, 0.15], fov: 44, roll: 0.05 },
+    b: { p: [0.9, 1.25, 4.4], l: [-0.1, 1.3, 0.25], fov: 38, roll: -0.04 },
+  },
+  // 37. Gojo's dashing palm lands
+  {
+    t0: 28.36,
+    t1: 29.3,
+    ease: 'out',
+    cut: true,
+    a: { p: [1.9, 1.55, 2.4], l: [-1.1, 1.38, 0.1], fov: 40, roll: -0.04 },
+    b: { p: [1.65, 1.5, 2.75], l: [-1.3, 1.36, 0.1], fov: 35, roll: 0.03 },
+  },
+  // 38. Hollow Purple merge: push in on Gojo's hands
+  {
+    t0: 29.3,
+    t1: 30.34,
+    ease: 'inout',
+    cut: true,
+    a: { p: [0.15, 1.54, 2.25], l: [1.0, 1.46, 0.32], fov: 32 },
+    b: { p: [0.42, 1.58, 1.72], l: [0.98, 1.46, 0.32], fov: 25 },
+  },
+  // 39. Purple launch: wide side view of the beam
+  {
+    t0: 30.34,
+    t1: 31.44,
     ease: 'out',
     cut: true,
     a: { p: [0.7, 1.9, 8.4], l: [-1.8, 1.75, -0.15], fov: 53, roll: 0.04 },
-    b: { p: [0.1, 2.1, 10.0], l: [-2.2, 1.9, -0.25], fov: 57, roll: -0.02 },
+    b: { p: [0.0, 2.1, 10.2], l: [-2.4, 1.9, -0.25], fov: 58, roll: -0.02 },
   },
-  // 29. Aftermath two-shot: Gojo standing, Sukuna down
+  // 40. Explosion wreckage: Sukuna down in the smoke (leading into the hard cut)
   {
-    t0: 22.2,
-    t1: 23.6,
+    t0: 31.44,
+    t1: 32.06,
+    ease: 'out',
+    cut: true,
+    a: { p: [-2.2, 1.5, 6.4], l: [-5.0, 1.0, -0.45], fov: 42 },
+    b: { p: [-2.8, 1.4, 5.6], l: [-5.25, 0.95, -0.45], fov: 36 },
+  },
+  // 41. Final blow setup: Gojo stands over the rising Sukuna (medium two-shot)
+  {
+    t0: 32.06,
+    t1: 32.85,
+    ease: 'out',
+    cut: true,
+    a: { p: [-4.8, 1.38, 3.4], l: [-4.88, 1.24, -0.12], fov: 37 },
+    b: { p: [-4.8, 1.36, 2.9], l: [-4.88, 1.26, -0.12], fov: 31 },
+  },
+  // 42. Gojo raises his hand: a small Blue spark
+  {
+    t0: 32.85,
+    t1: 33.48,
+    ease: 'out',
+    cut: true,
+    a: { p: [-3.62, 1.56, 1.75], l: [-4.75, 1.42, 0.06], fov: 34 },
+    b: { p: [-4.02, 1.6, 1.18], l: [-4.75, 1.42, 0.06], fov: 27 },
+  },
+  // 43. Sukuna snarls and lunges (over Gojo's shoulder)
+  {
+    t0: 33.48,
+    t1: 33.8,
+    ease: 'out',
+    cut: true,
+    a: { p: [-3.9, 1.95, 2.3], l: [-5.1, 1.3, -0.25], fov: 32 },
+    b: { p: [-4.15, 1.85, 2.0], l: [-5.0, 1.32, -0.22], fov: 27 },
+  },
+  // 44. The final palm strike: side impact shot, then follow-through
+  {
+    t0: 33.8,
+    t1: 34.42,
+    ease: 'out',
+    cut: true,
+    a: { p: [-3.55, 1.52, 2.9], l: [-4.85, 1.34, -0.15], fov: 41, roll: 0.05 },
+    b: { p: [-3.95, 1.5, 3.6], l: [-5.25, 1.28, -0.2], fov: 45, roll: -0.04 },
+  },
+  // 45. Aftermath two-shot: Gojo standing, Sukuna flat
+  {
+    t0: 34.42,
+    t1: 35.3,
     ease: 'inout',
     cut: true,
-    a: { p: [-1.5, 1.62, 7.7], l: [-2.3, 1.0, -0.1], fov: 44 },
-    b: { p: [-1.7, 1.48, 7.1], l: [-2.35, 0.98, -0.1], fov: 42 },
+    a: { p: [-3.3, 1.55, 5.6], l: [-5.15, 1.05, -0.25], fov: 42 },
+    b: { p: [-3.65, 1.46, 5.05], l: [-5.2, 1.0, -0.25], fov: 38 },
   },
-  // 30. Final hero wide
+  // 46. Final hero wide
   {
-    t0: 23.6,
+    t0: 35.3,
     t1: DURATION + 0.2,
     ease: 'inout',
     cut: true,
-    a: { p: [-1.9, 1.42, 8.8], l: [-1.85, 1.05, -0.1], fov: 43 },
-    b: { p: [-2.15, 1.32, 8.1], l: [-1.7, 1.0, -0.1], fov: 40 },
+    a: { p: [-3.2, 1.52, 6.5], l: [-5.0, 1.05, -0.28], fov: 42 },
+    b: { p: [-2.85, 1.4, 5.9], l: [-4.85, 1.0, -0.28], fov: 38 },
   },
 ];
 
 // Snap zooms / punch-ins: instant FOV kick that relaxes back.
 export const SNAPS: { t: number; d: number; fov: number; push?: number }[] = [
-  { t: 1.62, d: 0.22, fov: -6 },
-  { t: 2.4, d: 0.22, fov: -6 },
-  { t: 4.2, d: 0.28, fov: -7, push: 0.25 },
-  { t: 5.3, d: 0.24, fov: -6, push: 0.2 },
-  { t: 6.12, d: 0.25, fov: -4 },
-  { t: 8.02, d: 0.2, fov: -4 },
-  { t: 8.5, d: 0.22, fov: -5 },
-  { t: 9.06, d: 0.32, fov: -9, push: 0.4 },
-  { t: 9.82, d: 0.22, fov: -5 },
-  { t: 10.1, d: 0.32, fov: -8, push: 0.3 },
-  { t: 11.86, d: 0.24, fov: -5 },
-  { t: 13.1, d: 0.22, fov: -4 },
-  { t: 14.76, d: 0.28, fov: -6, push: 0.2 },
-  { t: 15.3, d: 0.4, fov: -10, push: 0.5 },
-  { t: 17.64, d: 0.42, fov: -9, push: 0.3 },
-  { t: 20.96, d: 0.3, fov: -6 },
-  { t: 21.68, d: 0.5, fov: -11, push: 0.4 },
-  { t: 24.0, d: 0.4, fov: -4 },
+  { t: 1.45, d: 0.22, fov: -6 },
+  { t: 2.02, d: 0.22, fov: -6 },
+  { t: 3.88, d: 0.28, fov: -7, push: 0.25 },
+  { t: 4.78, d: 0.24, fov: -6, push: 0.2 },
+  { t: 5.62, d: 0.25, fov: -4 },
+  { t: 7.52, d: 0.2, fov: -4 },
+  { t: 8.0, d: 0.22, fov: -5 },
+  { t: 8.57, d: 0.32, fov: -9, push: 0.4 },
+  { t: 9.34, d: 0.22, fov: -5 },
+  { t: 9.6, d: 0.32, fov: -8, push: 0.3 },
+  { t: 10.92, d: 0.3, fov: -6, push: 0.3 },
+  { t: 11.42, d: 0.24, fov: -4 },
+  { t: 11.98, d: 0.4, fov: -10, push: 0.45 },
+  { t: 12.68, d: 0.26, fov: -5 },
+  { t: 13.58, d: 0.26, fov: -6, push: 0.2 },
+  { t: 14.52, d: 0.24, fov: -5 },
+  { t: 15.92, d: 0.24, fov: -4 },
+  { t: 17.72, d: 0.28, fov: -6, push: 0.2 },
+  { t: 18.1, d: 0.4, fov: -10, push: 0.5 },
+  { t: 19.86, d: 0.42, fov: -9, push: 0.3 },
+  { t: 20.66, d: 0.3, fov: -4 },
+  { t: 22.2, d: 0.3, fov: -4 },
+  { t: 23.5, d: 0.2, fov: -3 },
+  { t: 24.42, d: 0.3, fov: -5 },
+  { t: 26.3, d: 0.32, fov: -4 },
+  { t: 26.78, d: 0.3, fov: -5, push: 0.15 },
+  { t: 27.72, d: 0.24, fov: -4 },
+  { t: 28.5, d: 0.34, fov: -9, push: 0.35 },
+  { t: 30.36, d: 0.3, fov: -6 },
+  { t: 30.74, d: 0.5, fov: -11, push: 0.4 },
+  { t: 32.1, d: 0.26, fov: -4 },
+  { t: 33.5, d: 0.2, fov: -4 },
+  { t: 33.84, d: 0.36, fov: -9, push: 0.3 },
+  { t: 33.9, d: 0.44, fov: -11, push: 0.45 },
+  { t: 34.5, d: 0.4, fov: -5 },
+  { t: 35.4, d: 0.4, fov: -4 },
 ];
 
 // Camera shake impulses: t (start), amp (world metres), d (seconds).
 export const SHAKES: { t: number; amp: number; d: number }[] = [
-  { t: 4.2, amp: 0.07, d: 0.38 },
-  { t: 5.32, amp: 0.035, d: 0.22 },
-  { t: 5.64, amp: 0.06, d: 0.3 },
-  { t: 6.1, amp: 0.03, d: 0.2 },
-  { t: 6.44, amp: 0.07, d: 0.35 },
-  { t: 8.02, amp: 0.04, d: 0.22 },
-  { t: 8.5, amp: 0.055, d: 0.26 },
-  { t: 9.06, amp: 0.13, d: 0.5 },
-  { t: 9.72, amp: 0.03, d: 0.2 },
-  { t: 9.84, amp: 0.05, d: 0.26 },
-  { t: 10.1, amp: 0.13, d: 0.5 },
-  { t: 11.9, amp: 0.03, d: 0.2 },
-  { t: 12.34, amp: 0.04, d: 0.24 },
-  { t: 12.72, amp: 0.035, d: 0.22 },
-  { t: 13.1, amp: 0.08, d: 0.36 },
-  { t: 14.8, amp: 0.07, d: 0.34 },
-  { t: 14.96, amp: 0.17, d: 0.75 },
-  { t: 15.3, amp: 0.14, d: 0.6 },
-  { t: 17.04, amp: 0.1, d: 0.55 },
-  { t: 17.64, amp: 0.13, d: 0.85 },
-  { t: 18.35, amp: 0.06, d: 0.5 },
-  { t: 19.05, amp: 0.05, d: 0.4 },
-  { t: 21.4, amp: 0.16, d: 0.85 },
-  { t: 21.68, amp: 0.26, d: 1.25 },
-  { t: 22.0, amp: 0.11, d: 0.85 },
+  { t: 3.86, amp: 0.07, d: 0.38 },
+  { t: 5.04, amp: 0.07, d: 0.36 },
+  { t: 5.44, amp: 0.03, d: 0.2 },
+  { t: 5.72, amp: 0.06, d: 0.3 },
+  { t: 5.92, amp: 0.04, d: 0.24 },
+  { t: 6.3, amp: 0.07, d: 0.35 },
+  { t: 7.52, amp: 0.04, d: 0.22 },
+  { t: 7.72, amp: 0.035, d: 0.2 },
+  { t: 8.0, amp: 0.055, d: 0.26 },
+  { t: 8.57, amp: 0.13, d: 0.5 },
+  { t: 9.22, amp: 0.03, d: 0.2 },
+  { t: 9.34, amp: 0.05, d: 0.26 },
+  { t: 9.6, amp: 0.13, d: 0.5 },
+  { t: 10.92, amp: 0.08, d: 0.35 },
+  { t: 11.18, amp: 0.03, d: 0.2 },
+  { t: 11.46, amp: 0.03, d: 0.2 },
+  { t: 11.72, amp: 0.035, d: 0.22 },
+  { t: 11.98, amp: 0.15, d: 0.55 },
+  { t: 13.42, amp: 0.03, d: 0.25 },
+  { t: 14.52, amp: 0.03, d: 0.2 },
+  { t: 14.94, amp: 0.04, d: 0.24 },
+  { t: 15.3, amp: 0.035, d: 0.22 },
+  { t: 15.92, amp: 0.08, d: 0.36 },
+  { t: 17.6, amp: 0.07, d: 0.34 },
+  { t: 17.76, amp: 0.17, d: 0.75 },
+  { t: 18.1, amp: 0.14, d: 0.6 },
+  { t: 19.84, amp: 0.1, d: 0.55 },
+  { t: 19.86, amp: 0.13, d: 0.85 },
+  { t: 20.66, amp: 0.05, d: 0.5 },
+  { t: 23.26, amp: 0.03, d: 0.2 },
+  { t: 23.42, amp: 0.045, d: 0.26 },
+  { t: 23.58, amp: 0.035, d: 0.22 },
+  { t: 23.72, amp: 0.045, d: 0.26 },
+  { t: 23.86, amp: 0.05, d: 0.28 },
+  { t: 24.0, amp: 0.04, d: 0.24 },
+  { t: 24.14, amp: 0.055, d: 0.3 },
+  { t: 24.26, amp: 0.055, d: 0.3 },
+  { t: 24.42, amp: 0.15, d: 0.6 },
+  { t: 24.46, amp: 0.08, d: 0.35 },
+  { t: 26.3, amp: 0.1, d: 0.5 },
+  { t: 28.5, amp: 0.14, d: 0.55 },
+  { t: 30.36, amp: 0.16, d: 0.85 },
+  { t: 30.74, amp: 0.26, d: 1.25 },
+  { t: 31.06, amp: 0.11, d: 0.85 },
+  { t: 33.5, amp: 0.04, d: 0.3 },
+  { t: 33.86, amp: 0.28, d: 1.05 },
+  { t: 34.1, amp: 0.12, d: 0.8 },
+  { t: 34.42, amp: 0.05, d: 0.4 },
 ];
 
 // Continuous rumble windows: amplitude + duration (window start/end).
 export const RUMBLES: { t0: number; t1: number; amp: number }[] = [
-  { t0: 17.66, t1: 19.3, amp: 0.018 },
-  { t0: 21.3, t1: 22.6, amp: 0.03 },
+  { t0: 14.62, t1: 16.2, amp: 0.012 },
+  { t0: 19.9, t1: 23.2, amp: 0.018 },
+  { t0: 23.2, t1: 24.5, amp: 0.014 },
+  { t0: 30.38, t1: 31.6, amp: 0.03 },
+  { t0: 33.86, t1: 34.7, amp: 0.02 },
 ];
 
 function ease(kind: Ease | undefined, s: number): number {
@@ -409,8 +597,9 @@ export function evalCamera(T: number): CamState {
     roll: (a.roll ?? 0) + ((b.roll ?? 0) - (a.roll ?? 0)) * s,
   };
 
-  // handheld drift (stronger during the brawl)
-  const drift = T > 7.8 && T < 11.2 ? 0.018 : 0.011;
+  // handheld drift (stronger during the brawl, the lock and the exchange)
+  const drift =
+    (T > 7.3 && T < 10.7) || (T > 26.6 && T < 29.3) ? 0.018 : T > 10.7 && T < 12.3 ? 0.014 : 0.011;
   out.px += noise(T * 0.9, 1) * drift;
   out.py += noise(T * 1.1, 2) * drift * 0.8;
   out.lx += noise(T * 1.3, 3) * drift * 0.5;

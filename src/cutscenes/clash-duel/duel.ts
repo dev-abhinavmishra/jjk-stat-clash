@@ -11,6 +11,7 @@ import {
   SUKUNA_ROOT,
   SUKUNA_CLIPS,
   SUKUNA_POSES,
+  SUKUNA_ARMS,
   beatAt,
 } from './timeline';
 import type { ActorConfig } from './actors';
@@ -81,7 +82,7 @@ const GOJO_CFG: Omit<ActorConfig, 'rootKeys' | 'clips' | 'poses'> = {
   inkColor: 0x06070c,
   outline: 0.016,
 };
-const SUKUNA_CFG: Omit<ActorConfig, 'rootKeys' | 'clips' | 'poses'> = {
+const SUKUNA_CFG: Omit<ActorConfig, 'rootKeys' | 'clips' | 'poses' | 'arms'> = {
   id: 'sukuna',
   file: 'sukuna.glb',
   rimColor: 0xff5a4a,
@@ -171,7 +172,7 @@ export async function mountClashDuel(
   let frameEma = 1 / 60;
   let slowFor = 0;
   let lastBeat = '';
-  let lastInvert = false;
+  let lastInvert: '' | 'invert' | 'white' | 'black' = '';
   let fps = 60;
 
   const applyRuntime = (T: number, time: number) => {
@@ -181,8 +182,8 @@ export async function mountClashDuel(
     actors.gojo.updateAnchors();
     actors.sukuna.updateAnchors();
     // subtle face acting: Sukuna scowls through the fight
-    actors.sukuna.setMorph('angry', T > 3.5 && T < 25 ? 0.55 : 0.1);
-    actors.gojo.setMorph('angry', T > 8.8 && T < 22.4 ? 0.35 : 0);
+    actors.sukuna.setMorph('angry', T > 1.4 && T < 35 ? 0.55 : 0.1);
+    actors.gojo.setMorph('angry', T > 8.4 && T < 34.6 ? 0.35 : 0);
 
     arena.update(T, time);
     const mood = (arena as Arena & { mood: { domain: number; red: number; purple: number } })
@@ -226,12 +227,16 @@ export async function mountClashDuel(
     if (dk > 0.01) _sukunaRim.lerp(_sukunaRimDomain, dk * 0.6);
     if (pk > 0.01) _sukunaRim.lerp(_sukunaRimPurple, pk * 0.8);
     actors.sukuna.setRim(_sukunaRim, 0.9 + 0.35 * dk + 0.3 * pk);
-    // ink outlines thicken in the domain / brawls for a hand-drawn feel
+    // ink outlines thicken in the domain / brawls / lock / final blow for a hand-drawn feel
+    const brawlHot =
+      (T > 7.3 && T < 10.7) || (T > 26.6 && T < 29.3) || (T > 33.4 && T < 34.5) ? 1 : 0;
+    const lockHot = T > 10.7 && T < 12.05 ? 1 : 0;
     const inkBoost =
       1 +
       0.35 * dk +
-      0.25 * (T > 7.8 && T < 11.2 ? 1 : 0) +
-      0.18 * Math.sin(clockTime * 14) * (T > 7.8 && T < 11.2 ? 1 : 0);
+      0.25 * brawlHot +
+      0.2 * lockHot +
+      0.18 * Math.sin(clockTime * 14) * Math.max(brawlHot, lockHot);
     actors.gojo.setInkBoost(inkBoost);
     actors.sukuna.setInkBoost(inkBoost);
     actors.gojo.setInkTime(time);
@@ -254,11 +259,14 @@ export async function mountClashDuel(
   const render = (T: number, time: number) => {
     applyRuntime(T, time);
     overlay.setHeavy(!lite || quality === 'high');
-    const inv = INVERTS.some((v) => T >= v.t && T <= v.t + v.d);
-    overlay.update(T, time, inv);
-    if (inv !== lastInvert) {
-      lastInvert = inv;
-      stage.classList.toggle('cd-inverted', inv);
+    const invFx = INVERTS.find((v) => T >= v.t && T <= v.t + v.d);
+    const invKind = invFx ? (invFx.kind ?? 'invert') : '';
+    overlay.update(T, time, !!invFx);
+    if (invKind !== lastInvert) {
+      lastInvert = invKind;
+      stage.classList.toggle('cd-inverted', invKind === 'invert');
+      stage.classList.toggle('cd-impact-white', invKind === 'white');
+      stage.classList.toggle('cd-impact-black', invKind === 'black');
     }
     renderer.render(scene, camera);
     // beat callbacks
@@ -403,6 +411,7 @@ export async function mountClashDuel(
       rootKeys: SUKUNA_ROOT,
       clips: SUKUNA_CLIPS,
       poses: SUKUNA_POSES,
+      arms: SUKUNA_ARMS,
     });
     gojoDbg = gojo;
     sukunaDbg = sukuna;
@@ -451,8 +460,8 @@ export async function mountClashDuel(
       done = false;
       T = 0;
       lastBeat = '';
-      lastInvert = false;
-      stage.classList.remove('cd-inverted');
+      lastInvert = '';
+      stage.classList.remove('cd-inverted', 'cd-impact-white', 'cd-impact-black');
     }
     if (!playing) {
       playing = true;

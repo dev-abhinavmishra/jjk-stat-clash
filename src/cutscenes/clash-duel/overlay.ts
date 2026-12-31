@@ -34,103 +34,62 @@ interface SpeedWindow {
   seed?: number;
   alpha?: number;
 }
+const sp = (
+  t0: number,
+  t1: number,
+  kind: SpeedWindow['kind'],
+  color: string,
+  density: number,
+  alpha: number,
+  focus?: [number, number],
+  seed?: number
+): SpeedWindow => ({ t0, t1, kind, color, density, alpha, focus, seed });
 const SPEED: SpeedWindow[] = [
-  { t0: 3.5, t1: 4.18, kind: 'horiz', color: '160,210,255', density: 0.9, alpha: 0.55 },
-  {
-    t0: 4.08,
-    t1: 4.42,
-    kind: 'radial',
-    color: '255,255,255',
-    density: 0.9,
-    focus: [0.36, 0.5],
-    seed: 1,
-  },
-  { t0: 5.2, t1: 5.56, kind: 'horiz', color: '255,120,130', density: 0.5, alpha: 0.45 },
-  { t0: 5.86, t1: 6.16, kind: 'horiz', color: '255,140,140', density: 0.5, alpha: 0.45 },
-  { t0: 6.44, t1: 6.74, kind: 'horiz', color: '255,140,140', density: 0.5, alpha: 0.45 },
-  {
-    t0: 8.96,
-    t1: 9.3,
-    kind: 'radial',
-    color: '255,255,255',
-    density: 0.85,
-    focus: [0.4, 0.5],
-    seed: 2,
-    alpha: 0.8,
-  },
-  {
-    t0: 10.04,
-    t1: 10.42,
-    kind: 'radial',
-    color: '255,236,190',
-    density: 0.95,
-    focus: [0.55, 0.5],
-    seed: 3,
-    alpha: 0.85,
-  },
-  { t0: 11.74, t1: 13.34, kind: 'horiz', color: '255,150,150', density: 0.55, alpha: 0.38 },
-  {
-    t0: 13.02,
-    t1: 13.36,
-    kind: 'radial',
-    color: '150,210,255',
-    density: 0.8,
-    focus: [0.62, 0.5],
-    seed: 4,
-    alpha: 0.8,
-  },
-  {
-    t0: 14.7,
-    t1: 15.02,
-    kind: 'radial',
-    color: '255,120,90',
-    density: 1.0,
-    focus: [0.4, 0.5],
-    seed: 5,
-    alpha: 0.9,
-  },
-  { t0: 14.98, t1: 15.6, kind: 'horiz', color: '255,170,150', density: 0.95, alpha: 0.42 },
-  {
-    t0: 17.56,
-    t1: 18.3,
-    kind: 'radial',
-    color: '20,8,12',
-    density: 1.0,
-    focus: [0.46, 0.52],
-    seed: 6,
-    alpha: 0.8,
-  },
-  {
-    t0: 18.3,
-    t1: 19.34,
-    kind: 'radial',
-    color: '255,90,90',
-    density: 0.5,
-    focus: [0.22, 0.42],
-    seed: 7,
-    alpha: 0.38,
-  },
-  {
-    t0: 20.86,
-    t1: 21.4,
-    kind: 'radial',
-    color: '205,160,255',
-    density: 0.9,
-    focus: [0.44, 0.5],
-    seed: 8,
-    alpha: 0.8,
-  },
-  { t0: 21.32, t1: 22.3, kind: 'horiz', color: '220,180,255', density: 1.0, alpha: 0.5 },
-  {
-    t0: 21.58,
-    t1: 22.2,
-    kind: 'radial',
-    color: '255,255,255',
-    density: 1.0,
-    focus: [0.42, 0.5],
-    seed: 9,
-    alpha: 0.9,
-  },
+  sp(3.2, 3.88, 'horiz', '160,210,255', 0.9, 0.55),
+  sp(3.8, 4.14, 'radial', '255,255,255', 0.9, 0.7, [0.36, 0.5], 1),
+  sp(4.7, 5.02, 'horiz', '255,120,130', 0.5, 0.45),
+  sp(5.36, 5.66, 'horiz', '255,140,140', 0.5, 0.45),
+  sp(5.96, 6.26, 'horiz', '255,140,140', 0.5, 0.45),
+  sp(7.46, 7.78, 'radial', '255,255,255', 0.45, 0.42, [0.5, 0.5], 20),
+  sp(8.46, 8.8, 'radial', '255,255,255', 0.85, 0.8, [0.4, 0.5], 2),
+  sp(9.3, 9.62, 'radial', '255,236,190', 0.55, 0.55, [0.44, 0.55], 21),
+  sp(9.54, 9.92, 'radial', '255,236,190', 0.95, 0.85, [0.55, 0.5], 3),
+  // Clash lock: straining focus push, then the break-apart burst
+  sp(10.84, 11.46, 'radial', '255,255,255', 0.65, 0.55, [0.5, 0.5], 10),
+  sp(11.36, 11.96, 'radial', '255,225,210', 0.85, 0.7, [0.5, 0.48], 11),
+  sp(11.94, 12.4, 'radial', '255,255,255', 1.0, 0.9, [0.5, 0.5], 12),
+  sp(11.95, 12.35, 'horiz', '255,150,150', 0.6, 0.4),
+  // Taunt: dark pressure lines, then Gojo's glare
+  sp(12.62, 13.3, 'radial', '255,60,70', 0.35, 0.3, [0.42, 0.45], 13),
+  sp(13.55, 14.0, 'radial', '255,255,255', 0.4, 0.35, [0.42, 0.5], 14),
+  // Dismantle barrage
+  sp(14.54, 16.14, 'horiz', '255,150,150', 0.55, 0.38),
+  sp(15.82, 16.16, 'radial', '150,210,255', 0.8, 0.8, [0.62, 0.5], 4),
+  // Red
+  sp(17.5, 17.9, 'radial', '255,120,90', 1.0, 0.9, [0.38, 0.5], 5),
+  sp(17.8, 18.42, 'horiz', '255,170,150', 0.95, 0.42),
+  // Domain
+  sp(19.82, 20.66, 'radial', '20,8,12', 1.0, 0.8, [0.46, 0.52], 6),
+  sp(20.66, 23.1, 'radial', '255,70,70', 0.32, 0.26, [0.56, 0.36], 7),
+  sp(23.2, 24.42, 'horiz', '255,120,120', 0.45, 0.3),
+  sp(24.42, 24.86, 'radial', '150,210,255', 0.9, 0.8, [0.42, 0.5], 16),
+  sp(24.46, 25.1, 'horiz', '180,205,255', 0.5, 0.35),
+  sp(25.4, 26.26, 'radial', '150,200,255', 0.5, 0.42, [0.45, 0.5], 22),
+  // Domain shatter
+  sp(26.32, 26.8, 'horiz', '255,160,160', 0.4, 0.35),
+  // Final exchange
+  sp(27.72, 28.32, 'radial', '255,140,140', 0.5, 0.42, [0.5, 0.5], 18),
+  sp(28.44, 28.9, 'radial', '255,240,210', 0.95, 0.85, [0.42, 0.5], 17),
+  // Hollow Purple
+  sp(29.46, 30.36, 'radial', '190,140,255', 0.5, 0.45, [0.5, 0.5], 23),
+  sp(30.36, 30.8, 'radial', '205,160,255', 1.0, 0.85, [0.44, 0.5], 8),
+  sp(30.42, 31.6, 'horiz', '220,180,255', 1.0, 0.5),
+  sp(30.72, 31.36, 'radial', '255,255,255', 1.0, 0.9, [0.42, 0.5], 9),
+  // Final blow
+  sp(32.1, 32.8, 'radial', '200,225,255', 0.35, 0.28, [0.46, 0.48], 24),
+  sp(33.46, 33.82, 'radial', '255,120,110', 0.6, 0.5, [0.42, 0.5], 25),
+  sp(33.64, 34.14, 'radial', '150,205,255', 0.95, 0.85, [0.42, 0.5], 19),
+  sp(33.84, 34.3, 'horiz', '160,210,255', 0.8, 0.5),
 ];
 
 const POS_CLASS: Record<KanjiFx['pos'], string> = {
@@ -343,7 +302,7 @@ export class DuelOverlay {
     ctx.fillRect(0, 0, w, h);
 
     // -------------------------------------------------------- letterbox bars
-    const bar = (T < 2.74 ? 0.085 : 0) + (T > 22.2 ? 0.085 : 0) + (T > 17.0 && T < 21.2 ? 0.03 : 0);
+    const bar = (T < 2.42 ? 0.085 : 0) + (T > 31.4 ? 0.085 : 0) + (T > 19.8 && T < 31.4 ? 0.03 : 0);
     const barPx = Math.round(bar * h);
     this.barTop.style.height = `${barPx}px`;
     this.barBottom.style.height = `${barPx}px`;
@@ -352,7 +311,7 @@ export class DuelOverlay {
 
     // --------------------------------------------------------------- fade
     const fadeIn = 1 - smooth(0.0, 0.45, T);
-    const fadeOut = smooth(25.65, 26.25, T);
+    const fadeOut = smooth(36.55, 37.1, T);
     const black = Math.max(fadeIn, fadeOut);
     this.fade.style.opacity = black > 0.002 ? String(black) : '0';
     this.fade.style.background = '#030308';
@@ -526,46 +485,91 @@ export class DuelOverlay {
     const cy = m.y * h;
     const R = Math.min(w, h) * 0.2 * m.scale * (0.55 + 0.55 * (1 - env));
     const col = COLORS[m.color as FxColor];
+    const kind = m.kind ?? 'burst';
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    // spiky manga impact star
-    const spikes = 14;
-    for (let layer = 0; layer < 2; layer++) {
+    if (kind === 'ring') {
+      // clean shock rings + radial tick marks (used for ground slams / domain)
+      for (let k = 0; k < 2; k++) {
+        const rr = R * (k ? 1.22 : 1.62) + (1 - env) * R * (k ? 0.5 : 0.95);
+        ctx.strokeStyle = `rgba(${hexRgbStr(k ? col.core : col.glow)},${(env * (k ? 0.9 : 0.55)).toFixed(3)})`;
+        ctx.lineWidth = (k ? 2.5 : 6) + env * 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rr * 1.12, rr * 0.9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = `rgba(255,255,255,${(env * 0.85).toFixed(3)})`;
+      ctx.lineWidth = 2 + env * 2.5;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + idx * 0.37;
+        const r0 = R * 0.55;
+        const r1 = R * (0.9 + 0.28 * (i % 2));
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0 * 1.1, cy + Math.sin(a) * r0 * 0.9);
+        ctx.lineTo(cx + Math.cos(a) * r1 * 1.1, cy + Math.sin(a) * r1 * 0.9);
+        ctx.stroke();
+      }
+    } else if (kind === 'slash') {
+      // diagonal cut ticks (kick / blade impacts)
+      const ang = -0.62 + ((idx % 3) - 1) * 0.16;
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      const nx = -dy;
+      const ny = dx;
+      for (let k = 0; k < 3; k++) {
+        const off = (k - 1) * R * 0.46;
+        const len = R * (1.5 - 0.2 * Math.abs(k - 1));
+        const ox = cx + nx * off;
+        const oy = cy + ny * off * 0.85;
+        ctx.strokeStyle = `rgba(${hexRgbStr(k === 1 ? col.core : col.glow)},${(env * (k === 1 ? 0.95 : 0.6)).toFixed(3)})`;
+        ctx.lineWidth = (k === 1 ? 5 : 11) * env + 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ox - dx * len, oy - dy * len * 0.85);
+        ctx.lineTo(ox + dx * len, oy + dy * len * 0.85);
+        ctx.stroke();
+      }
+    } else {
+      // spiky manga impact star ('star' = single 10-spike, 'burst' = double 14-spike)
+      const spikes = kind === 'star' ? 10 : 14;
+      const layers = kind === 'star' ? 1 : 2;
+      for (let layer = 0; layer < layers; layer++) {
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const a = (i / (spikes * 2)) * Math.PI * 2 + 0.2 * idx + layer * 0.17;
+          const outer = i % 2 === 0;
+          const rr = outer
+            ? R * (0.62 + 0.5 * hash(i * 3.7 + idx * 11 + layer * 5))
+            : R * (0.16 + 0.12 * hash(i * 5.1 + idx + layer * 9));
+          const x = cx + Math.cos(a) * rr * 1.1;
+          const y = cy + Math.sin(a) * rr * 0.9;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        if (layer === 0) {
+          ctx.fillStyle = `rgba(${hexRgbStr(col.glow)},${(env * (kind === 'star' ? 0.75 : 0.55)).toFixed(3)})`;
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(255,255,255,${(env * 0.9).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+      // shock ring (thin for star, bold for burst)
+      ctx.strokeStyle = `rgba(${hexRgbStr(col.core)},${(env * (kind === 'star' ? 0.7 : 0.85)).toFixed(3)})`;
+      ctx.lineWidth = (kind === 'star' ? 2 : 3) + env * (kind === 'star' ? 3 : 6);
       ctx.beginPath();
-      for (let i = 0; i < spikes * 2; i++) {
-        const a = (i / (spikes * 2)) * Math.PI * 2 + 0.2 * idx;
-        const inner = i % 2 === 0;
-        const rr = inner
-          ? R * (0.62 + 0.5 * hash(i * 3.7 + idx * 11 + layer * 5))
-          : R * (0.16 + 0.12 * hash(i * 5.1 + idx + layer * 9));
-        const x = cx + Math.cos(a) * rr * 1.1;
-        const y = cy + Math.sin(a) * rr * 0.9;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      if (layer === 0) {
-        ctx.fillStyle = `rgba(${hexRgbStr(col.glow)},${(env * 0.55).toFixed(3)})`;
-        ctx.fill();
-      } else {
-        ctx.fillStyle = `rgba(255,255,255,${(env * 0.9).toFixed(3)})`;
-        ctx.fill();
-      }
+      ctx.ellipse(
+        cx,
+        cy,
+        R * (1.15 + (1 - env) * 0.7),
+        R * (0.95 + (1 - env) * 0.55),
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
     }
-    // shock ring
-    ctx.strokeStyle = `rgba(${hexRgbStr(col.core)},${(env * 0.85).toFixed(3)})`;
-    ctx.lineWidth = 3 + env * 6;
-    ctx.beginPath();
-    ctx.ellipse(
-      cx,
-      cy,
-      R * (1.15 + (1 - env) * 0.7),
-      R * (0.95 + (1 - env) * 0.55),
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
     void T;
     ctx.restore();
   }

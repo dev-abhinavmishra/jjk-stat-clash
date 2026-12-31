@@ -328,23 +328,43 @@ function makeSignTexture(
 }
 
 function makeSkyTexture(domain: boolean): THREE.CanvasTexture {
-  return canvasTex(64, 512, (ctx, w, h) => {
+  return canvasTex(domain ? 512 : 64, 512, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, 0, h);
     if (domain) {
-      g.addColorStop(0, '#070208');
-      g.addColorStop(0.35, '#1d0309');
-      g.addColorStop(0.58, '#5e0814');
-      g.addColorStop(0.72, '#a4111f');
-      g.addColorStop(0.82, '#3a0510');
-      g.addColorStop(1, '#070208');
-    } else {
-      g.addColorStop(0, '#05060f');
-      g.addColorStop(0.34, '#0d1024');
-      g.addColorStop(0.58, '#241943');
-      g.addColorStop(0.74, '#4b2a63');
-      g.addColorStop(0.84, '#1a1530');
-      g.addColorStop(1, '#05060c');
+      g.addColorStop(0, '#050106');
+      g.addColorStop(0.26, '#1a0208');
+      g.addColorStop(0.48, '#5a0713');
+      g.addColorStop(0.62, '#b0151f');
+      g.addColorStop(0.72, '#e2362a');
+      g.addColorStop(0.8, '#5a0812');
+      g.addColorStop(0.9, '#1c0308');
+      g.addColorStop(1, '#050106');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // blood-red sun haze on the horizon
+      const rg = ctx.createRadialGradient(w * 0.5, h * 0.71, 4, w * 0.5, h * 0.71, w * 0.6);
+      rg.addColorStop(0, 'rgba(255,150,90,0.6)');
+      rg.addColorStop(0.35, 'rgba(230,50,34,0.34)');
+      rg.addColorStop(1, 'rgba(70,0,10,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+      // heavy cloud bands drifting across the crimson sky
+      for (let i = 0; i < 34; i++) {
+        const y = h * (0.28 + hash(i * 3.3) * 0.48);
+        const cw = 50 + hash(i * 2.2) * 170;
+        ctx.fillStyle = `rgba(${14 + Math.floor(hash(i) * 46)},${2 + Math.floor(hash(i + 2) * 10)},${6 + Math.floor(hash(i + 4) * 12)},${0.2 + hash(i + 6) * 0.32})`;
+        ctx.beginPath();
+        ctx.ellipse(hash(i * 5.1) * w, y, cw, 5 + hash(i * 1.7) * 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
     }
+    g.addColorStop(0, '#05060f');
+    g.addColorStop(0.34, '#0d1024');
+    g.addColorStop(0.58, '#241943');
+    g.addColorStop(0.74, '#4b2a63');
+    g.addColorStop(0.84, '#1a1530');
+    g.addColorStop(1, '#05060c');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -1106,7 +1126,7 @@ export function createArena(): Arena {
   seal.position.set(-5.4, 0.05, -0.6);
   group.add(seal);
 
-  // ---- Gojo's barrier (hex shield tint)
+  // ---- Gojo's barrier (hex shield tint): holds during the domain barrage (23.04 - 24.5)
   const barrierMat = new THREE.MeshBasicMaterial({
     color: 0x49a6ff,
     transparent: true,
@@ -1117,7 +1137,7 @@ export function createArena(): Arena {
   });
   const barrier = new THREE.Mesh(new THREE.CircleGeometry(1.25, 6), barrierMat);
   barrier.rotation.y = Math.PI / 2;
-  barrier.position.set(2.1, 1.25, 0.72);
+  barrier.position.set(0.86, 1.28, 0.56);
   group.add(barrier);
   const barrierRingMat = new THREE.MeshBasicMaterial({
     color: 0xbfe6ff,
@@ -1129,8 +1149,222 @@ export function createArena(): Arena {
   });
   const barrierRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.32, 24), barrierRingMat);
   barrierRing.rotation.y = Math.PI / 2;
-  barrierRing.position.set(2.08, 1.25, 0.72);
+  barrierRing.position.set(0.84, 1.28, 0.56);
   group.add(barrierRing);
+
+  // ---- Domain interior: rib-arch tunnel, skull + bone field, blood water, red sun, mist
+  const interior = new THREE.Group();
+  interior.visible = false;
+  group.add(interior);
+  const boneMat = new THREE.MeshBasicMaterial({ color: 0x94796c });
+  const boneDark = new THREE.MeshBasicMaterial({ color: 0x5e4a44 });
+  const skullMat = new THREE.MeshBasicMaterial({ color: 0xc2ad9a });
+  const ribSeed = (() => {
+    let s = 987654321;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  })();
+  {
+    // rib tunnel: P0 (behind the starting camera) → P1 (the shrine steps)
+    const p0 = new THREE.Vector3(3.6, 0, 6.8);
+    const p1 = new THREE.Vector3(-5.6, 0, -1.6);
+    const dir = p1.clone().sub(p0);
+    const len = dir.length();
+    dir.normalize();
+    const tunnel = new THREE.Group();
+    tunnel.position.copy(p0);
+    tunnel.rotation.y = Math.atan2(dir.x, dir.z);
+    const archSegs = 9;
+    const archCount = 6;
+    const ribsMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.16, 0.2, 1, 6),
+      boneMat,
+      archSegs * archCount
+    );
+    ribsMesh.frustumCulled = false;
+    const spikesMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.02, 0.21, 1.4, 5),
+      boneDark,
+      archCount * 2
+    );
+    spikesMesh.frustumCulled = false;
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const archZ = (a: number) => 0.7 + (a * (len - 1.6)) / (archCount - 1);
+    const archH = (a: number) => 4.25 + (a % 2) * 0.4;
+    let idx = 0;
+    for (let a = 0; a < archCount; a++) {
+      const z = archZ(a);
+      const ah = archH(a);
+      const pts: THREE.Vector3[] = [];
+      for (let s = 0; s <= archSegs; s++) {
+        const th = (s / archSegs) * Math.PI;
+        pts.push(new THREE.Vector3(-Math.cos(th) * 2.2, Math.sin(th) * ah + 0.12, z));
+      }
+      for (let s = 0; s < archSegs; s++) {
+        const pA = pts[s];
+        const pB = pts[s + 1];
+        const mid = pA.clone().add(pB).multiplyScalar(0.5);
+        const seg = pB.clone().sub(pA);
+        const L = seg.length();
+        q.setFromUnitVectors(up, seg.clone().normalize());
+        m4.compose(mid, q, new THREE.Vector3(1, L * 1.04, 1));
+        ribsMesh.setMatrixAt(idx++, m4);
+      }
+      for (let sgn = -1; sgn <= 1; sgn += 2) {
+        q.setFromUnitVectors(up, new THREE.Vector3(sgn * 0.85, 0.55, 0).normalize());
+        m4.compose(new THREE.Vector3(sgn * 2.2, ah * 0.74, z), q, new THREE.Vector3(1, 1.1, 1));
+        spikesMesh.setMatrixAt(a * 2 + (sgn < 0 ? 0 : 1), m4);
+      }
+    }
+    ribsMesh.instanceMatrix.needsUpdate = true;
+    spikesMesh.instanceMatrix.needsUpdate = true;
+    tunnel.add(ribsMesh, spikesMesh);
+    interior.add(tunnel);
+  }
+  {
+    // skull field: craniums + jaws scattered across the ground and water edge
+    const N = 44;
+    const cran = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), skullMat, N);
+    const jaw = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.11, 0.15), boneDark, N);
+    cran.frustumCulled = jaw.frustumCulled = false;
+    const d = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const x = -8.6 + ribSeed() * 11.2;
+      const z = -2.8 + ribSeed() * 8.6;
+      const sc = 0.8 + ribSeed() * 0.75;
+      const rot = ribSeed() * Math.PI * 2;
+      const tilt = (ribSeed() - 0.5) * 0.5;
+      const y = 0.11 * sc + ribSeed() * 0.06;
+      d.position.set(x, y, z);
+      d.rotation.set(tilt, rot, tilt * 0.6);
+      d.scale.set(sc, sc * 0.95, sc * 1.08);
+      d.updateMatrix();
+      cran.setMatrixAt(i, d.matrix);
+      const fx = Math.sin(rot);
+      const fz = Math.cos(rot);
+      d.position.set(x + fx * 0.17 * sc, Math.max(0.05, y - 0.07 * sc), z + fz * 0.17 * sc);
+      d.scale.set(sc * 0.95, sc * 0.85, sc * 0.95);
+      d.updateMatrix();
+      jaw.setMatrixAt(i, d.matrix);
+    }
+    cran.instanceMatrix.needsUpdate = true;
+    jaw.instanceMatrix.needsUpdate = true;
+    interior.add(cran, jaw);
+    // long bones strewn between the skulls
+    const NB = 70;
+    const bonesMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.032, 0.046, 0.52, 5),
+      boneDark,
+      NB
+    );
+    bonesMesh.frustumCulled = false;
+    for (let i = 0; i < NB; i++) {
+      const x = -8.8 + ribSeed() * 12.0;
+      const z = -3.0 + ribSeed() * 9.2;
+      const sc = 0.8 + ribSeed() * 0.9;
+      d.position.set(x, 0.05 + ribSeed() * 0.05, z);
+      d.rotation.set(
+        Math.PI / 2 + (ribSeed() - 0.5) * 0.4,
+        ribSeed() * Math.PI,
+        (ribSeed() - 0.5) * 0.5
+      );
+      d.scale.setScalar(sc);
+      d.updateMatrix();
+      bonesMesh.setMatrixAt(i, d.matrix);
+    }
+    bonesMesh.instanceMatrix.needsUpdate = true;
+    interior.add(bonesMesh);
+  }
+  // dark crimson water plane with animated ripples
+  const waterTex = canvasTex(512, 512, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#0c0205');
+    g.addColorStop(0.45, '#2a050c');
+    g.addColorStop(0.7, '#4a0812');
+    g.addColorStop(1, '#12030a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) {
+      const cx = hash(i * 3.7) * w;
+      const cy = hash(i * 5.3 + 1) * h;
+      for (let r = 0; r < 4; r++) {
+        ctx.strokeStyle = `rgba(${170 + Math.floor(hash(i + r) * 60)},${30 + Math.floor(hash(i * 2 + r) * 40)},${36 + Math.floor(hash(i * 3 + r) * 30)},${0.2 - r * 0.04})`;
+        ctx.lineWidth = 2.2 - r * 0.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 14 + r * 16, 8 + r * 9, 0.3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.strokeStyle = `rgba(255,${110 + Math.floor(hash(i) * 60)},${90 + Math.floor(hash(i + 1) * 50)},${0.05 + hash(i + 2) * 0.08})`;
+      ctx.lineWidth = 1.5 + hash(i + 3) * 2;
+      const y = hash(i * 7.1) * h;
+      ctx.beginPath();
+      ctx.moveTo(hash(i * 2.3) * w, y);
+      ctx.lineTo(hash(i * 2.3) * w + 30 + hash(i) * 60, y + (hash(i + 5) - 0.5) * 12);
+      ctx.stroke();
+    }
+  });
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  const waterMat = new THREE.MeshBasicMaterial({
+    map: waterTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 6.8), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(-4.2, 0.045, 0.4);
+  interior.add(water);
+  // red sun disc + halo low behind the shrine
+  const sunMat = new THREE.MeshBasicMaterial({
+    color: 0xff5a3a,
+    fog: false,
+    transparent: true,
+    opacity: 0,
+  });
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(3.6, 30), sunMat);
+  sun.position.set(-16.5, 7.4, -9.5);
+  sun.lookAt(0, 1.8, 3);
+  interior.add(sun);
+  const sunHaloMat = new THREE.SpriteMaterial({
+    map: makeGlowTexture('rgba(255,120,80,0.85)', 'rgba(190,24,30,0.4)'),
+    color: 0xff4a30,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0,
+    fog: false,
+  });
+  const sunHalo = new THREE.Sprite(sunHaloMat);
+  sunHalo.position.set(-16.5, 7.4, -9.6);
+  sunHalo.scale.set(30, 26, 1);
+  interior.add(sunHalo);
+  // drifting red mist banks over the water
+  const mistMat = new THREE.SpriteMaterial({
+    map: makeGlowTexture('rgba(230,70,60,0.5)', 'rgba(150,20,30,0.22)'),
+    color: 0xc4122c,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0,
+  });
+  const mists: THREE.Sprite[] = [];
+  for (let i = 0; i < 8; i++) {
+    const sp = new THREE.Sprite(mistMat);
+    const bx = -7.5 + hash(i * 3.1) * 9.5;
+    sp.position.set(bx, 0.35 + hash(i * 4.7) * 0.9, -2.2 + hash(i * 6.3 + 1) * 7.6);
+    const sc = 4.5 + hash(i * 2.2) * 4.5;
+    sp.scale.set(sc * 1.6, sc * 0.6, 1);
+    sp.userData.baseX = bx;
+    sp.userData.phase = hash(i * 9.1) * 6.28;
+    mists.push(sp);
+    interior.add(sp);
+  }
 
   // ---- dust particles floating in the air (ambient haze motes)
   const moteGeo = new THREE.BufferGeometry();
@@ -1177,8 +1411,8 @@ export function createArena(): Arena {
 
   // ------------------------------------------------------------------ update
   function update(T: number, time: number) {
-    // domain grade (0..1): rises 17.62 → 18.35, holds, falls 21.78 → 22.9
-    const dk = Math.min(smooth(17.62, 18.4, T), 1 - smooth(21.8, 23.0, T));
+    // domain grade (0..1): rises 19.8 → 20.7, holds, falls 26.25 → 26.75
+    const dk = Math.min(smooth(19.8, 20.7, T), 1 - smooth(26.25, 26.75, T));
     skyMatDomain.opacity = dk;
     skyDomain.visible = dk > 0.002;
     skyNight.visible = dk < 0.998;
@@ -1207,9 +1441,9 @@ export function createArena(): Arena {
     moteMat.opacity = 0.5 + 0.2 * dk;
 
     // shrine rise / shatter
-    const rise = smooth(17.68, 18.62, T);
-    const shatter = smooth(21.62, 22.2, T);
-    const shrineVisible = T > 17.6 && T < 22.4;
+    const rise = smooth(19.86, 20.65, T);
+    const shatter = smooth(26.25, 26.75, T);
+    const shrineVisible = T > 19.8 && T < 26.9;
     shrine.group.visible = shrineVisible;
     if (shrineVisible) {
       const riseEase = 1 - Math.pow(1 - rise, 3);
@@ -1225,41 +1459,70 @@ export function createArena(): Arena {
         const m = g.material as THREE.MeshBasicMaterial;
         m.color.setRGB(1, 0.23 + 0.18 * Math.sin(time * 9), 0.16);
       }
-      // red pulsating light on the ground
-      lightPoolMat.color.setRGB(1, 0.1, 0.12);
-      lightPoolMat.opacity = 0.16 * rise * (1 - shatter);
-      lightPool.position.set(-5.4, 0.04, -0.8);
-    } else {
-      // other pooled light events: red blast, purple burst
-      const red = smooth(14.78, 14.95, T) * (1 - smooth(15.3, 16.2, T));
-      const purple = Math.min(smooth(21.3, 21.6, T), 1 - smooth(21.9, 23.2, T));
-      if (purple > 0.001) {
-        lightPoolMat.color.setRGB(0.62, 0.24, 1.0);
-        lightPoolMat.opacity = 0.4 * purple;
-        lightPool.position.set(-2.4, 0.04, -0.4);
-      } else if (red > 0.001) {
-        lightPoolMat.color.setRGB(1, 0.18, 0.12);
-        lightPoolMat.opacity = 0.34 * red;
-        lightPool.position.set(-1.8, 0.04, -0.2);
-      } else {
-        lightPoolMat.opacity = 0;
+    }
+    // domain interior: rib tunnel, skull field, blood water, red sun, mist
+    const interiorVisible = T > 19.8 && T < 26.9;
+    interior.visible = interiorVisible;
+    if (interiorVisible) {
+      const iRise = 1 - Math.pow(1 - smooth(20.45, 21.5, T), 3);
+      const iSink = smooth(26.25, 26.65, T);
+      interior.position.y = -6 + 6 * iRise - 3.2 * iSink;
+      const iIn = Math.min(1, smooth(20.55, 21.45, T));
+      const iOut = 1 - iSink;
+      waterMat.opacity = 0.94 * iIn * iOut;
+      waterTex.offset.set(time * 0.012, time * 0.018 + Math.sin(time * 0.4) * 0.01);
+      sunMat.opacity = 0.92 * iIn * iOut;
+      sunHaloMat.opacity = 0.62 * iIn * iOut;
+      mistMat.opacity = 0.26 * iIn * iOut * (0.75 + 0.25 * Math.sin(time * 0.7));
+      for (let i = 0; i < mists.length; i++) {
+        const sp = mists[i];
+        sp.position.x =
+          (sp.userData.baseX as number) +
+          Math.sin(time * 0.35 + (sp.userData.phase as number)) * 0.9;
       }
     }
+    // pooled ground light: domain glow, Red blast, Purple burst, final Blue blow
+    const red = smooth(17.6, 17.8, T) * (1 - smooth(18.1, 19.0, T));
+    const purple = Math.min(smooth(30.36, 30.7, T), 1 - smooth(31.0, 32.1, T));
+    const blueFin = Math.min(smooth(33.7, 33.9, T), 1 - smooth(34.0, 34.7, T));
+    if (dk > 0.01) {
+      lightPoolMat.color.setRGB(1, 0.1, 0.12);
+      lightPoolMat.opacity = 0.16 * dk;
+      lightPool.position.set(-5.4, 0.04, -0.8);
+    } else if (purple > 0.001) {
+      lightPoolMat.color.setRGB(0.62, 0.24, 1.0);
+      lightPoolMat.opacity = 0.4 * purple;
+      lightPool.position.set(-2.4, 0.04, -0.4);
+    } else if (blueFin > 0.001) {
+      lightPoolMat.color.setRGB(0.35, 0.62, 1.0);
+      lightPoolMat.opacity = 0.42 * blueFin;
+      lightPool.position.set(-5.0, 0.04, -0.1);
+    } else if (red > 0.001) {
+      lightPoolMat.color.setRGB(1, 0.18, 0.12);
+      lightPoolMat.opacity = 0.34 * red;
+      lightPool.position.set(-1.8, 0.04, -0.2);
+    } else {
+      lightPoolMat.opacity = 0;
+    }
     mood.domain = dk;
-    mood.red = smooth(14.8, 14.98, T) * (1 - smooth(15.2, 16.0, T));
-    mood.purple = Math.min(smooth(21.32, 21.64, T), 1 - smooth(22.0, 23.2, T));
+    mood.red = smooth(17.6, 17.8, T) * (1 - smooth(18.0, 18.8, T));
+    mood.purple = Math.min(smooth(30.38, 30.72, T), 1 - smooth(31.2, 32.3, T));
     sealMat.opacity = 0.95 * dk;
     seal.rotation.z = time * 0.12;
 
-    // barrier (13.1–13.45 and 18.95–19.35)
-    const b1 = Math.sin(Math.min(1, Math.max(0, (T - 12.95) / 0.45)) * Math.PI);
-    const b2 = Math.sin(Math.min(1, Math.max(0, (T - 18.85) / 0.5)) * Math.PI);
-    const bo = Math.max(b1, b2);
-    barrierMat.opacity = 0.42 * bo;
-    barrierRingMat.opacity = 0.85 * bo;
+    // barrier: on at 23.04 → 24.5, drops 24.4 → 24.52, pulsing on every block
+    const bo = smooth(23.04, 23.2, T) * (1 - smooth(24.4, 24.52, T));
+    let hitPulse = 0;
+    for (const ht of [23.26, 23.42, 23.58, 23.72, 23.86, 24.0, 24.14, 24.26]) {
+      const k = T - ht;
+      if (k >= 0 && k < 0.22) hitPulse = Math.max(hitPulse, Math.exp(-k * 14));
+    }
+    const bDrop = smooth(24.4, 24.52, T);
+    barrierMat.opacity = Math.min(1, (0.28 + 0.3 * hitPulse) * bo);
+    barrierRingMat.opacity = Math.min(1, (0.75 + 0.25 * hitPulse) * bo);
     barrier.visible = barrierRing.visible = bo > 0.01;
-    barrier.scale.setScalar(0.85 + 0.25 * bo);
-    barrierRing.scale.setScalar(0.9 + 0.3 * bo);
+    barrier.scale.setScalar(0.9 + 0.12 * hitPulse + 0.2 * bDrop);
+    barrierRing.scale.setScalar(0.95 + 0.18 * hitPulse + 0.35 * bDrop);
 
     // cars: tossed transforms + slash wobble on car 1
     cars.forEach((car, i) => {
@@ -1281,8 +1544,8 @@ export function createArena(): Arena {
         car.rotation.y = b.ry + toss.spin[1] * u * (0.35 + 0.65 * decay);
       }
       if (i === 1) {
-        // sliced by Sukuna's slash at 5.5: jolt + slide
-        const k = T - 5.5;
+        // sliced by Sukuna's slash at 5.0: jolt + slide
+        const k = T - 5.0;
         if (k > 0) {
           const j = Math.exp(-k * 4) * Math.min(1, k * 14);
           car.position.x += 0.5 * Math.min(1, k) + j * 0.15;

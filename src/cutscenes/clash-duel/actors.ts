@@ -7,9 +7,11 @@ import {
   evalRoot,
   evalClip,
   evalPoses,
+  evalArms,
   type RootKey,
   type ClipSeg,
   type PoseSeg,
+  type ArmsKey,
   type RootPose,
 } from './timeline';
 
@@ -19,6 +21,8 @@ export interface ActorConfig {
   rootKeys: RootKey[];
   clips: ClipSeg[];
   poses: PoseSeg[];
+  /** Optional four-arm rig parented to the spine (Sukuna). */
+  arms?: ArmsKey[];
   rimColor: number;
   inkColor: number;
   outline: number;
@@ -140,6 +144,9 @@ export class Actor {
   private tmpQuat = new THREE.Quaternion();
   private baseOutline = 0;
   private outlineBoost = 1;
+  private armsRoot: THREE.Group | null = null;
+  private armRigs: { shoulder: THREE.Group; elbow: THREE.Group; top: boolean; sgn: number }[] = [];
+  private armDisposables: { dispose?: () => void }[] = [];
 
   constructor(gltf: GLTF, anims: THREE.AnimationClip[], cfg: ActorConfig) {
     this.cfg = cfg;
@@ -214,6 +221,110 @@ export class Actor {
         mesh.parent.add(o);
         this.outlineRoots.push(o);
       }
+    }
+    if (cfg.arms && cfg.arms.length) this.buildArms();
+  }
+
+  // Four-arm rig for Sukuna. Parented to the Spine2 bone with a rest-pose offset so
+  // the extra arms inherit every lean, crouch and fall of the skeleton while posing
+  // in holder space (+X = character's left, +Y = up, +Z = forward).
+  private buildArms() {
+    const spine = this.bones.get('Spine2');
+    if (!spine) return;
+    this.scene.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(spine.matrixWorld).invert();
+    const root = new THREE.Group();
+    root.name = 'sukuna-extra-arms';
+    // Zero out the rest-pose translation so the rig pivots at the Spine2 joint itself;
+    // keep the inverse rotation + scale so the rest frame matches holder space.
+    inv.decompose(new THREE.Vector3(), root.quaternion, root.scale);
+    root.position.set(0, 0, 0);
+    spine.add(root);
+    this.armsRoot = root;
+
+    const inkMat = this.outlines[1].mat;
+    const skin = new THREE.MeshBasicMaterial({ color: 0x5a1822 });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x1c070c });
+    const palm = new THREE.MeshBasicMaterial({ color: 0x8a2431 });
+    this.armDisposables.push(skin, dark, palm);
+    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material) => {
+      this.armDisposables.push(geo);
+      const m = new THREE.Mesh(geo, mat);
+      m.frustumCulled = false;
+      parent.add(m);
+      if (mat !== inkMat) {
+        const o = new THREE.Mesh(geo, inkMat);
+        o.frustumCulled = false;
+        o.renderOrder = -1;
+        parent.add(o);
+      }
+      return m;
+    };
+    for (const top of [true, false]) {
+      for (const sgn of [-1, 1]) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(sgn * (top ? 0.29 : 0.27), top ? 0.08 : -0.05, top ? -0.14 : -0.16);
+        root.add(shoulder);
+        // upper arm hangs along -Y from the shoulder pivot
+        add(
+          shoulder,
+          new THREE.CylinderGeometry(0.052, 0.068, 0.3, 7).translate(0, -0.15, 0),
+          skin
+        );
+        add(
+          shoulder,
+          new THREE.CylinderGeometry(0.073, 0.073, 0.034, 7).translate(0, -0.19, 0),
+          dark
+        );
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.3, 0);
+        shoulder.add(elbow);
+        add(elbow, new THREE.CylinderGeometry(0.042, 0.056, 0.28, 7).translate(0, -0.14, 0), skin);
+        add(elbow, new THREE.CylinderGeometry(0.06, 0.06, 0.028, 7).translate(0, -0.085, 0), dark);
+        add(elbow, new THREE.BoxGeometry(0.1, 0.12, 0.055).translate(0, -0.33, 0.004), palm);
+        for (const fx of [-0.033, 0, 0.033]) {
+          const claw = new THREE.ConeGeometry(0.016, 0.13, 4);
+          claw.rotateX(Math.PI);
+          claw.translate(fx, -0.455, 0.01);
+          add(elbow, claw, dark);
+        }
+        const thumb = new THREE.ConeGeometry(0.017, 0.11, 4);
+        thumb.rotateX(Math.PI);
+        thumb.translate(sgn * 0.062, -0.375, 0.018);
+        add(elbow, thumb, dark);
+        this.armRigs.push({ shoulder, elbow, top, sgn });
+      }
+    }
+    root.visible = false;
+  }
+
+  private poseArms(T: number) {
+    if (!this.armsRoot) return;
+    const st = evalArms(this.cfg.arms ?? [], T);
+    if (!st) {
+      if (this.armsRoot.visible) this.armsRoot.visible = false;
+      return;
+    }
+    this.armsRoot.visible = true;
+    const { w, raise, spread, swing } = st;
+    for (const rig of this.armRigs) {
+      const { shoulder, elbow, top, sgn } = rig;
+      const side = top ? 0 : 1.25;
+      // top pair rises up and out behind the shoulders, bottom pair spreads wide (X silhouette)
+      const base = top
+        ? 0.42 + 1.42 * raise + 0.22 * spread * raise
+        : 0.5 + 0.82 * raise + 0.42 * spread * raise;
+      const sway = Math.sin(T * 1.9 + sgn * 0.9 + side) * 0.055;
+      const osc = T * 15.5 + sgn * 1.6 + side;
+      const sw = swing * 0.9 * Math.sin(osc);
+      shoulder.rotation.set(
+        -(0.1 * spread * raise) + sw * 0.5 + sway * 0.6,
+        sgn * (-0.2 * spread * raise + (top ? 0 : -0.1 * raise)),
+        sgn * (base + sway + sw * 0.35)
+      );
+      elbow.rotation.set(-(0.22 + 0.4 * spread * raise) + swing * 0.8 * Math.sin(osc + 2.0), 0, 0);
+      shoulder.scale.setScalar(0.3 + 0.7 * w);
+      shoulder.visible = w > 0.01;
     }
   }
 
@@ -295,6 +406,7 @@ export class Actor {
       this.tmpQuat.setFromEuler(this.tmpEuler);
       bone.quaternion.slerp(this.tmpQuat, p.w);
     }
+    this.poseArms(T);
     this.holder.updateMatrixWorld(true);
   }
 
@@ -328,6 +440,13 @@ export class Actor {
     for (const o of this.outlineRoots) o.removeFromParent();
     this.outlineRoots = [];
     for (const o of this.outlines) o.mat.dispose();
+    if (this.armsRoot) {
+      this.armsRoot.removeFromParent();
+      this.armsRoot = null;
+    }
+    for (const d of this.armDisposables) d.dispose?.();
+    this.armDisposables = [];
+    this.armRigs = [];
     this.holder.removeFromParent();
     this.holder.clear();
   }

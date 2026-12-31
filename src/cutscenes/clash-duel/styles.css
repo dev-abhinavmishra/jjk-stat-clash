@@ -36,6 +36,16 @@
   filter: invert(1) grayscale(1) contrast(1.9) brightness(1.18);
 }
 
+/* Bleached white-hot impact frames */
+.cd-stage.cd-impact-white {
+  filter: grayscale(1) brightness(2.05) contrast(1.45);
+}
+
+/* Crushed black impact frames (ink-brush flash) */
+.cd-stage.cd-impact-black {
+  filter: grayscale(1) brightness(0.42) contrast(2.4);
+}
+
 .cd-overlay {
   position: absolute;
   inset: 0;
