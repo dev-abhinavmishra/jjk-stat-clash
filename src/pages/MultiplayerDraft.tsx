@@ -604,7 +604,14 @@ export default function MultiplayerDraft() {
           key={`online-${onlineOverlay.variant}-${onlineOverlay.id}`}
           variant={onlineOverlay.variant}
           names={playerNames}
-          onComplete={() => setOnlineOverlay(null)}
+          onComplete={() => {
+            // Draft/Lottery intros gate the server turn clock; tell the server
+            // this player is done (natural finish or skip) so the clock starts.
+            if (onlineOverlay.variant !== 'barrier') {
+              socket.send(JSON.stringify({ type: 'introDone' }));
+            }
+            setOnlineOverlay(null);
+          }}
         />
       )}
 

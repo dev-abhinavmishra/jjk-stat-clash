@@ -23,11 +23,10 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
-  KANJI_FONT,
+  applyCameraEpilogue,
   canvasTexture,
   disposeActor,
   fitKanji,
-  pulse,
   v3,
   type PhasePreset,
 } from './shared';
@@ -272,6 +271,7 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
   // Sorcerer silhouette behind the barrier (real GLB Todo, idle casting)
   let actor: GlbActor | null = null;
+  let actorSeenAt: number | null = null;
   let cancelled = false;
   const actorGlow = addGlowSprite(sceneRoot, assets, {
     color: preset.primary,
@@ -288,6 +288,8 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
         return;
       }
       actor = a;
+      a.root.visible = false;
+      a.setOpacity(0);
       a.root.position.set(0.1, 0, -1.55);
       a.root.rotation.y = 0.28;
       a.setExpression({ angry: 0.9 });
@@ -326,6 +328,7 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
   sceneRoot.add(seamGlow);
 
   const shock = addShockRing(sceneRoot, preset.accent, 0.95);
+  const chargeRing = addShockRing(sceneRoot, preset.primary, 0.75);
   const embers = buildEmbers(assets, {
     count: lowAtStart ? 18 : 46,
     colors: [
@@ -350,7 +353,12 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
     embers.points.visible = !low;
     if (!low) updateEmbers(embers, t, t > T_IMPACT - 0.02 ? 2.0 : 1.0);
     actor?.update(dt);
+    let actorFade = 0;
     if (actor) {
+      if (actorSeenAt === null) actorSeenAt = t;
+      actorFade = smooth(clamp01((t - actorSeenAt) / 0.45));
+      actor.root.visible = actorFade > 0.002;
+      actor.setOpacity(actorFade);
       if (t < T_IMPACT - 0.07) actor.play('spell_idle', { loop: true, fade: 0.14, timeScale: 1.1 });
       else if (t < T_BURN - 0.02)
         actor.play('power_up', { loop: false, fade: 0.08, timeScale: 1.2 });
@@ -359,13 +367,14 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
     sealA.group.rotation.z = t * 0.42;
     sealB.group.rotation.z = -t * 0.6;
+    const chargeIn = smooth(clamp01(t / 0.9));
     const sealPop =
       t > T_IMPACT - 0.02
         ? 1 + 0.18 * (1 - easeOutCubic(clamp01((t - (T_IMPACT - 0.02)) / 0.5)))
-        : 1;
+        : 0.82 + 0.18 * chargeIn + Math.sin(t * 6) * 0.015 * (1 - chargeIn);
     sealA.group.scale.setScalar(sealPop);
     sealB.group.scale.setScalar(sealPop * 0.98);
-    sealA.mats[0].opacity = 0.6 + Math.sin(t * 5) * 0.08;
+    sealA.mats[0].opacity = 0.45 + 0.15 * chargeIn + Math.sin(t * 5) * 0.08;
 
     // Curtain motion: hover -> accelerate -> slam -> settled
     let cx = 0;
@@ -375,8 +384,8 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
     const hoverStart = T_CURTAIN - 0.2;
     if (t < hoverStart) {
       const u = smooth(t / hoverStart);
-      cx = 4.55 + (1 - u) * 1.0;
-      cy = 1.3 + u * 1.42 + Math.sin(t * 2.2) * 0.05;
+      cx = 4.55 + (1 - u) * 1.75;
+      cy = 1.0 + u * 1.72 + Math.sin(t * 2.2) * 0.05;
       tilt = 0.16 - u * 0.08;
     } else if (t < T_IMPACT) {
       const u = clamp01((t - hoverStart) / (T_IMPACT - hoverStart));
@@ -420,6 +429,16 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
     left.edgeMat.opacity = 0.45 + burn * 0.5 + burnPulse * 0.2;
     right.edgeMat.opacity = left.edgeMat.opacity;
 
+    // Summon pulse: a ground ring expands under the forming barrier.
+    const chargeK = clamp01(t / 0.95);
+    chargeRing.visible = t < 0.98;
+    if (chargeRing.visible) {
+      const grow = 0.7 + 6.8 * easeOutCubic(chargeK);
+      chargeRing.position.set(0, 0.05, 0.55);
+      chargeRing.scale.set(grow, grow, 1);
+      (chargeRing.material as THREE.MeshBasicMaterial).opacity = (1 - chargeK) * 0.75;
+    }
+
     // Slam shockwave + seam flash
     const slamK = clamp01((t - T_IMPACT) / 0.62);
     shock.visible = t >= T_IMPACT && t < T_IMPACT + 0.68;
@@ -440,8 +459,10 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
     centerLight.intensity =
       12 + blur * 26 + seamIn * 26 + (t > T_IMPACT - 0.02 ? 6 + burnPulse * 6 : 0);
     actorGlow.material.opacity =
-      (0.34 + Math.sin(t * 4) * 0.05) * (1 - smooth(clamp01((t - (T_IMPACT - 0.22)) / 0.4)) * 0.8);
-    if (!actor) actorGlow.visible = false;
+      (0.34 + Math.sin(t * 4) * 0.05) *
+      actorFade *
+      (1 - smooth(clamp01((t - (T_IMPACT - 0.22)) / 0.4)) * 0.8);
+    actorGlow.visible = !!actor && actorFade > 0.01;
 
     // Camera
     const camPos = v3(0, 1.6, 8);
@@ -456,10 +477,11 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
     const raw = clamp01((t - beat.at) / Math.max(0.0001, nextAt - beat.at));
     if (beat.id === 'charge') {
       const u = smooth(raw);
-      camPos.lerpVectors(v3(-2.5, 0.95, 10.2), v3(-0.6, 1.75, 8.35), u);
-      camTarget.lerpVectors(v3(0.1, 1.7, -0.5), v3(0, 1.62, -0.2), u);
-      fov = 38 - u * 2.4;
-      roll = -0.018 * (1 - u);
+      camPos.lerpVectors(v3(-3.1, 0.72, 11.0), v3(-0.6, 1.75, 8.35), u);
+      camTarget.lerpVectors(v3(0.1, 1.85, -0.6), v3(0, 1.62, -0.2), u);
+      fov = 40 - u * 4.4;
+      shake = 0.014 * (1 - u) + 0.006;
+      roll = -0.035 * (1 - u);
     } else if (beat.id === 'curtain') {
       const u = raw;
       camPos.lerpVectors(v3(-0.6, 1.75, 8.35), v3(0.32, 1.5, 5.55), easeInCubic(u) * 0.6 + u * 0.4);
@@ -488,19 +510,7 @@ export function setupSeal(ctx: CutsceneSetupContext, preset: PhasePreset) {
       shake = 0.007;
     }
 
-    const aspect = camera.aspect || 1;
-    if (aspect < 1.35) {
-      const pull = 1 + (1.35 - aspect) * 0.68;
-      camPos.sub(camTarget).multiplyScalar(pull).add(camTarget);
-    }
-    const pt = t * 47;
-    const sx = (Math.sin(pt * 1.9) + Math.sin(pt * 3.3 + 1.7)) * 0.5 * shake;
-    const sy = (Math.sin(pt * 2.3 + 0.6) + Math.sin(pt * 4.1 + 2.1)) * 0.5 * shake;
-    camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z);
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    camera.lookAt(camTarget);
-    camera.rotation.z += roll;
+    applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.68);
     ctx.emit(beat.id, beat.shot, beat.step, !!beat.showTitle);
   };
 

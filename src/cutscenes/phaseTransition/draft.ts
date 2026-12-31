@@ -23,7 +23,7 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
-  KANJI_FONT,
+  applyCameraEpilogue,
   canvasTexture,
   disposeActor,
   fitKanji,
@@ -271,6 +271,7 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       }
       actor = a;
       a.root.visible = false;
+      a.setOpacity(0);
       a.setExpression({ angry: 0.85 });
       a.play('walk', { loop: true, fade: 0 });
       sceneRoot.add(a.root);
@@ -372,6 +373,8 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       const present = t > T_LOCK1 + 0.15;
       a.root.visible = present;
       if (present) {
+        // Fade in as he enters from the right edge so the GLB never pops.
+        a.setOpacity(smooth(clamp01((t - (T_LOCK1 + 0.15)) / 0.45)));
         const walkStart = T_LOCK1 + 0.3;
         const walkU = smooth(clamp01((t - walkStart) / (T_HOLD - 0.5 - walkStart)));
         const x = 4.7 - 3.15 * walkU;
@@ -443,19 +446,7 @@ export function setupDraft(ctx: CutsceneSetupContext, preset: PhasePreset) {
       shake = 0.006;
     }
 
-    const aspect = camera.aspect || 1;
-    if (aspect < 1.35) {
-      const pull = 1 + (1.35 - aspect) * 0.66;
-      camPos.sub(camTarget).multiplyScalar(pull).add(camTarget);
-    }
-    const pt = t * 47;
-    const sx = (Math.sin(pt * 1.9) + Math.sin(pt * 3.3 + 1.7)) * 0.5 * shake;
-    const sy = (Math.sin(pt * 2.3 + 0.6) + Math.sin(pt * 4.1 + 2.1)) * 0.5 * shake;
-    camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z);
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    camera.lookAt(camTarget);
-    camera.rotation.z += roll;
+    applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.66);
     ctx.emit(beat.id, beat.shot, beat.step, !!beat.showTitle);
   };
 

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import {
   getCutsceneAudioSettings,
-  hasAnyCutsceneAudioClip,
   primeCutsceneAudio,
   setCutsceneAudioSettings,
   subscribeCutsceneAudioSettings,
@@ -11,8 +10,8 @@ import {
 import { prefersReducedMotion } from '../cutscenes/utils';
 
 /**
- * Mute + volume control for cutscene sound cues. Cues are silent placeholders
- * until real clips are registered, and reduced motion always forces silence.
+ * Mute + volume control for cutscene sound cues. Cues are short synthesized
+ * Web Audio sounds (no files); reduced motion always forces silence.
  */
 export function CutsceneAudioControl() {
   const [settings, setSettings] = useState<CutsceneAudioSettings>(getCutsceneAudioSettings);
@@ -28,7 +27,6 @@ export function CutsceneAudioControl() {
   );
 
   const muted = settings.muted || reduced;
-  const clipsReady = hasAnyCutsceneAudioClip();
 
   return (
     <div
@@ -40,8 +38,9 @@ export function CutsceneAudioControl() {
       <button
         type="button"
         onClick={() => {
-          primeCutsceneAudio();
+          // Update the setting first so unmuting primes the AudioContext.
           setCutsceneAudioSettings({ muted: !settings.muted });
+          primeCutsceneAudio();
         }}
         disabled={reduced}
         aria-pressed={settings.muted}
@@ -67,9 +66,7 @@ export function CutsceneAudioControl() {
       <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-500">
         {reduced
           ? 'Muted by reduced motion'
-          : clipsReady
-            ? `Volume ${Math.round(settings.volume * 100)}%`
-            : 'Silent placeholders · ready for clips'}
+          : `Synthesized cues · Volume ${Math.round(settings.volume * 100)}%`}
       </span>
     </div>
   );

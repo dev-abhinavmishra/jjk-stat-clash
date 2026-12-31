@@ -22,11 +22,10 @@ import {
 } from '../core/fx';
 import { PHASE_BEATS, PHASE_DURATIONS, beatAt, beatTime } from './beats';
 import {
-  KANJI_FONT,
+  applyCameraEpilogue,
   canvasTexture,
   disposeActor,
   fitKanji,
-  pulse,
   v3,
   type PhasePreset,
 } from './shared';
@@ -264,6 +263,7 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
 
   // Rim-lit sorcerer silhouette (real GLB Todo, arms folded)
   let actor: GlbActor | null = null;
+  let actorSeenAt: number | null = null;
   let cancelled = false;
   const actorGlow = addGlowSprite(sceneRoot, assets, {
     color: preset.primary,
@@ -280,6 +280,8 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
         return;
       }
       actor = a;
+      a.root.visible = false;
+      a.setOpacity(0);
       a.root.position.set(-2.35, 0, -0.85);
       a.root.rotation.y = 0.55;
       a.root.scale.setScalar(1.06);
@@ -305,6 +307,7 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
   sceneRoot.add(embers.points);
 
   const shock = addShockRing(sceneRoot, preset.accent, 0.95);
+  const summonRing = addShockRing(sceneRoot, preset.primary, 0.85);
   let wheelAngle = 0.4;
   let lastT = 0;
   const SPIN_START = beatTime('lottery', 'spin');
@@ -318,7 +321,14 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
     embers.points.visible = !low;
     if (!low) updateEmbers(embers, t, 1.25);
     actor?.update(dt);
-    if (actor) actor.play('idle_fold_arms', { loop: true, fade: 0.2 });
+    let actorFade = 0;
+    if (actor) {
+      if (actorSeenAt === null) actorSeenAt = t;
+      actorFade = smooth(clamp01((t - actorSeenAt) / 0.45));
+      actor.root.visible = actorFade > 0.002;
+      actor.setOpacity(actorFade);
+      actor.play('idle_fold_arms', { loop: true, fade: 0.2 });
+    }
 
     // Angular velocity profile (rad/s) with real weight.
     const dtStep = Math.max(0, t - lastT);
@@ -359,14 +369,15 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
     const summon = smooth(clamp01(t / (SPIN_START - 0.25)));
     const lockK = clamp01((t - LOCK_T) / 0.34);
     const lockScale = t >= LOCK_T ? 1 + 0.09 * (1 - easeOutCubic(lockK)) : 1;
-    wheelRoot.scale.setScalar((0.86 + 0.14 * summon) * lockScale);
+    const summonScale = 0.58 + 0.42 * summon + 0.035 * Math.sin(summon * Math.PI);
+    wheelRoot.scale.setScalar(summonScale * lockScale);
     wheelRoot.position.y = 2.35 + Math.sin(t * 1.8) * 0.045 + jolt * 0.02;
     wheelRoot.rotation.y = -0.1 + Math.sin(t * 0.7) * 0.04;
 
     // Angle where the pointer sits when locked: wheel top (π/2). Mark glow on the winning wedge.
     const winning = t >= LOCK_T;
     const winPulse = 0.5 + Math.sin(t * 8) * 0.5;
-    wheelLight.intensity = 22 + blur * 22 + (winning ? 18 + winPulse * 8 : 0);
+    wheelLight.intensity = 14 + 8 * summon + blur * 22 + (winning ? 18 + winPulse * 8 : 0);
 
     // Ball: drops in, hops, settles on the rim then freezes on a wedge
     const dropStart = DECEL_START - 0.3;
@@ -398,6 +409,16 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       ball.position.set(Math.cos(winA) * r, Math.sin(winA) * r + (1 - settle) * 0.18, 0.36);
     }
 
+    // Summon pulse: a ground ring expands under the rising wheel.
+    const summonK = clamp01(t / SPIN_START);
+    summonRing.visible = t < SPIN_START + 0.04;
+    if (summonRing.visible) {
+      const grow = 0.7 + 7.4 * easeOutCubic(summonK);
+      summonRing.position.set(0.55, 0.06, 0.2);
+      summonRing.scale.set(grow, grow, 1);
+      (summonRing.material as THREE.MeshBasicMaterial).opacity = (1 - summonK) * 0.8;
+    }
+
     // Shockwave at the lock
     shock.visible = t >= LOCK_T && t < LOCK_T + 0.7;
     if (shock.visible) {
@@ -409,9 +430,10 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
     }
 
     floorSeal.group.rotation.z = t * 0.3;
+    floorSeal.group.scale.setScalar(0.55 + 0.45 * smooth(clamp01(t / SPIN_START)));
     floorSeal.mats[0].opacity = 0.45 + blur * 0.3 + (winning ? winPulse * 0.2 : 0);
-    actorGlow.material.opacity = 0.32 + Math.sin(t * 3.4) * 0.05;
-    if (!actor) actorGlow.visible = false;
+    actorGlow.material.opacity = (0.32 + Math.sin(t * 3.4) * 0.05) * actorFade;
+    actorGlow.visible = !!actor && actorFade > 0.01;
 
     // Camera: orbit -> fast orbit -> lock onto wheel -> impact -> hero + wheel hold
     const camPos = v3(0, 1.9, 8);
@@ -425,12 +447,20 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       beatIndex + 1 < PHASE_BEATS.lottery.length ? PHASE_BEATS.lottery[beatIndex + 1].at : DURATION;
     const raw = clamp01((t - beat.at) / Math.max(0.0001, nextAt - beat.at));
     if (beat.id === 'summon') {
-      const ang = -0.58 + t * 0.62;
-      const r = 8.6 - t * 0.7;
-      camPos.set(0.4 + Math.sin(ang) * r, 1.72 + Math.sin(t * 1.5) * 0.32, Math.cos(ang) * r);
-      camTarget.set(0.15, 2.05, -0.15);
-      fov = 38;
-      roll = -Math.sin(ang) * 0.03;
+      // Low sweeping rise that lands exactly on the spin orbit (no camera pop).
+      const u = smooth(clamp01(t / SPIN_START));
+      const ang = -0.58 + (t / SPIN_START) * 0.93;
+      const r = 7.55 + (1 - u) * 2.3;
+      const spinY = 1.95 + Math.sin(t * 2.2) * 0.2;
+      camPos.set(
+        0.4 + Math.sin(ang) * r,
+        spinY - (1 - u) * 0.95 + Math.sin(t * 1.5) * 0.28 * (1 - u),
+        Math.cos(ang) * r
+      );
+      camTarget.set(0.25 - (1 - u) * 0.15, 2.16 - (1 - u) * 0.7, -0.2 + (1 - u) * 0.05);
+      fov = 38 + (1 - u) * 5;
+      shake = 0.012 * (1 - u) + 0.008;
+      roll = -Math.sin(ang) * 0.045 * (1.15 - 0.15 * u);
     } else if (beat.id === 'spin') {
       const elapsed = t - SPIN_START;
       const ang = 0.35 - elapsed * 0.56;
@@ -468,19 +498,7 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       shake = 0.006;
     }
 
-    const aspect = camera.aspect || 1;
-    if (aspect < 1.35) {
-      const pull = 1 + (1.35 - aspect) * 0.66;
-      camPos.sub(camTarget).multiplyScalar(pull).add(camTarget);
-    }
-    const pt = t * 47;
-    const sx = (Math.sin(pt * 1.9) + Math.sin(pt * 3.3 + 1.7)) * 0.5 * shake;
-    const sy = (Math.sin(pt * 2.3 + 0.6) + Math.sin(pt * 4.1 + 2.1)) * 0.5 * shake;
-    camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z);
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    camera.lookAt(camTarget);
-    camera.rotation.z += roll;
+    applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, 0.66);
     ctx.emit(beat.id, beat.shot, beat.step, !!beat.showTitle);
   };
 

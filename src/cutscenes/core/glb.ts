@@ -103,13 +103,20 @@ export interface GlbActor {
   setFace: (name: string, value: number) => void;
   setExpression: (values: Record<string, number>) => void;
   getBone: (name: string) => THREE.Object3D | null;
+  /**
+   * Fade this actor in or out (0..1). Used to remove pop-in when a GLB resolves
+   * mid-scene; restoring 1 returns the materials to their original state.
+   */
+  setOpacity: (alpha: number) => void;
   /** Removes the actor and disposes its per-actor lit materials (shared maps stay cached). */
   dispose: () => void;
 }
 
 function toLitMaterial(src: THREE.Material, glow = 0): THREE.Material {
   const basic = src as THREE.MeshBasicMaterial;
-  if (!basic.map) return src;
+  // Clone even unmapped materials so every material this actor renders is owned
+  // and can be faded/disposed without touching the shared cache.
+  if (!basic.map) return src.clone();
   const lit = new THREE.MeshStandardMaterial({
     map: basic.map,
     color: basic.color ? basic.color.clone() : new THREE.Color('#ffffff'),
@@ -158,6 +165,14 @@ export async function createGlbActor(
       }
     }
   });
+
+  const materialBase = ownedMaterials.map((material) => ({
+    transparent: material.transparent,
+    opacity: material.opacity,
+    depthWrite: material.depthWrite,
+    alphaTest: 'alphaTest' in material ? (material as THREE.MeshStandardMaterial).alphaTest : 0,
+  }));
+  let fading = false;
 
   const root = new THREE.Group();
   root.name = `glb-${id}`;
@@ -215,6 +230,27 @@ export async function createGlbActor(
     },
     getBone(name) {
       return model.getObjectByName(name) || null;
+    },
+    setOpacity(alpha) {
+      if (disposed || ownedMaterials.length === 0) return;
+      const a = Math.min(1, Math.max(0, alpha));
+      const nextFading = a < 0.995;
+      if (nextFading !== fading) {
+        fading = nextFading;
+        for (let i = 0; i < ownedMaterials.length; i++) {
+          const material = ownedMaterials[i];
+          const base = materialBase[i];
+          material.transparent = fading ? true : base.transparent;
+          material.depthWrite = fading ? false : base.depthWrite;
+          if ('alphaTest' in material) {
+            (material as THREE.MeshStandardMaterial).alphaTest = fading ? 0 : base.alphaTest;
+          }
+          material.needsUpdate = true;
+        }
+      }
+      for (let i = 0; i < ownedMaterials.length; i++) {
+        ownedMaterials[i].opacity = materialBase[i].opacity * a;
+      }
     },
     dispose() {
       if (disposed) return;

@@ -20,22 +20,23 @@
 }
 
 .cs-root.cs-closing {
-  animation: cs-fade-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: cs-fade-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   pointer-events: none;
 }
 
+/* Gentle fade with a small brightness lift: no white pump or hard cut. */
 @keyframes cs-fade-out {
   0% {
     opacity: 1;
     filter: brightness(1);
   }
-  35% {
-    opacity: 0.94;
-    filter: brightness(1.12);
+  55% {
+    opacity: 0.86;
+    filter: brightness(1.05);
   }
   100% {
     opacity: 0;
-    filter: brightness(1.22);
+    filter: brightness(1.08);
   }
 }
 

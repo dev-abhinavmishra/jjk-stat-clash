@@ -14,13 +14,29 @@ export type CutsceneAudioClip =
   { buffer: AudioBuffer; gain?: number } | { url: string; gain?: number };
 
 const STORAGE_KEY = 'jjk-cutscene-audio';
-const DEFAULT_SETTINGS: CutsceneAudioSettings = { muted: false, volume: 0.65 };
+const DEFAULT_SETTINGS: CutsceneAudioSettings = { muted: false, volume: 0.6 };
+/** Global headroom: even at 100% on the slider, output stays quiet and phone-safe. */
+const MASTER_GAIN = 0.8;
 
-// No audio files ship yet. Every cue is a silent placeholder until a clip is
-// registered with registerCutsceneAudioClip(cue, clip).
+// Every cue has a built-in synthesized recipe (core/synth.ts). Registering an
+// override here swaps that cue for a recorded clip later.
 const clips = new Map<CutsceneCueId, CutsceneAudioClip>();
 const listeners = new Set<() => void>();
 let audioCtx: AudioContext | null = null;
+
+type SynthModule = typeof import('./synth');
+let synthPromise: Promise<SynthModule> | null = null;
+
+/** Lazy-load the synth chunk so it never blocks first paint or the main bundle. */
+function loadSynth(): Promise<SynthModule> {
+  if (!synthPromise) {
+    synthPromise = import('./synth').catch((error) => {
+      synthPromise = null;
+      throw error;
+    });
+  }
+  return synthPromise;
+}
 
 function readStoredSettings(): CutsceneAudioSettings {
   try {
@@ -84,18 +100,14 @@ export function subscribeCutsceneAudioSettings(listener: () => void): () => void
   };
 }
 
-/** Swap in a real clip for a cue. Without this, the cue stays silent. */
+/** Swap in a recorded clip for a cue. Without this, the synthesized cue plays. */
 export function registerCutsceneAudioClip(cue: CutsceneCueId, clip: CutsceneAudioClip): void {
   clips.set(cue, clip);
 }
 
+/** Remove an override so the built-in synthesized cue plays again. */
 export function unregisterCutsceneAudioClip(cue: CutsceneCueId): void {
   clips.delete(cue);
-}
-
-/** True once at least one real clip has been registered. */
-export function hasAnyCutsceneAudioClip(): boolean {
-  return clips.size > 0;
 }
 
 function ensureContext(): AudioContext | null {
@@ -114,6 +126,8 @@ export function primeCutsceneAudio(): void {
   if (isCutsceneAudioMuted()) return;
   const ctx = ensureContext();
   if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  // Warm the lazy synth chunk while we have the gesture.
+  void loadSynth().catch(() => {});
 }
 
 export interface PlayCueOptions {
@@ -122,38 +136,52 @@ export interface PlayCueOptions {
 }
 
 /**
- * Fire a cue. Returns true when a registered clip was triggered and false when
- * the cue is muted, reduced motion is on, or the cue is still a silent placeholder.
+ * Fire a cue. Returns true when a clip or synthesized cue was triggered and
+ * false when the cue is muted, reduced motion is on, or Web Audio is missing.
  */
 export function playCutsceneCue(cue: CutsceneCueId, options: PlayCueOptions = {}): boolean {
   if (isCutsceneAudioMuted()) return false;
   const clip = clips.get(cue);
-  if (!clip) return false;
-  const gain = Math.min(2, Math.max(0, (options.volume ?? 1) * (clip.gain ?? 1) * settings.volume));
+  const gain = Math.min(
+    2,
+    Math.max(0, (options.volume ?? 1) * (clip?.gain ?? 1) * settings.volume * MASTER_GAIN)
+  );
   if (gain <= 0) return false;
 
-  if ('buffer' in clip) {
-    const ctx = ensureContext();
-    if (!ctx) return false;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-    const source = ctx.createBufferSource();
-    source.buffer = clip.buffer;
-    const node = ctx.createGain();
-    node.gain.value = gain;
-    source.connect(node);
-    node.connect(ctx.destination);
-    source.start();
-    return true;
+  const ctx = ensureContext();
+  if (!ctx) return false;
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+
+  if (clip) {
+    try {
+      if ('buffer' in clip) {
+        const source = ctx.createBufferSource();
+        source.buffer = clip.buffer;
+        const node = ctx.createGain();
+        node.gain.value = gain;
+        source.connect(node);
+        node.connect(ctx.destination);
+        source.start();
+        return true;
+      }
+      const el = new Audio(clip.url);
+      el.volume = Math.min(1, gain);
+      void el.play().catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  try {
-    const el = new Audio(clip.url);
-    el.volume = Math.min(1, gain);
-    void el.play().catch(() => {});
-    return true;
-  } catch {
-    return false;
-  }
+  // Built-in synthesized cue. Schedule once the small synth chunk resolves; if
+  // it is already primed this happens in the same microtask turn.
+  void loadSynth()
+    .then(({ scheduleCue }) => {
+      if (isCutsceneAudioMuted()) return;
+      scheduleCue(cue, ctx, ctx.destination, gain);
+    })
+    .catch(() => {});
+  return true;
 }
 
 // Browsers only unlock audio inside a user gesture. Prime on the first gesture

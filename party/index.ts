@@ -3,6 +3,15 @@ import { characters, statsList, statCategoryMap, bindingVows } from '../src/data
 
 const VALID_STATS = new Set<string>(statsList);
 
+/**
+ * Hard cap on the intro grace window. Clients report when their phase intro
+ * overlay ends or is skipped; if a client never reports (old bundle, dead tab),
+ * the turn clock still starts after this long so a match cannot stall.
+ * Must stay above the longest intro (Lottery 7.2s + 0.4s close fade) plus
+ * margin for lazy loading and slow devices whose timeline runs under 20fps.
+ */
+export const INTRO_GRACE_MS = 12000;
+
 export default class DraftServer implements PartyServer {
   constructor(readonly party: Party) {}
 
@@ -27,6 +36,9 @@ export default class DraftServer implements PartyServer {
 
   timerInterval: ReturnType<typeof setInterval> | null = null;
   autoTransitionTimeout: ReturnType<typeof setTimeout> | null = null;
+  /** Player ids whose phase intro overlay has not finished or been skipped yet. */
+  introPending: Set<string> | null = null;
+  introTimeout: ReturnType<typeof setTimeout> | null = null;
 
   // Server-side legality for draft picks and gamble results — clients send
   // arbitrary stat/entityId pairs, so anything that isn't a real in-category,
@@ -121,6 +133,9 @@ export default class DraftServer implements PartyServer {
   }
 
   onClose(conn: Connection) {
+    if (this.introPending?.has(conn.id)) {
+      this.markIntroDone(conn.id);
+    }
     if (this.state.draftPhase === 'setup') {
       const index = this.state.players.findIndex((p: any) => p.id === conn.id);
       if (index !== -1) {
@@ -184,6 +199,10 @@ export default class DraftServer implements PartyServer {
       this.broadcastState();
     }
 
+    if (data.type === 'introDone' && pIndex !== -1) {
+      this.markIntroDone(sender.id);
+    }
+
     if (data.type === 'updateBans' && pIndex !== -1 && !this.state.lockedBans[pIndex]) {
       this.state.partialBans[pIndex] = data.bans;
       this.broadcastState();
@@ -211,7 +230,9 @@ export default class DraftServer implements PartyServer {
       if (allBanned && this.state.players.length >= 2) {
         this.state.draftPhase = 'drafting';
         this.state.activePlayer = 0;
-        this.startTimer();
+        // Hold the 30s turn clock until every player's intro overlay has ended
+        // or been skipped (or the hard grace cap is reached).
+        this.holdTurnClockForIntro();
       }
       this.broadcastState();
     }
@@ -219,7 +240,8 @@ export default class DraftServer implements PartyServer {
     if (
       data.type === 'selectDraft' &&
       pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting'
+      this.state.draftPhase === 'drafting' &&
+      !this.introPending
     ) {
       if (!data.entityId) return;
       if (this.state.players[pIndex].draft[data.stat]) return;
@@ -254,7 +276,8 @@ export default class DraftServer implements PartyServer {
     if (
       data.type === 'finishGambleTurn' &&
       pIndex === this.state.activePlayer &&
-      this.state.draftPhase === 'drafting'
+      this.state.draftPhase === 'drafting' &&
+      !this.introPending
     ) {
       if (this.timerInterval) clearInterval(this.timerInterval);
       if (this.autoTransitionTimeout) clearTimeout(this.autoTransitionTimeout);
@@ -266,7 +289,8 @@ export default class DraftServer implements PartyServer {
       data.type === 'gambleRoll' &&
       pIndex === this.state.activePlayer &&
       this.state.draftPhase === 'drafting' &&
-      this.state.draftMode === 'gamble'
+      this.state.draftMode === 'gamble' &&
+      !this.introPending
     ) {
       const gState = this.state.gambleStates[sender.id];
       if (!gState) return;
@@ -331,6 +355,7 @@ export default class DraftServer implements PartyServer {
     if (data.type === 'readyToReset' && pIndex !== -1 && this.state.draftPhase === 'comparing') {
       this.state.readyToReset[pIndex] = true;
       if (this.state.readyToReset.every((r: boolean) => r)) {
+        this.clearIntroGate();
         this.state.draftPhase = 'setup';
         this.state.players.forEach((p: any) => {
           p.draft = this.getEmptyDraft();
@@ -353,6 +378,7 @@ export default class DraftServer implements PartyServer {
     }
 
     if (data.type === 'resetGame' && isHost) {
+      this.clearIntroGate();
       this.state.draftPhase = 'setup';
       this.state.players.forEach((p: any) => {
         p.draft = this.getEmptyDraft();
@@ -394,7 +420,40 @@ export default class DraftServer implements PartyServer {
     return draft;
   }
 
+  /** Pause the turn clock at 30s until the intro overlays report done. */
+  holdTurnClockForIntro() {
+    this.clearIntroGate();
+    this.state.timeLeft = 30;
+    this.introPending = new Set(this.state.players.map((p: any) => p.id));
+    this.introTimeout = setTimeout(() => {
+      this.introTimeout = null;
+      this.releaseTurnClock();
+    }, INTRO_GRACE_MS);
+  }
+
+  markIntroDone(playerId: string) {
+    if (!this.introPending) return;
+    this.introPending.delete(playerId);
+    if (this.introPending.size === 0) this.releaseTurnClock();
+  }
+
+  releaseTurnClock() {
+    this.clearIntroGate();
+    if (this.state.draftPhase !== 'drafting') return;
+    this.startTimer();
+    this.broadcastState();
+  }
+
+  clearIntroGate() {
+    if (this.introTimeout) {
+      clearTimeout(this.introTimeout);
+      this.introTimeout = null;
+    }
+    this.introPending = null;
+  }
+
   startTimer() {
+    this.clearIntroGate();
     if (this.timerInterval) clearInterval(this.timerInterval);
     this.state.timeLeft = 30;
     this.timerInterval = setInterval(() => {
