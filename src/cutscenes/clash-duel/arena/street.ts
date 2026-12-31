@@ -448,29 +448,42 @@ function makeSkylineTexture(): THREE.CanvasTexture {
 // One car = one vertex-coloured mesh (body, hood, cabin, roof, four wheels, two lights).
 // The old per-car groups were 10 meshes each; the wreck's flipped flag was overwritten by the
 // base transform before, so the merged geometry keeps the same upright wreck pose.
-function buildCarGeometry(color: number, burnt = false): THREE.BufferGeometry {
+// Round 15b: `half` builds the front (x >= 0) or back (x <= 0) slice of the same car, with closed
+// cut faces at x = 0, so the slashed car can split in two along the cut plane.
+function buildCarGeometry(
+  color: number,
+  burnt = false,
+  half?: 'front' | 'back'
+): THREE.BufferGeometry {
   const body = burnt ? 0x18171c : color;
   const light = burnt ? 0x2a2a30 : 0xffe9b0;
-  const parts: ColoredPart[] = [
-    { geo: new THREE.BoxGeometry(3.4, 0.62, 1.5), matrix: partMatrix(0, 0.62, 0), color: body },
-    { geo: new THREE.BoxGeometry(3.0, 0.2, 1.38), matrix: partMatrix(0, 0.98, 0), color: body },
-    {
-      geo: new THREE.BoxGeometry(1.7, 0.56, 1.32),
-      matrix: partMatrix(-0.15, 1.28, 0),
-      color: 0x1a2436,
-    },
-    { geo: new THREE.BoxGeometry(1.5, 0.1, 1.36), matrix: partMatrix(-0.15, 1.58, 0), color: body },
-    {
-      geo: new THREE.BoxGeometry(0.08, 0.16, 0.34),
-      matrix: partMatrix(1.71, 0.68, 0.44),
-      color: light,
-    },
-    {
-      geo: new THREE.BoxGeometry(0.08, 0.16, 0.34),
-      matrix: partMatrix(1.71, 0.68, -0.44),
-      color: light,
-    },
-  ];
+  const parts: ColoredPart[] = [];
+  const addBox = (
+    cx: number,
+    cy: number,
+    cz: number,
+    w: number,
+    h: number,
+    d: number,
+    col: number
+  ) => {
+    let x0 = cx - w / 2;
+    let x1 = cx + w / 2;
+    if (half === 'front') x0 = Math.max(x0, 0);
+    else if (half === 'back') x1 = Math.min(x1, 0);
+    if (x1 - x0 < 1e-4) return;
+    parts.push({
+      geo: new THREE.BoxGeometry(x1 - x0, h, d),
+      matrix: partMatrix((x0 + x1) / 2, cy, cz),
+      color: col,
+    });
+  };
+  addBox(0, 0.62, 0, 3.4, 0.62, 1.5, body);
+  addBox(0, 0.98, 0, 3.0, 0.2, 1.38, body);
+  addBox(-0.15, 1.28, 0, 1.7, 0.56, 1.32, 0x1a2436);
+  addBox(-0.15, 1.58, 0, 1.5, 0.1, 1.36, body);
+  addBox(1.71, 0.68, 0.44, 0.08, 0.16, 0.34, light);
+  addBox(1.71, 0.68, -0.44, 0.08, 0.16, 0.34, light);
   const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10);
   for (const [wx, wz] of [
     [-1.12, 0.74],
@@ -478,6 +491,8 @@ function buildCarGeometry(color: number, burnt = false): THREE.BufferGeometry {
     [-1.12, -0.74],
     [1.12, -0.74],
   ]) {
+    if (half === 'front' && wx < 0) continue;
+    if (half === 'back' && wx > 0) continue;
     parts.push({
       geo: wheelGeo,
       matrix: partMatrix(wx, 0.34, wz, Math.PI / 2, 0, 0),
@@ -952,17 +967,40 @@ export function createStreet(group: THREE.Group): Street {
   group.add(pillars);
   for (const p of pillarParts) p.geo.dispose();
 
-  // ---- cars (one vertex-coloured mesh each: 4 draws instead of 40)
+  // ---- cars (one vertex-coloured mesh each; car 1 is a group so it can split in two)
   const carMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const cars: THREE.Mesh[] = [
+  const cutGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0d8,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const cutWhole = new THREE.Mesh(buildCarGeometry(0x17395c), carMat);
+  const cutFront = new THREE.Mesh(buildCarGeometry(0x17395c, false, 'front'), carMat);
+  const cutBack = new THREE.Mesh(buildCarGeometry(0x17395c, false, 'back'), carMat);
+  const cutGlow = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.78, 1.56), cutGlowMat);
+  cutGlow.position.set(0, 0.88, 0);
+  cutFront.visible = false;
+  cutBack.visible = false;
+  cutGlow.visible = false;
+  const cutCar = new THREE.Group();
+  cutCar.add(cutWhole, cutFront, cutBack, cutGlow);
+  cutCar.userData.cut = {
+    whole: cutWhole,
+    front: cutFront,
+    back: cutBack,
+    glow: cutGlow,
+    glowMat: cutGlowMat,
+  };
+  const cars: THREE.Object3D[] = [
     new THREE.Mesh(buildCarGeometry(0x9a1e28), carMat), // 0: near Sukuna's crash zone
-    new THREE.Mesh(buildCarGeometry(0x17395c), carMat), // 1: behind Gojo (slashed)
+    cutCar, // 1: cut in two by Sukuna's opening slash (round 15b)
     new THREE.Mesh(buildCarGeometry(0xc9a227), carMat), // 2: near the shrine
     new THREE.Mesh(buildCarGeometry(0x1c1c22, true), carMat), // 3: burnt wreck
   ];
   const carBase: { p: [number, number, number]; ry: number; rz: number }[] = [
     { p: [-5.5, 0, -3.3], ry: 0.5, rz: 0 },
-    { p: [5.4, 0, -3.6], ry: 0.42, rz: 0 },
+    { p: [4.05, 0, -0.95], ry: -0.3, rz: 0 }, // in the beat 3 frame so the cut path reads
     { p: [-7.6, 0, 0.9], ry: -0.4, rz: 0 },
     { p: [7.4, 0, -2.4], ry: 0.9, rz: 0 },
   ];
@@ -1021,13 +1059,45 @@ export function createStreet(group: THREE.Group): Street {
         car.rotation.y = b.ry + toss.spin[1] * u * (0.35 + 0.65 * decay);
       }
       if (i === 1) {
-        // sliced by Sukuna's opening slash
+        // round 15b: sliced by Sukuna's opening slash at EVENTS.cutCar. The whole mesh hides,
+        // the front and back halves slide apart and tip, and a white-hot seam flares in the gap.
         const k = T - EVENTS.cutCar;
-        if (k > 0) {
-          const j = Math.exp(-k * 4) * Math.min(1, k * 14);
-          car.position.x += 0.5 * Math.min(1, k) + j * 0.15;
-          car.rotation.z += j * 0.14 + Math.min(1, k * 0.4) * 0.22;
-          car.position.y += j * 0.12;
+        const cut = car.userData.cut as
+          | {
+              whole: THREE.Mesh;
+              front: THREE.Mesh;
+              back: THREE.Mesh;
+              glow: THREE.Mesh;
+              glowMat: THREE.MeshBasicMaterial;
+            }
+          | undefined;
+        if (cut) {
+          if (k <= 0) {
+            cut.whole.visible = true;
+            cut.front.visible = false;
+            cut.back.visible = false;
+            cut.glow.visible = false;
+            cut.glowMat.opacity = 0;
+            cut.front.position.set(0, 0, 0);
+            cut.front.rotation.set(0, 0, 0);
+            cut.back.position.set(0, 0, 0);
+            cut.back.rotation.set(0, 0, 0);
+          } else {
+            const settle = 1 - Math.pow(1 - Math.min(1, k / 0.24), 3);
+            cut.whole.visible = false;
+            cut.front.visible = true;
+            cut.back.visible = true;
+            // nose half kicks forward and dips; back half rocks back on its wheels
+            cut.front.position.set(0.32 * settle, -0.05 * settle, 0.05 * settle);
+            cut.front.rotation.set(0, 0, -0.26 * settle);
+            cut.back.position.set(-0.16 * settle, 0, -0.02 * settle);
+            cut.back.rotation.set(0, 0, 0.1 * settle);
+            const glowLife = Math.max(0, 1 - k / 0.5);
+            cut.glow.visible = glowLife > 0.01;
+            cut.glowMat.opacity =
+              glowLife > 0 ? Math.min(1, k / 0.04) * 0.95 * glowLife * glowLife : 0;
+            cut.glow.position.set(0.04, 0.88, 0);
+          }
         }
       }
     }

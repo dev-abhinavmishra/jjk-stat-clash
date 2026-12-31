@@ -84,41 +84,41 @@ export const SHOTS: Shot[] = [
     a: { p: [-0.6, 1.62, 7.2], l: [-1.85, 1.35, -0.05], fov: 42 },
     b: { p: [-0.7, 1.58, 6.7], l: [-1.9, 1.35, -0.05], fov: 40 },
   },
-  // 7. Slash 1: Sukuna's crescent flies at Gojo
+  // 7. Slash 1: Sukuna, dodging Gojo and the parked car all in frame so the car cut reads
   {
     t0: 4.7,
     t1: 5.2,
     ease: 'out',
     cut: true,
-    a: { p: [-1.5, 1.52, 5.9], l: [-2.15, 1.34, -0.1], fov: 43 },
-    b: { p: [-1.3, 1.46, 5.35], l: [-1.9, 1.3, -0.1], fov: 38 },
+    a: { p: [-0.15, 2.1, 8.8], l: [0.3, 1.05, -0.65], fov: 47 },
+    b: { p: [0.05, 1.9, 8.0], l: [0.55, 1.0, -0.55], fov: 42 },
   },
-  // 8. Slash 2 / Gojo jumps
+  // 8. Slash 2 / Gojo jumps: the carve line runs across the foreground road
   {
     t0: 5.2,
     t1: 5.9,
     ease: 'inout',
     cut: true,
-    a: { p: [-1.25, 0.85, 4.0], l: [0.75, 1.55, 0.3], fov: 45 },
-    b: { p: [-0.3, 1.05, 3.5], l: [1.05, 1.55, 0.32], fov: 38 },
+    a: { p: [0.1, 1.5, 6.2], l: [0.95, 1.3, 0.1], fov: 45 },
+    b: { p: [0.35, 1.32, 5.45], l: [1.1, 1.4, 0.2], fov: 39 },
   },
-  // 9. Slash 3 & roll
+  // 9. Slash 3 & roll: higher angle keeps the carved road and the roll clear of each other
   {
     t0: 5.9,
     t1: 6.6,
     ease: 'inout',
     cut: true,
-    a: { p: [0.1, 1.46, 4.9], l: [1.15, 1.15, 0.5], fov: 40 },
-    b: { p: [0.75, 1.4, 4.5], l: [1.85, 1.1, 0.8], fov: 35 },
+    a: { p: [1.65, 2.25, 4.9], l: [1.1, 0.8, 0.55], fov: 45 },
+    b: { p: [1.9, 2.0, 4.4], l: [1.3, 0.75, 0.8], fov: 40 },
   },
-  // 10. Approach
+  // 10. Approach: both fighters and the carved street / cut car stay in frame
   {
     t0: 6.6,
     t1: 7.3,
     ease: 'inout',
     cut: true,
-    a: { p: [-0.6, 1.52, 5.5], l: [0.35, 1.3, 0.15], fov: 41 },
-    b: { p: [-0.85, 1.5, 5.0], l: [0.0, 1.3, 0.15], fov: 37 },
+    a: { p: [-0.35, 2.0, 6.9], l: [0.15, 1.0, 0.1], fov: 45 },
+    b: { p: [-0.65, 1.82, 6.25], l: [-0.2, 1.05, 0.08], fov: 40 },
   },
   // 11. Brawl: jab / cross / block
   {
@@ -147,50 +147,50 @@ export const SHOTS: Shot[] = [
     a: { p: [0.3, 1.46, 3.0], l: [-0.45, 1.34, 0.12], fov: 36 },
     b: { p: [0.0, 1.4, 2.65], l: [-0.55, 1.32, 0.12], fov: 28 },
   },
-  // 14. Kick: low angle from Gojo's front
+  // 14. Kick and four-arm catch: side-on, both fighters in frame, slow push-in through the hold
   {
     t0: 9.0,
-    t1: 9.54,
+    t1: EVENTS.throwRelease,
     ease: 'inout',
     cut: true,
-    a: { p: [-2.55, 1.1, 3.7], l: [-0.8, 1.28, 0.1], fov: 43 },
-    b: { p: [-2.9, 1.18, 3.2], l: [-0.95, 1.28, 0.1], fov: 37 },
+    a: { p: [0.35, 1.28, 4.95], l: [-0.82, 1.2, 0.12], fov: 41 },
+    b: { p: [0.1, 1.3, 4.3], l: [-0.98, 1.22, 0.12], fov: 35 },
   },
-  // 15. Sukuna's counter / reset
+  // 15. Yank, overhead throw and landing: wide
   {
-    t0: 9.54,
+    t0: EVENTS.throwRelease,
     t1: 10.7,
     ease: 'out',
     cut: true,
-    a: { p: [0.0, 1.46, 5.4], l: [-0.65, 1.3, 0.08], fov: 41 },
-    b: { p: [0.2, 1.5, 6.1], l: [-0.45, 1.32, 0.05], fov: 40 },
+    a: { p: [0.0, 1.5, 5.8], l: [-0.4, 1.32, 0.08], fov: 42 },
+    b: { p: [0.18, 1.55, 6.4], l: [-0.25, 1.38, 0.05], fov: 41 },
   },
-  // 16. Clash lock: tight side profile of both faces, forearms crossed between them
+  // 16. Clash lock: side profile with both bodies and the clear space between them in frame
   {
     t0: 10.7,
-    t1: 11.38,
+    t1: 11.4,
     ease: 'out',
     cut: true,
-    a: { p: [0.28, 1.52, 3.25], l: [-0.02, 1.46, 0.24], fov: 31, roll: 0.02 },
-    b: { p: [0.12, 1.5, 2.68], l: [-0.02, 1.48, 0.24], fov: 25, roll: -0.02 },
+    a: { p: [0.3, 1.62, 4.95], l: [0.0, 1.32, 0.2], fov: 37, roll: 0.02 },
+    b: { p: [0.14, 1.56, 4.3], l: [0.0, 1.3, 0.2], fov: 32, roll: -0.02 },
   },
-  // 17. Clash lock close-up: drift in over the crossed forearms
+  // 17. Clash lock hold: slow push-in keeping the gap and the braced forearms in frame
   {
-    t0: 11.38,
-    t1: 11.9,
+    t0: 11.4,
+    t1: 11.94,
     ease: 'inout',
     cut: true,
-    a: { p: [0.18, 1.55, 2.72], l: [-0.02, 1.5, 0.24], fov: 27, roll: -0.03 },
-    b: { p: [0.1, 1.57, 2.5], l: [-0.02, 1.49, 0.24], fov: 24, roll: 0.03 },
+    a: { p: [0.14, 1.56, 4.15], l: [0.0, 1.3, 0.2], fov: 31, roll: -0.02 },
+    b: { p: [0.06, 1.52, 3.55], l: [0.0, 1.29, 0.2], fov: 27, roll: 0.02 },
   },
   // 18. Shockwave break: both skid apart
   {
-    t0: 11.9,
+    t0: 11.94,
     t1: 12.45,
     ease: 'out',
     cut: true,
-    a: { p: [0.2, 1.45, 4.9], l: [-0.15, 1.35, 0.1], fov: 46, roll: 0.05 },
-    b: { p: [0.3, 1.5, 5.4], l: [-0.3, 1.35, 0.1], fov: 42, roll: -0.03 },
+    a: { p: [0.2, 1.5, 5.0], l: [-0.1, 1.3, 0.12], fov: 46, roll: 0.05 },
+    b: { p: [0.3, 1.52, 5.5], l: [-0.35, 1.32, 0.1], fov: 42, roll: -0.03 },
   },
   // 19. Taunt: slow low-angle orbit around four-armed Sukuna
   {
@@ -466,12 +466,12 @@ export const SNAPS: { t: number; d: number; fov: number; push?: number }[] = [
   { t: 7.52, d: 0.2, fov: -4 },
   { t: 8.0, d: 0.22, fov: -5 },
   { t: 8.57, d: 0.32, fov: -9, push: 0.4 },
-  { t: 9.34, d: 0.22, fov: -5 },
-  { t: EVENTS.throwCatch, d: 0.32, fov: -8, push: 0.3 },
+  { t: 9.2, d: 0.2, fov: -3 },
+  { t: EVENTS.throwCatch, d: 0.3, fov: -5, push: 0.2 },
   { t: EVENTS.throwLand, d: 0.26, fov: -7, push: 0.25 },
-  { t: 10.92, d: 0.3, fov: -6, push: 0.3 },
-  { t: 11.42, d: 0.24, fov: -4 },
-  { t: 11.98, d: 0.4, fov: -10, push: 0.45 },
+  { t: EVENTS.lockContact, d: 0.28, fov: -4, push: 0.18 },
+  { t: 11.5, d: 0.24, fov: -2.5 },
+  { t: EVENTS.lockBreak, d: 0.4, fov: -10, push: 0.45 },
   { t: 12.68, d: 0.26, fov: -5 },
   { t: 13.58, d: 0.26, fov: -6, push: 0.2 },
   { t: 14.52, d: 0.24, fov: -5 },
@@ -514,25 +514,24 @@ const BARRIER_SHAKES: [number, number][] = [
 // Camera shake impulses: t (start), amp (world metres), d (seconds).
 export const SHAKES: { t: number; amp: number; d: number }[] = [
   { t: 3.86, amp: 0.07, d: 0.38 },
-  { t: 5.04, amp: 0.07, d: 0.36 },
+  { t: EVENTS.cutCar, amp: 0.07, d: 0.36 },
   { t: 5.44, amp: 0.03, d: 0.2 },
-  { t: 5.72, amp: 0.06, d: 0.3 },
+  { t: 5.68, amp: 0.06, d: 0.3 },
   { t: 5.92, amp: 0.04, d: 0.24 },
-  { t: 6.3, amp: 0.07, d: 0.35 },
+  { t: 6.26, amp: 0.07, d: 0.35 },
   { t: 7.52, amp: 0.04, d: 0.22 },
   { t: 7.72, amp: 0.035, d: 0.2 },
   { t: 8.0, amp: 0.055, d: 0.26 },
   { t: 8.57, amp: 0.13, d: 0.5 },
-  { t: 9.22, amp: 0.03, d: 0.2 },
-  { t: 9.34, amp: 0.05, d: 0.26 },
-  { t: EVENTS.throwCatch, amp: 0.13, d: 0.5 },
+  { t: 9.2, amp: 0.03, d: 0.2 },
+  { t: EVENTS.throwCatch, amp: 0.1, d: 0.42 },
   { t: 9.86, amp: 0.05, d: 0.24 },
   { t: EVENTS.throwLand, amp: 0.11, d: 0.4 },
-  { t: 10.92, amp: 0.08, d: 0.35 },
+  { t: EVENTS.lockContact, amp: 0.07, d: 0.3 },
   { t: 11.18, amp: 0.03, d: 0.2 },
   { t: 11.46, amp: 0.03, d: 0.2 },
   { t: 11.72, amp: 0.035, d: 0.22 },
-  { t: 11.98, amp: 0.15, d: 0.55 },
+  { t: EVENTS.lockBreak, amp: 0.15, d: 0.55 },
   { t: 13.42, amp: 0.03, d: 0.25 },
   { t: 14.52, amp: 0.03, d: 0.2 },
   { t: 14.94, amp: 0.04, d: 0.24 },

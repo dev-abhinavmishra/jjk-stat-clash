@@ -31,15 +31,11 @@ export const INVERTS: InvertFx[] = [
   { t: 8.08, d: 0.04, kind: 'black' },
   { t: 8.57, d: 0.05, kind: 'white' },
   { t: 8.66, d: 0.04, kind: 'invert' },
-  { t: 9.34, d: 0.055, kind: 'invert' },
-  { t: 9.44, d: 0.045, kind: 'black' },
-  { t: 9.6, d: 0.05, kind: 'white' },
-  { t: 9.69, d: 0.04, kind: 'invert' },
-  // Clash lock: contact, strain, break
-  { t: 10.94, d: 0.05, kind: 'invert' },
-  { t: 11.02, d: 0.04, kind: 'white' },
-  { t: 11.42, d: 0.045, kind: 'invert' },
-  { t: 11.98, d: 0.06, kind: 'invert' },
+  // Round 15b: no full-frame impact frames on the kick catch or the lock hold - the catch and
+  // the held gap must stay readable. Contact gets a soft flash, the break gets the invert.
+  // Clash lock: contact and break
+  { t: EVENTS.lockContact, d: 0.04, kind: 'invert' },
+  { t: EVENTS.lockBreak, d: 0.06, kind: 'invert' },
   { t: 12.1, d: 0.05, kind: 'white' },
   // Gojo's glare after the taunt
   { t: 13.58, d: 0.04, kind: 'invert' },
@@ -83,11 +79,10 @@ export const FLASHES: { t: number; d: number; color: string; peak: number }[] = 
   { t: 7.72, d: 0.18, color: '#ffffff', peak: 0.22 },
   { t: 8.0, d: 0.24, color: '#ffe9e9', peak: 0.36 },
   { t: 8.57, d: 0.28, color: '#ffffff', peak: 0.48 },
-  { t: 9.34, d: 0.24, color: '#ffe9b0', peak: 0.36 },
-  { t: 9.6, d: 0.26, color: '#ffe9e9', peak: 0.42 },
-  { t: 10.94, d: 0.28, color: '#ffffff', peak: 0.45 },
-  { t: 11.42, d: 0.24, color: '#fff2de', peak: 0.34 },
-  { t: 11.98, d: 0.42, color: '#ffffff', peak: 0.6 },
+  { t: EVENTS.throwCatch, d: 0.12, color: '#fff2d0', peak: 0.18 },
+  { t: EVENTS.throwRelease, d: 0.18, color: '#ffe9e9', peak: 0.26 },
+  { t: EVENTS.lockContact, d: 0.12, color: '#fff2de', peak: 0.3 },
+  { t: EVENTS.lockBreak, d: 0.42, color: '#ffffff', peak: 0.6 },
   { t: 13.58, d: 0.28, color: '#eaf4ff', peak: 0.3 },
   { t: 15.92, d: 0.28, color: '#a6d8ff', peak: 0.5 },
   { t: 17.6, d: 0.3, color: '#ffb199', peak: 0.42 },
@@ -142,16 +137,11 @@ const slash = (
 });
 
 export const SLASHES: SlashFx[] = [
-  // Dismantle slashes (4.76 - 6.3) aimed at Gojo, carving the street and the parked car
-  slash(4.76, 0.3, [-3.25, 1.5, -0.22], [3.2, 1.25, 0.35], 1.55, 0.22, {
-    ground: true,
-    trail: 0.5,
-  }),
-  slash(5.42, 0.3, [-2.65, 1.35, -0.12], [3.4, 0.55, 0.35], 1.5, -0.3, {
-    ground: true,
-    trail: 0.5,
-  }),
-  slash(6.0, 0.3, [-2.15, 1.2, -0.05], [3.3, 1.7, 0.8], 1.6, 0.42, { ground: true, trail: 0.5 }),
+  // Dismantle slashes (4.78 - 6.28): Gojo dodges; slash 1 cuts the parked car, slashes 2 and 3
+  // carve the road in the foreground. The grooves come from CARVES below.
+  slash(4.78, 0.28, [-3.25, 1.5, -0.22], [4.0, 0.95, -0.85], 1.9, 0.25, { trail: 0.5 }),
+  slash(5.42, 0.28, [-2.65, 1.35, -0.12], [2.55, 0.18, 2.05], 1.85, -0.3, { trail: 0.5 }),
+  slash(6.0, 0.28, [-2.15, 1.2, -0.05], [0.55, 0.15, 2.8], 1.9, 0.42, { trail: 0.5 }),
   // Dismantle barrage from the air (three waves of four, 14.6 - 15.54)
   slash(14.6, 0.42, [-2.9, 2.0, -0.3], [2.5, 1.3, 0.3], 1.35, 0.05, { ground: true, trail: 0.55 }),
   slash(14.66, 0.42, [-2.9, 2.0, -0.3], [2.8, 0.65, 0.55], 1.2, -0.35, {
@@ -225,6 +215,26 @@ export const SLASHES: SlashFx[] = [
   slash(28.24, 0.14, [-1.6, 1.6, 0.02], [0.55, 1.15, 0.2], 1.3, -0.15, { trail: 0.32 }),
 ];
 
+// ---------------------------------------------------------------- street carves
+// Round 15b: a Dismantle slash tears a glowing groove across the asphalt. `from`/`to` are
+// ground points (x, z); the groove draws from `from` to `to`, flashes white-hot on arrival,
+// cools to a steady ember, and fades over the last 0.35 s of its life (just before the brawl).
+export interface CarveFx {
+  t: number;
+  from: [number, number];
+  to: [number, number];
+  width: number;
+  life: number;
+}
+export const CARVES: CarveFx[] = [
+  // slash 1 runs through the parked car and the road under it
+  { t: EVENTS.cutCar, from: [1.55, -0.35], to: [5.0, -1.0], width: 0.62, life: 2.2 },
+  // slash 2 lands in the right foreground while Gojo is airborne
+  { t: 5.68, from: [0.34, 1.12], to: [2.62, 2.1], width: 0.56, life: 1.62 },
+  // slash 3 lands in the left foreground as Gojo lands and rolls
+  { t: 6.26, from: [-0.76, 1.42], to: [0.55, 2.8], width: 0.58, life: 1.04 },
+];
+
 // --------------------------------------------------------------- 2D smear frames
 // Hand-drawn smear arcs that pop for 2-4 frames on the fastest swings.
 export interface SmearFx {
@@ -262,17 +272,17 @@ export const SMEARS: SmearFx[] = [
   smear(7.78, 0.1, 0.5, 0.5, -1, 'white', 1.1, 0.1),
   smear(8.0, 0.11, 0.5, 0.52, 1, 'white', 1.35, 0.22),
   smear(8.54, 0.12, 0.5, 0.52, -1, 'white', 1.4, 0.2),
-  smear(9.3, 0.12, 0.5, 0.55, -1, 'white', 1.4, 0.3),
-  // four-arm catch: gold clamp on the caught kick, crimson sweep of the throw, white slam on landing
-  smear(EVENTS.throwCatch + 0.02, 0.12, 0.46, 0.52, 1, 'gold', 1.5, 0.22),
-  smear(9.7, 0.12, 0.5, 0.5, -1, 'crimson', 1.5, -0.15),
+  // four-arm catch: kick wind-up, gold clamp at contact, crimson yank and throw, white slam
+  smear(EVENTS.throwCatch, 0.09, 0.44, 0.56, 1, 'gold', 0.6, 0.06),
+  smear(9.84, 0.12, 0.5, 0.5, -1, 'crimson', 1.5, -0.15),
   smear(EVENTS.throwRelease, 0.14, 0.48, 0.46, 1, 'crimson', 1.7, 0.2),
   smear(EVENTS.throwLand, 0.14, 0.58, 0.58, 1, 'white', 1.7, 0.1),
-  // Clash lock: contact, strain, break apart
-  smear(10.92, 0.16, 0.5, 0.5, 1, 'white', 1.3, 0.2),
-  smear(11.2, 0.18, 0.5, 0.48, -1, 'white', 0.75, 0.24),
-  smear(11.42, 0.14, 0.52, 0.5, 1, 'gold', 1.0, 0.15),
-  smear(11.97, 0.22, 0.5, 0.5, -1, 'white', 1.8, 0.12),
+  // Clash lock: contact, strain, break apart (nothing full-frame during the hold)
+  // kept low (across the locked forearms, not the faces) so the held gap stays visible
+  smear(EVENTS.lockContact, 0.16, 0.5, 0.55, 1, 'white', 0.85, 0.14),
+  smear(11.2, 0.14, 0.5, 0.59, -1, 'white', 0.55, 0.18),
+  smear(11.5, 0.12, 0.52, 0.58, 1, 'gold', 0.55, 0.1),
+  smear(EVENTS.lockBreak - 0.01, 0.22, 0.5, 0.5, -1, 'white', 1.8, 0.12),
   smear(12.04, 0.2, 0.5, 0.5, 1, 'white', 1.6, -0.15),
   smear(12.1, 0.18, 0.5, 0.52, 1, 'gold', 1.5, 0.1),
   // Dismantle barrage
@@ -531,25 +541,28 @@ export const BURSTS: BurstFx[] = [
     dir: [-1, 0.05, 0],
   }),
   burst(3.86, 0.6, [-0.9, 1.35, 0.2], 24, 'white', 2.6, { size: 0.05 }),
-  // Sukuna's slashes hitting the street / car
-  burst(5.04, 0.9, [2.85, 0.5, 0.4], 34, 'crimson', 4.2, {
-    g: 6.5,
-    sp: 0.6,
-    size: 0.045,
-    dir: [0.6, 0.8, 0.1],
-  }),
-  burst(5.72, 0.9, [3.0, 0.3, 0.4], 44, 'crimson', 4.8, {
-    g: 7.5,
-    sp: 0.55,
+  // Sukuna's slashes cutting the car and carving the street (round 15b: all three in view)
+  burst(EVENTS.cutCar, 0.6, [4.0, 1.0, -0.85], 34, 'gold', 4.6, {
+    g: 5,
+    sp: 0.9,
     size: 0.05,
-    dir: [0.5, 0.85, 0.1],
+    dir: [0.2, 0.9, 0.3],
   }),
-  burst(6.3, 0.8, [3.15, 0.8, 1.2], 30, 'crimson', 3.8, {
-    g: 6.0,
-    sp: 0.6,
+  burst(EVENTS.cutCar, 0.45, [4.0, 1.0, -0.85], 16, 'white', 2.8, { g: 1.5, size: 0.045 }),
+  burst(5.68, 0.55, [1.48, 0.2, 1.6], 26, 'crimson', 3.6, {
+    g: 5.5,
+    sp: 0.7,
     size: 0.045,
-    dir: [0.5, 0.7, 0.5],
+    dir: [0.3, 0.9, 0.2],
   }),
+  burst(5.68, 0.4, [1.48, 0.2, 1.6], 10, 'white', 2.2, { g: 1.5, size: 0.04 }),
+  burst(6.26, 0.5, [-0.1, 0.2, 2.1], 24, 'crimson', 3.4, {
+    g: 5.5,
+    sp: 0.7,
+    size: 0.045,
+    dir: [-0.2, 0.9, 0.2],
+  }),
+  burst(6.26, 0.4, [-0.1, 0.2, 2.1], 10, 'white', 2.2, { g: 1.5, size: 0.04 }),
   // Brawl hit sparks
   burst(7.52, 0.32, [0.2, 1.42, 0.15], 16, 'white', 3.2, { g: 3, sp: 0.8, size: 0.035 }),
   burst(7.72, 0.22, [0.1, 1.42, 0.14], 10, 'white', 2.6, { g: 2, sp: 0.8, size: 0.03 }),
@@ -561,38 +574,46 @@ export const BURSTS: BurstFx[] = [
     dir: [-1, 0.1, 0],
   }),
   burst(8.57, 0.5, [-0.35, 1.4, 0.12], 22, 'white', 3.2, { g: 0.5, size: 0.05 }),
-  burst(9.34, 0.45, [-1.75, 1.25, 0.02], 28, 'gold', 4.8, { g: 5, sp: 0.8, size: 0.045 }),
-  burst(9.6, 0.55, [-1.0, 1.42, 0.1], 40, 'gold', 6.2, {
-    g: 4,
-    sp: 0.75,
-    size: 0.05,
+  // kick catch contact (small: the caught leg and the clamping arms stay readable)
+  burst(EVENTS.throwCatch, 0.32, [-1.04, 1.1, 0.06], 16, 'gold', 2.2, {
+    g: 1.5,
+    sp: 0.6,
+    size: 0.03,
     dir: [1, 0.1, 0],
   }),
-  burst(9.6, 0.5, [-1.0, 1.42, 0.1], 20, 'white', 3.2, { g: 0.5, size: 0.05 }),
-  // Clash lock: forearm contact, straining push, break apart
-  burst(10.92, 0.5, [0.0, 1.45, 0.2], 28, 'gold', 4.6, { g: 1.5, sp: 0.85, size: 0.04 }),
-  burst(10.92, 0.45, [0.0, 1.45, 0.2], 16, 'white', 3.0, { size: 0.045 }),
-  burst(11.2, 0.4, [0.02, 1.4, 0.2], 14, 'gold', 3.2, {
-    g: 2,
-    sp: 0.8,
+  burst(EVENTS.throwCatch, 0.3, [-1.04, 1.1, 0.06], 8, 'white', 1.8, { g: 0.5, size: 0.035 }),
+  // Clash lock: forearm contact, light strain, break apart (hold stays clear)
+  burst(EVENTS.lockContact, 0.4, [0.0, 1.32, 0.24], 20, 'gold', 3.2, {
+    g: 1.5,
+    sp: 0.75,
     size: 0.035,
+  }),
+  burst(EVENTS.lockContact, 0.36, [0.0, 1.32, 0.24], 10, 'white', 2.2, { size: 0.04 }),
+  burst(11.2, 0.4, [0.02, 1.24, 0.25], 10, 'gold', 2.2, {
+    g: 2,
+    sp: 0.6,
+    size: 0.03,
     dir: [1, 0.05, 0],
   }),
-  burst(11.42, 0.45, [0.0, 1.42, 0.2], 22, 'white', 4.4, {
-    g: 1,
-    sp: 0.85,
-    size: 0.04,
-    dir: [1, 0.1, 0],
+  burst(11.5, 0.32, [0.0, 1.24, 0.25], 8, 'gold', 2.0, {
+    g: 1.6,
+    sp: 0.6,
+    size: 0.03,
+    dir: [1, 0.05, 0],
   }),
-  burst(11.72, 0.4, [-0.02, 1.4, 0.2], 14, 'gold', 3.4, {
+  burst(11.72, 0.4, [-0.02, 1.24, 0.25], 10, 'gold', 2.4, {
     g: 2,
-    sp: 0.8,
+    sp: 0.6,
     size: 0.035,
     dir: [-1, 0.05, 0],
   }),
-  burst(11.98, 0.7, [0.0, 1.38, 0.2], 46, 'white', 7.0, { g: 1, sp: 0.95, size: 0.055 }),
-  burst(11.98, 0.65, [0.0, 1.38, 0.2], 34, 'gold', 6.0, { g: 2, sp: 0.9, size: 0.05 }),
-  burst(12.02, 0.5, [0.0, 1.38, 0.2], 22, 'blue', 4.5, { size: 0.045 }),
+  burst(EVENTS.lockBreak, 0.7, [0.0, 1.32, 0.22], 46, 'white', 7.0, {
+    g: 1,
+    sp: 0.95,
+    size: 0.055,
+  }),
+  burst(EVENTS.lockBreak, 0.65, [0.0, 1.32, 0.22], 34, 'gold', 6.0, { g: 2, sp: 0.9, size: 0.05 }),
+  burst(EVENTS.lockBreak + 0.04, 0.5, [0.0, 1.3, 0.22], 22, 'blue', 4.5, { size: 0.045 }),
   // Taunt: dark aura spills off Sukuna as all four arms unfurl
   burst(12.55, 1.2, [-2.05, 1.5, 0.02], 24, 'crimson', 1.6, { g: -0.9, size: 0.035 }),
   burst(13.35, 0.7, [-1.98, 1.5, 0.02], 18, 'white', 1.8, { g: -0.6, size: 0.035 }),
@@ -655,14 +676,13 @@ export const BURSTS: BurstFx[] = [
   }),
   burst(18.1, 0.9, [-5.3, 0.9, -0.5], 36, 'gold', 4.6, { g: 4, sp: 0.8, size: 0.05 }),
   // New brawl pattern: four-arm clamp on the caught kick, heave, hard landing
-  burst(EVENTS.throwCatch, 0.45, [-1.28, 1.3, 0.12], 20, 'gold', 3.0, {
+  burst(EVENTS.throwCatch, 0.45, [-1.06, 1.1, 0.06], 16, 'gold', 2.4, {
     g: 1.6,
-    sp: 0.85,
-    size: 0.04,
+    sp: 0.75,
+    size: 0.03,
     dir: [-0.4, 0.2, 0],
   }),
-  burst(EVENTS.throwCatch, 0.5, [-1.38, 1.2, 0.1], 16, 'crimson', 2.2, { g: -0.6, size: 0.055 }),
-  burst(9.86, 0.4, [-0.95, 1.65, 0.12], 14, 'crimson', 2.6, {
+  burst(9.86, 0.4, [-0.75, 1.65, 0.12], 14, 'crimson', 2.6, {
     g: 1.0,
     sp: 0.7,
     size: 0.04,
@@ -832,17 +852,14 @@ export const RINGS: RingFx[] = [
   ring(3.86, 0.5, [-0.8, 1.32, 0.2], 'blue', 0.2, 3.2),
   ring(7.72, 0.26, [0.1, 1.42, 0.14], 'white', 0.1, 1.2),
   ring(8.57, 0.42, [-0.4, 1.4, 0.12], 'gold', 0.15, 2.0),
-  ring(9.34, 0.42, [-1.75, 1.25, 0.02], 'gold', 0.15, 2.3),
-  ring(9.6, 0.42, [-1.0, 1.4, 0.1], 'gold', 0.15, 2.2),
-  // Four-arm catch, throw and landing
-  ring(EVENTS.throwCatch, 0.32, [-1.28, 1.32, 0.12], 'gold', 0.15, 1.7),
+  // Four-arm catch (small, at the caught leg), throw and landing
+  ring(EVENTS.throwCatch, 0.26, [-1.06, 1.1, 0.08], 'gold', 0.1, 0.8),
   ring(EVENTS.throwLand, 0.36, [1.4, 0.78, 0.2], 'gold', 0.15, 2.0),
   ring(EVENTS.throwLand, 0.5, [1.4, 0.1, 0.2], 'white', 0.25, 2.8, true),
-  // Clash lock
-  ring(10.92, 0.4, [0.0, 1.42, 0.4], 'gold', 0.2, 2.2),
-  ring(11.42, 0.32, [0.0, 1.42, 0.4], 'white', 0.15, 1.6),
-  ring(11.98, 0.65, [0.0, 1.38, 0.2], 'white', 0.3, 5.5),
-  ring(11.98, 0.8, [0.0, 0.06, 0.2], 'gold', 0.5, 6.5, true),
+  // Clash lock: contact and break (no ring over the held gap)
+  ring(EVENTS.lockContact, 0.3, [0.0, 1.3, 0.24], 'gold', 0.12, 1.4),
+  ring(EVENTS.lockBreak, 0.65, [0.0, 1.3, 0.2], 'white', 0.3, 5.5),
+  ring(EVENTS.lockBreak, 0.8, [0.0, 0.06, 0.2], 'gold', 0.5, 6.5, true),
   // Taunt
   ring(12.62, 0.8, [-2.02, 1.45, 0.02], 'crimson', 0.4, 2.6),
   ring(13.42, 0.5, [-1.98, 1.5, 0.02], 'red', 0.2, 1.8),
@@ -928,13 +945,13 @@ function chunksFor(
 }
 export const CHUNKS: ChunkFx[] = [
   ...chunksFor(3.86, [-1.0, 0.2, 0.2], 12, 3.2, 11, [-1.0, 1.6, 0]),
-  ...chunksFor(5.04, [2.85, 0.5, 0.4], 12, 3.4, 21, [0.9, 3.2, 0.2]),
-  ...chunksFor(5.72, [3.0, 0.2, 0.4], 16, 3.8, 31, [0.7, 3.6, 0.2]),
-  ...chunksFor(6.32, [3.1, 0.6, 1.15], 12, 3.2, 41, [0.8, 2.8, 0.6]),
+  ...chunksFor(EVENTS.cutCar, [4.0, 0.3, -0.85], 14, 3.4, 21, [0.4, 3.2, -0.2]),
+  ...chunksFor(5.68, [1.48, 0.12, 1.6], 10, 3.0, 31, [0.2, 2.8, 0.3]),
+  ...chunksFor(6.26, [-0.1, 0.12, 2.1], 10, 3.0, 41, [-0.2, 2.6, 0.4]),
   ...chunksFor(8.57, [-0.6, 0.15, 0.1], 10, 2.6, 51, [-0.8, 2.6, 0]),
-  ...chunksFor(9.6, [-1.7, 0.15, 0.05], 12, 2.8, 61, [0.9, 2.8, 0]),
+  ...chunksFor(EVENTS.throwCatch, [-1.05, 0.15, 0.06], 5, 1.8, 61, [0.7, 2.0, 0]),
   ...chunksFor(EVENTS.throwLand, [1.4, 0.15, 0.2], 14, 3.2, 241, [0.7, 2.8, 0]),
-  ...chunksFor(11.98, [0.0, 0.2, 0.2], 20, 3.6, 161, [0.0, 3.0, 0]),
+  ...chunksFor(EVENTS.lockBreak, [0.0, 0.2, 0.2], 20, 3.6, 161, [0.0, 3.0, 0]),
   ...chunksFor(14.94, [2.6, 0.15, 0.35], 9, 2.6, 71, [0.5, 2.4, 0.2]),
   ...chunksFor(15.36, [3.0, 0.15, 0.25], 12, 3.0, 81, [0.7, 3.0, 0.2]),
   ...chunksFor(17.76, [-2.8, 0.2, -0.2], 22, 4.6, 91, [-2.6, 3.2, -0.2]),
@@ -980,20 +997,28 @@ export interface DustFx {
   rise?: number;
 }
 export const DUST: DustFx[] = [
-  { t: 5.06, d: 1.4, pos: [2.9, 0.6, 0.4], r0: 0.3, r1: 1.5, n: 7, color: '#6b6472', rise: 0.7 },
-  { t: 5.72, d: 1.6, pos: [3.0, 0.5, 0.45], r0: 0.4, r1: 1.9, n: 9, color: '#6b6472', rise: 0.8 },
-  { t: 6.3, d: 1.4, pos: [3.1, 0.6, 1.15], r0: 0.35, r1: 1.6, n: 7, color: '#6b6472', rise: 0.7 },
-  { t: 8.6, d: 1.2, pos: [-0.7, 0.5, 0.1], r0: 0.3, r1: 1.3, n: 6, color: '#5b5563', rise: 0.6 },
   {
-    t: EVENTS.throwCatch,
-    d: 0.7,
-    pos: [-1.1, 1.05, 0.12],
-    r0: 0.2,
-    r1: 0.95,
-    n: 5,
-    color: '#4a3a44',
-    rise: 0.45,
+    t: EVENTS.cutCar,
+    d: 1.3,
+    pos: [4.0, 0.7, -0.85],
+    r0: 0.3,
+    r1: 1.4,
+    n: 7,
+    color: '#6b6472',
+    rise: 0.7,
   },
+  { t: 5.68, d: 0.8, pos: [1.48, 0.1, 1.6], r0: 0.16, r1: 0.5, n: 2, color: '#6b6472', rise: 0.18 },
+  {
+    t: 6.26,
+    d: 0.7,
+    pos: [-0.1, 0.1, 2.1],
+    r0: 0.15,
+    r1: 0.45,
+    n: 2,
+    color: '#6b6472',
+    rise: 0.15,
+  },
+  { t: 8.6, d: 1.2, pos: [-0.7, 0.5, 0.1], r0: 0.3, r1: 1.3, n: 6, color: '#5b5563', rise: 0.6 },
   {
     t: EVENTS.throwLand,
     d: 1.3,
@@ -1004,7 +1029,16 @@ export const DUST: DustFx[] = [
     color: '#5b5563',
     rise: 0.7,
   },
-  { t: 11.98, d: 1.6, pos: [0.0, 0.5, 0.2], r0: 0.4, r1: 2.4, n: 9, color: '#5b5563', rise: 0.7 },
+  {
+    t: EVENTS.lockBreak,
+    d: 1.6,
+    pos: [0.0, 0.5, 0.2],
+    r0: 0.4,
+    r1: 2.4,
+    n: 9,
+    color: '#5b5563',
+    rise: 0.7,
+  },
   { t: 15.1, d: 1.5, pos: [2.5, 0.5, 0.5], r0: 0.4, r1: 1.8, n: 8, color: '#5b5563', rise: 0.8 },
   { t: 16.6, d: 1.0, pos: [-2.7, 0.4, -0.2], r0: 0.3, r1: 1.4, n: 6, color: '#5b5563', rise: 0.5 },
   {
@@ -1172,15 +1206,15 @@ export const KANJI: KanjiFx[] = [
   k(6.04, 6.44, '解', 'crimson', 'brush', 'top', 'lg', { rot: -4 }),
   // Brawl calls
   k(8.52, 8.9, '撃', 'gold', 'slam', 'mid-left', 'xl', { sub: 'IMPACT', rot: -7 }),
-  k(9.54, 9.78, '反撃', 'gold', 'slam', 'mid-right', 'xl', { sub: 'COUNTER', rot: 6 }),
-  k(9.8, 10.3, '投', 'crimson', 'brush', 'mid-left', 'lg', { sub: 'THROW', rot: -5 }),
+  k(9.64, 9.96, '反撃', 'gold', 'slam', 'mid-right', 'xl', { sub: 'COUNTER', rot: 6 }),
+  k(9.92, 10.42, '投', 'crimson', 'brush', 'mid-left', 'lg', { sub: 'THROW', rot: -5 }),
   k(EVENTS.throwLand, EVENTS.throwLand + 0.46, '砕', 'white', 'slam', 'center', 'md', {
     sub: 'SLAM',
     rot: 4,
   }),
   // Clash lock
-  k(10.86, 11.32, '激突', 'white', 'tag', 'top', 'md', { sub: 'CLASH LOCK' }),
-  k(11.36, 11.98, '拮抗', 'gold', 'slam', 'top', 'lg', { sub: 'DEADLOCK' }),
+  k(10.96, 11.4, '激突', 'white', 'tag', 'top', 'md', { sub: 'CLASH LOCK' }),
+  k(11.44, 11.98, '拮抗', 'gold', 'slam', 'top', 'lg', { sub: 'DEADLOCK' }),
   // Taunt
   k(12.62, 13.42, '来い', 'crimson', 'brush', 'mid-left', 'xl', { sub: 'COME ON', rot: -6 }),
   // Dismantle barrage
@@ -1233,12 +1267,10 @@ export const IMPACT_MARKS: {
   { t: 7.72, d: 0.18, x: 0.5, y: 0.52, color: 'white', scale: 0.6, kind: 'star' },
   { t: 8.0, d: 0.22, x: 0.56, y: 0.5, color: 'gold', scale: 0.75, kind: 'star' },
   { t: 8.57, d: 0.32, x: 0.43, y: 0.52, color: 'gold', scale: 1.5, kind: 'burst' },
-  { t: 9.34, d: 0.26, x: 0.44, y: 0.56, color: 'gold', scale: 1.3, kind: 'slash' },
-  { t: 9.6, d: 0.32, x: 0.58, y: 0.52, color: 'gold', scale: 1.4, kind: 'burst' },
+  { t: EVENTS.throwCatch, d: 0.24, x: 0.42, y: 0.5, color: 'gold', scale: 0.75, kind: 'ring' },
   { t: EVENTS.throwLand, d: 0.34, x: 0.64, y: 0.62, color: 'white', scale: 1.4, kind: 'burst' },
-  { t: 10.92, d: 0.24, x: 0.5, y: 0.5, color: 'white', scale: 0.9, kind: 'ring' },
-  { t: 11.42, d: 0.2, x: 0.5, y: 0.48, color: 'gold', scale: 0.7, kind: 'star' },
-  { t: 11.98, d: 0.38, x: 0.5, y: 0.5, color: 'white', scale: 1.9, kind: 'burst' },
+  { t: EVENTS.lockContact, d: 0.22, x: 0.5, y: 0.5, color: 'white', scale: 0.8, kind: 'ring' },
+  { t: EVENTS.lockBreak, d: 0.38, x: 0.5, y: 0.5, color: 'white', scale: 1.9, kind: 'burst' },
   { t: 15.92, d: 0.26, x: 0.62, y: 0.5, color: 'blue', scale: 1.1, kind: 'ring' },
   { t: 17.74, d: 0.42, x: 0.36, y: 0.5, color: 'red', scale: 2.1, kind: 'burst' },
   { t: 18.1, d: 0.36, x: 0.62, y: 0.56, color: 'crimson', scale: 1.5, kind: 'star' },

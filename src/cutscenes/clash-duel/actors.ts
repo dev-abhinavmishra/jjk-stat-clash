@@ -19,6 +19,7 @@ import {
   type ActiveClip,
   type PoseState,
 } from './timeline';
+import { CATCH_ARMS } from './timeline';
 
 // Reused scratch objects for the four-arm rig and the lock IK (no per-frame allocations).
 const _v1 = new THREE.Vector3();
@@ -183,7 +184,7 @@ export class Actor {
   private tmpEuler = new THREE.Euler();
   private tmpQuat = new THREE.Quaternion();
   private ikStates: IkState[] = [];
-  private armsState = { w: 0, raise: 0, spread: 0, swing: 0 };
+  private armsState = { w: 0, raise: 0, spread: 0, swing: 0, reach: 0, clamp: 0 };
   private clipState: ActiveClip = { index: 0, seg: { t: 0, clip: '' }, local: 0 };
   private poseStates: PoseState[] = [];
   private baseOutline = 0;
@@ -427,7 +428,7 @@ export class Actor {
       return;
     }
     this.armsRoot.visible = true;
-    const { w, raise, spread, swing } = st;
+    const { w, raise, spread, swing, reach, clamp } = st;
     const root = this.armsRoot;
     const spine = this.bones.get('Spine2');
     if (spine) {
@@ -460,6 +461,7 @@ export class Actor {
       root.quaternion.copy(invQ).multiply(worldQ);
       root.scale.copy(scWorld);
     }
+    if (reach > 0.001) root.updateMatrixWorld(true);
     for (let ri = 0; ri < this.armRigs.length; ri++) {
       const rig = this.armRigs[ri];
       const { shoulder, elbow, wrist, fingers, thumb, top, sgn } = rig;
@@ -491,6 +493,71 @@ export class Actor {
         fingers[fi].rotation.z = sgn * 0.06 * (fi - 1) * (1 - open);
       }
       thumb.rotation.x = -0.25 - 0.55 * open;
+
+      // Round 15b: kick catch. The top pair (the two extra arms) shoots forward through analytic
+      // two-bone IK to the shin of Gojo's frozen kick (CATCH_ARMS), claws open on the reach,
+      // then closes and locks around the leg at contact; the lower pair holds the four-arm
+      // silhouette and pulls back as a counterweight.
+      if (reach > 0.001) {
+        if (top) {
+          const spec = CATCH_ARMS.find((c) => c.sgn === sgn);
+          if (spec) {
+            _v4.set(
+              spec.open[0] + (spec.clamp[0] - spec.open[0]) * clamp,
+              spec.open[1] + (spec.clamp[1] - spec.open[1]) * clamp,
+              spec.open[2] + (spec.clamp[2] - spec.open[2]) * clamp
+            );
+            _m2.copy(root.matrixWorld).invert();
+            _v4.applyMatrix4(_m2); // target in arm-root space
+            _vA.set(_v4.x - sgn * 0.29, _v4.y - 0.08, _v4.z + 0.14);
+            const L = Math.min(0.585, Math.max(0.14, _vA.length()));
+            _vB.copy(_vA).normalize(); // shoulder -> target direction (w)
+            const a = 0.3;
+            const b = 0.29;
+            const cosA = Math.max(-1, Math.min(1, (a * a + L * L - b * b) / (2 * a * L)));
+            const angA = Math.acos(cosA);
+            const cosB = Math.max(-1, Math.min(1, (L * L - a * a - b * b) / (2 * a * b)));
+            const bend = Math.acos(cosB);
+            // elbow pole: flare out to this arm's own side and down, in arm-root space
+            _vC.set(0.2, -0.85, -sgn * 0.7);
+            _vC.addScaledVector(_vB, -_vC.dot(_vB));
+            if (_vC.lengthSq() < 1e-6) _vC.set(0, -1, 0);
+            _vC.normalize();
+            // upper-arm direction (clamped L may be shorter than the raw target distance)
+            _vD.copy(_vB).multiplyScalar(Math.cos(angA)).addScaledVector(_vC, Math.sin(angA));
+            // forearm direction: (target - shoulder) - (elbow - shoulder), both shoulder-relative
+            _v5.copy(_vB).multiplyScalar(L);
+            _v3.copy(_vD).multiplyScalar(a);
+            _v6.copy(_v5).sub(_v3).normalize();
+            // shoulder frame: local -Y -> _vD, local -Z -> bend side (forearm off the upper arm)
+            const yAxis = _vA.copy(_vD).multiplyScalar(-1);
+            const zAxis = _v5.copy(_v6).addScaledVector(_vD, -_v6.dot(_vD));
+            if (zAxis.lengthSq() < 1e-6) zAxis.set(0, 0, -1);
+            zAxis.normalize().multiplyScalar(-1);
+            const xAxis = _v4.crossVectors(yAxis, zAxis);
+            _m3.makeBasis(xAxis, yAxis, zAxis);
+            _q1.setFromRotationMatrix(_m3);
+            _q2.setFromEuler(shoulder.rotation);
+            shoulder.quaternion.copy(_q2.slerp(_q1, reach));
+            elbow.rotation.x += (bend - elbow.rotation.x) * reach;
+            elbow.rotation.y = 0;
+            elbow.rotation.z = 0;
+            wrist.rotation.x += (0.2 + 0.7 * clamp - wrist.rotation.x) * reach;
+            wrist.rotation.y = 0;
+            wrist.rotation.z += (-sgn * 0.2 - wrist.rotation.z) * reach;
+            for (let fi = 0; fi < fingers.length; fi++) {
+              const curl = 0.3 + 1.05 * clamp + 0.05 * Math.sin(T * 18 + fi * 1.3 + ri);
+              fingers[fi].rotation.x += (-curl - fingers[fi].rotation.x) * reach;
+              fingers[fi].rotation.z = sgn * 0.05 * (fi - 1);
+            }
+            thumb.rotation.x += (-0.25 - 0.8 * clamp - thumb.rotation.x) * reach;
+          }
+        } else {
+          shoulder.rotation.x += (0.38 - shoulder.rotation.x) * reach;
+          shoulder.rotation.z += (sgn * (base + 0.32) - shoulder.rotation.z) * reach;
+          elbow.rotation.x += (-0.5 - elbow.rotation.x) * reach;
+        }
+      }
     }
     // Bake the joint transforms into the instanced parts. Each arm's parts are scaled about
     // its shoulder by (0.3 + 0.7 * w), the same grow-in the old shoulder.scale gave them.

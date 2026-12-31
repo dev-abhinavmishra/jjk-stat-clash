@@ -53,10 +53,12 @@ const SPEED: SpeedWindow[] = [
   sp(5.96, 6.26, 'horiz', '255,140,140', 0.5, 0.45),
   sp(7.46, 7.78, 'radial', '255,255,255', 0.45, 0.42, [0.5, 0.5], 20),
   sp(8.46, 8.8, 'radial', '255,255,255', 0.85, 0.8, [0.4, 0.5], 2),
-  sp(9.3, 9.62, 'radial', '255,236,190', 0.55, 0.55, [0.44, 0.55], 21),
-  sp(9.54, 9.92, 'radial', '255,236,190', 0.95, 0.85, [0.55, 0.5], 3),
-  // four-arm catch and throw across the street
-  sp(EVENTS.throwCatch, 10.0, 'radial', '255,210,190', 0.6, 0.55, [0.5, 0.5], 26),
+  // round 15b: light lines only on the kick wind-up, then a thin strain burst during the hold
+  // so the kick, the entering extra arms and the clamp stay readable
+  sp(9.1, 9.42, 'radial', '255,236,190', 0.4, 0.34, [0.44, 0.55], 21),
+  sp(EVENTS.throwCatch, 9.82, 'radial', '255,236,190', 0.34, 0.26, [0.45, 0.5], 3),
+  // throw across the street
+  sp(9.84, 10.1, 'horiz', '255,210,190', 0.5, 0.4),
   sp(EVENTS.throwRelease, 10.36, 'horiz', '255,170,150', 0.55, 0.42),
   sp(
     EVENTS.throwLand - 0.06,
@@ -68,10 +70,11 @@ const SPEED: SpeedWindow[] = [
     [0.6, 0.56],
     27
   ),
-  // Clash lock: straining focus push, then the break-apart burst
-  sp(10.84, 11.46, 'radial', '255,255,255', 0.65, 0.55, [0.5, 0.5], 10),
-  sp(11.36, 11.96, 'radial', '255,225,210', 0.85, 0.7, [0.5, 0.48], 11),
-  sp(11.94, 12.4, 'radial', '255,255,255', 1.0, 0.9, [0.5, 0.5], 12),
+  // Clash lock: short impact lines at contact, light strain lines during the hold (the gap and
+  // forearms stay clear), then the break-apart burst
+  sp(EVENTS.lockContact - 0.04, 11.08, 'radial', '255,255,255', 0.55, 0.46, [0.5, 0.5], 10),
+  sp(11.08, 11.94, 'radial', '255,225,210', 0.3, 0.24, [0.5, 0.48], 11),
+  sp(EVENTS.lockBreak - 0.04, 12.4, 'radial', '255,255,255', 1.0, 0.9, [0.5, 0.5], 12),
   sp(11.95, 12.35, 'horiz', '255,150,150', 0.6, 0.4),
   // Taunt: dark pressure lines, then Gojo's glare
   sp(12.62, 13.3, 'radial', '255,60,70', 0.35, 0.3, [0.42, 0.45], 13),

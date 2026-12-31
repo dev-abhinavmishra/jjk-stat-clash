@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {
   BEAMS,
   BURSTS,
+  CARVES,
   COLORS,
   DUST,
   ORBS,
@@ -61,6 +62,58 @@ function makeSmokeTex(): THREE.Texture {
     ctx.fillRect(0, 0, 128, 128);
   }
   return new THREE.CanvasTexture(c);
+}
+// Round 15b: jagged street carve. A white-hot cut core, crimson-hot edges and branch cracks on
+// transparency; drawn additively on the asphalt so the cut path reads from the beat 3 cameras.
+function makeCarveTex(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 96;
+  const ctx = c.getContext('2d')!;
+  const n = 16;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = (i / n) * 512;
+    const taper = Math.sin((i / n) * Math.PI) * 0.65 + 0.35;
+    const y = 48 + Math.sin(i * 2.7 + 1.3) * 10 * taper + (hash(i * 3.1 + 2) - 0.5) * 12 * taper;
+    pts.push([x, y]);
+  }
+  const stroke = (width: number, color: string, blur = 0) => {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (blur > 0) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = blur;
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    ctx.restore();
+  };
+  stroke(36, 'rgba(255,40,40,0.34)', 18);
+  stroke(21, 'rgba(255,86,60,0.72)', 8);
+  stroke(9, 'rgba(255,226,208,0.95)');
+  stroke(3.6, 'rgba(255,255,255,1)');
+  // branch cracks off the main cut
+  ctx.lineCap = 'round';
+  for (let i = 2; i < n - 1; i += 2) {
+    const [x, y] = pts[i];
+    const dir = hash(i * 5.7) > 0.5 ? 1 : -1;
+    const len = 10 + hash(i * 2.3) * 16;
+    ctx.strokeStyle = 'rgba(255,96,72,0.78)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (hash(i * 1.9) - 0.5) * 26, y + dir * len);
+    ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
 function makeRingTex(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -236,6 +289,7 @@ export class Vfx {
   private smokeW: PointWriter;
   private slashPool: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
   private decalPool: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
+  private carvePool: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
   private ringPool: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
   private beamPool: {
     outer: THREE.Mesh;
@@ -252,6 +306,7 @@ export class Vfx {
   private trails: TrailRibbon[] = [];
   private light: THREE.PointLight;
   private slashTex: THREE.Texture;
+  private carveTex: THREE.Texture;
   private ringTex: THREE.Texture;
   private glowTex: THREE.Texture;
   private smokeTex: THREE.Texture;
@@ -264,6 +319,7 @@ export class Vfx {
     this.smokeTex = makeSmokeTex();
     this.ringTex = makeRingTex();
     this.slashTex = makeSlashTex();
+    this.carveTex = makeCarveTex();
 
     this.sparks = makePointBuf(1100, this.glowTex, true);
     this.smoke = makePointBuf(420, this.smokeTex, false);
@@ -306,6 +362,25 @@ export class Vfx {
       mesh.frustumCulled = false;
       this.group.add(mesh);
       this.decalPool.push({ mesh, mat });
+    }
+    // street carve pool (round 15b)
+    const carveGeo = new THREE.PlaneGeometry(1, 1);
+    carveGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: this.carveTex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        color: 0xffffff,
+        opacity: 0,
+      });
+      const mesh = new THREE.Mesh(carveGeo, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      this.carvePool.push({ mesh, mat });
     }
     // ring pool
     const ringGeo = new THREE.PlaneGeometry(2, 2);
@@ -650,6 +725,30 @@ export class Vfx {
     for (let i = si; i < this.slashPool.length; i++) this.slashPool[i].mesh.visible = false;
     for (let i = di; i < this.decalPool.length; i++) this.decalPool[i].mesh.visible = false;
 
+    // ---------------------------------------------------------- street carves
+    let cvi = 0;
+    for (const c of CARVES) {
+      const age = T - c.t;
+      if (age < 0 || age > c.life) continue;
+      if (cvi >= this.carvePool.length) break;
+      const p = this.carvePool[cvi++];
+      const dx = c.to[0] - c.from[0];
+      const dz = c.to[1] - c.from[1];
+      const len = Math.hypot(dx, dz) || 1;
+      const grow = 1 - Math.pow(1 - Math.min(1, age / 0.16), 3);
+      const hot = Math.exp(-age * 5.5);
+      const fadeOut = Math.min(1, Math.max(0, (c.life - age) / 0.35));
+      p.mesh.visible = true;
+      // anchored at the slash entry point so the cut races toward the far end
+      p.mesh.position.set(c.from[0] + dx * 0.5 * grow, 0.045, c.from[1] + dz * 0.5 * grow);
+      p.mesh.rotation.set(0, -Math.atan2(dz, dx), 0);
+      p.mesh.scale.set(len * (0.06 + 0.94 * grow), 1, c.width * (0.72 + 0.28 * grow));
+      // white-hot flare on arrival, cools to a steady ember, then fades at the end of the beat
+      p.mat.color.setRGB(1, 0.8 + 0.2 * hot, 0.72 + 0.28 * hot);
+      p.mat.opacity = Math.min(1, age / 0.05) * fadeOut * (0.74 + 0.26 * hot);
+    }
+    for (let i = cvi; i < this.carvePool.length; i++) this.carvePool[i].mesh.visible = false;
+
     // ------------------------------------------------------------- rings
     let ri = 0;
     for (const r of RINGS) {
@@ -818,6 +917,7 @@ export class Vfx {
     this.sparks.mat.dispose();
     this.smoke.mat.dispose();
     this.slashTex.dispose();
+    this.carveTex.dispose();
     this.ringTex.dispose();
     this.glowTex.dispose();
     this.smokeTex.dispose();

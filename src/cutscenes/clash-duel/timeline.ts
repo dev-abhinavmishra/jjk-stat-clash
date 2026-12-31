@@ -65,7 +65,7 @@ export const EVENTS = {
     shatterEnd: 26.75,
   },
   // Street moods and street-level beats
-  cutCar: 5.0,
+  cutCar: 5.06,
   redGlow: [17.6, 17.8, 18.1, 19.0] as [number, number, number, number],
   redMood: [17.6, 17.8, 18.0, 18.8] as [number, number, number, number],
   purpleGlow: [30.36, 30.7, 31.0, 32.1] as [number, number, number, number],
@@ -73,11 +73,21 @@ export const EVENTS = {
   blueFinal: [33.7, 33.9, 34.0, 34.7] as [number, number, number, number],
   purpleLaunch: 30.36,
   purpleHit: 30.74,
-  // Brawl: Sukuna catches Gojo's kick with all four arms and hurls him
-  throwCatch: 9.6,
-  throwRelease: 9.8,
-  throwLand: 10.08,
-  lockEnd: 12.05,
+  // Brawl: Sukuna catches Gojo's kick with the two extra arms and hurls him
+  kickStart: 9.06,
+  catchReachIn: 9.14,
+  catchReachHit: 9.4,
+  throwCatch: 9.46, // kick stops here: extra arms clamp, hold begins
+  catchClampIn: 9.42,
+  catchClampHit: 9.52,
+  catchHoldEnd: 9.78, // held kick until here
+  catchClampOut: 9.94,
+  catchRetractEnd: 10.02,
+  throwRelease: 9.86,
+  throwLand: 10.12,
+  lockContact: 11.0,
+  lockBreak: 11.98,
+  lockEnd: 12.2,
   finalHot: [33.4, 34.5] as [number, number],
 } as const;
 
@@ -141,6 +151,7 @@ export interface ArmsKey {
   swing?: number;
   in?: number;
   out?: number;
+  reach?: boolean; // top pair reaches forward and clamps the caught kick (round 15b)
 }
 
 const HALF_PI = Math.PI / 2;
@@ -179,25 +190,35 @@ export const GOJO_ROOT: RootKey[] = [
   { t: 8.14, x: 0.68, z: 0.2, ease: 'out' },
   { t: 8.36, x: 0.68, z: 0.2 },
   { t: 8.56, x: 0.2, z: 0.12, ease: 'in' },
+  { t: 8.92, x: 0.2, z: 0.12 },
   { t: 9.0, x: 0.2, z: 0.12 },
-  { t: 9.05, x: 0.26, z: 0.12 },
-  { t: 9.25, x: -0.56, z: 0.1, ease: 'inout' },
-  { t: 9.54, x: -0.5, z: 0.1 },
-  // Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street
-  { t: EVENTS.throwCatch, x: -0.68, z: 0.12, ease: 'inout' },
-  // raised arc: clears Sukuna's head and the four prop arms instead of passing through them
-  { t: EVENTS.throwRelease, x: -0.6, y: 0.72, z: 0.18, ease: 'out' },
-  { t: 9.94, x: 0.5, y: 0.62, z: 0.24, ease: 'lin' },
+  // Kick run-in: steps in and fires the kick; its apex lands on the catch
+  { t: 9.06, x: 0.14, z: 0.11 },
+  { t: 9.24, x: -0.1, z: 0.1, ease: 'out' },
+  { t: 9.4, x: -0.29, z: 0.12, ease: 'out' },
+  // Sukuna catches the kick; Gojo hangs in the clamp for the hold, then is yanked and hurled.
+  // Roots stay 1.34 m apart so the fully extended kick (foot ≈ root − 0.81) hangs in the open
+  // space between them instead of passing through Sukuna, and the extra arms reach the shin.
+  { t: EVENTS.throwCatch, x: -0.32, z: 0.12 },
+  { t: 9.54, x: -0.33, z: 0.12, ease: 'out' },
+  { t: 9.66, x: -0.31, z: 0.12, ease: 'inout' },
+  { t: EVENTS.catchHoldEnd, x: -0.32, z: 0.12 },
+  // raised arc: clears Sukuna's head and the prop arms instead of passing through them
+  { t: EVENTS.throwRelease, x: -0.22, y: 0.55, z: 0.14, ease: 'out' },
+  { t: 9.97, x: 0.36, y: 0.66, z: 0.24, ease: 'lin' },
   { t: EVENTS.throwLand, x: 1.4, y: 0, z: 0.2, ease: 'in' },
   { t: 10.7, x: 1.38, z: 0.2 },
-  // Clash lock: both rush to the middle, forearms pinned at the same world points, hips dropped
-  // 5 cm through the hold, then break apart
-  { t: 10.86, x: 0.56, z: 0.245, ease: 'out' },
-  { t: 11.0, x: 0.355, y: -0.05, z: 0.235 },
-  { t: 11.34, x: 0.31, y: -0.05, z: 0.225, ease: 'inout' },
-  { t: 11.6, x: 0.34, y: -0.05, z: 0.235, ease: 'inout' },
-  { t: 11.9, x: 0.32, y: -0.05, z: 0.225 },
-  { t: 12.14, x: 1.6, z: 0.2, ease: 'out' },
+  // Clash lock: both rush to the middle and stop a full arm's length apart (roots at ±0.40 m,
+  // hips dropped 5 cm); forearms meet and grip in the middle with clear space between them,
+  // hold, then break apart
+  { t: 10.84, x: 0.92, z: 0.24, ease: 'out' },
+  { t: EVENTS.lockContact, x: 0.42, y: -0.05, z: 0.235, ease: 'out' },
+  { t: 11.04, x: 0.4, y: -0.05, z: 0.23 },
+  { t: 11.3, x: 0.41, y: -0.05, z: 0.225, ease: 'inout' },
+  { t: 11.6, x: 0.392, y: -0.05, z: 0.23, ease: 'inout' },
+  { t: 11.88, x: 0.4, y: -0.05, z: 0.225 },
+  { t: EVENTS.lockBreak, x: 0.52, z: 0.225, ease: 'out' },
+  { t: EVENTS.lockEnd, x: 1.6, z: 0.2, ease: 'out' },
   // Taunt: Gojo holds his ground, tenses
   { t: 12.5, x: 1.62, z: 0.2 },
   { t: 13.2, x: 1.55, z: 0.2, ease: 'inout' },
@@ -280,20 +301,28 @@ export const SUKUNA_ROOT: RootKey[] = [
   { t: 8.48, x: -0.24, z: 0.12, ease: 'out' },
   { t: 8.8, x: -1.3, y: 0.1, z: 0.05, ease: 'out' },
   { t: 8.94, x: -1.56, y: 0, z: 0.0, ease: 'in' },
-  { t: 9.28, x: -1.6, z: 0.0 },
-  // Catches Gojo's kick, yanks him in with the upper arms and hurls him away
-  { t: 9.56, x: -1.36, z: 0.06, ease: 'out' },
-  { t: 9.74, x: -1.24, z: 0.08, ease: 'out' },
-  { t: 9.92, x: -1.44, z: 0.04, ease: 'inout' },
+  { t: 9.1, x: -1.6, z: 0.0 },
+  // Catches Gojo's kick with the extra arms, absorbs it, then yanks him in and hurls him away
+  { t: 9.28, x: -1.62, z: 0.04, ease: 'inout' },
+  { t: 9.42, x: -1.6, z: 0.06, ease: 'out' },
+  { t: EVENTS.throwCatch, x: -1.66, z: 0.06, ease: 'out' },
+  { t: 9.56, x: -1.68, z: 0.055, ease: 'out' },
+  { t: 9.7, x: -1.64, z: 0.06, ease: 'inout' },
+  { t: EVENTS.catchHoldEnd, x: -1.66, z: 0.06 },
+  { t: EVENTS.throwRelease, x: -1.56, z: 0.06, ease: 'out' },
+  { t: 9.98, x: -1.46, z: 0.04, ease: 'inout' },
+  { t: EVENTS.throwLand, x: -1.56, z: 0.03, ease: 'inout' },
   { t: 10.3, x: -1.72, z: 0.0, ease: 'inout' },
   { t: 10.7, x: -1.72, z: 0.0 },
-  // Clash lock (hips drop 5 cm with Gojo's, through the hold)
-  { t: 10.86, x: -0.52, z: 0.2, ease: 'out' },
-  { t: 11.0, x: -0.345, y: -0.05, z: 0.2 },
-  { t: 11.34, x: -0.3, y: -0.05, z: 0.19, ease: 'inout' },
-  { t: 11.6, x: -0.33, y: -0.05, z: 0.2, ease: 'inout' },
-  { t: 11.9, x: -0.31, y: -0.05, z: 0.19 },
-  { t: 12.14, x: -2.3, z: 0.02, ease: 'out' },
+  // Clash lock (mirror: roots at −0.40 m, hips drop 5 cm, same hold and break timing)
+  { t: 10.84, x: -1.15, z: 0.12, ease: 'out' },
+  { t: EVENTS.lockContact, x: -0.42, y: -0.05, z: 0.19, ease: 'out' },
+  { t: 11.04, x: -0.4, y: -0.05, z: 0.2 },
+  { t: 11.3, x: -0.41, y: -0.05, z: 0.19, ease: 'inout' },
+  { t: 11.6, x: -0.392, y: -0.05, z: 0.2, ease: 'inout' },
+  { t: 11.88, x: -0.4, y: -0.05, z: 0.19 },
+  { t: EVENTS.lockBreak, x: -0.52, z: 0.19, ease: 'out' },
+  { t: EVENTS.lockEnd, x: -2.3, z: 0.02, ease: 'out' },
   // Taunt: saunters in, spreads all four arms
   { t: 12.5, x: -2.2, z: 0.02 },
   { t: 13.2, x: -1.95, z: 0.02, ease: 'inout' },
@@ -363,13 +392,15 @@ export const GOJO_CLIPS: ClipSeg[] = [
   { t: 8.4, clip: 'melee_hook', speed: 1.05 },
   { t: 8.92, clip: 'fighting_idle', loop: true },
   { t: 9.0, clip: 'run_anime', loop: true, speed: 1.4 },
-  { t: 9.26, clip: 'kick_breach', speed: 1.2 },
-  { t: 9.6, clip: 'hit_chest', speed: 1.3 },
-  { t: 9.76, clip: 'hit_knockback', speed: 1.6 },
-  { t: 10.26, clip: 'roll', speed: 1.8, from: 0.25 },
+  // Kick: clip apex (RightUpLeg 140° at local ~0.63) lands on the catch, then freezes there
+  { t: EVENTS.kickStart, clip: 'kick_breach', speed: 1.75, from: 0.08 },
+  { t: EVENTS.throwCatch, clip: 'kick_breach', speed: 0, from: 0.78 },
+  { t: EVENTS.throwRelease, clip: 'hit_chest', speed: 1.3 },
+  { t: 9.92, clip: 'hit_knockback', speed: 1.55 },
+  { t: 10.14, clip: 'roll', speed: 1.8, from: 0.25 },
   // Clash lock
-  { t: 10.72, clip: 'run_anime', loop: true, speed: 1.5 },
-  { t: 10.95, clip: 'fighting_idle', loop: true },
+  { t: 10.62, clip: 'run_anime', loop: true, speed: 1.5 },
+  { t: 10.96, clip: 'fighting_idle', loop: true },
   // Taunt: holds, then resets
   { t: 13.35, clip: 'fighting_idle', loop: true },
   // Dismantle barrage
@@ -425,12 +456,13 @@ export const SUKUNA_CLIPS: ClipSeg[] = [
   { t: 8.38, clip: 'punch_cross', speed: 1.25 },
   { t: 8.8, clip: 'hit_chest', speed: 1.2 },
   { t: 9.18, clip: 'fighting_idle', loop: true },
-  { t: 9.3, clip: 'defend', speed: 1.5 },
-  { t: 9.62, clip: 'overhand_throw', speed: 1.55, from: 0.1 },
-  { t: 10.44, clip: 'fighting_idle', loop: true },
+  { t: 9.3, clip: 'defend', speed: 1.4 },
+  { t: 9.62, clip: 'defend', speed: 0.55, from: 0.35 },
+  { t: 9.82, clip: 'overhand_throw', speed: 1.55, from: 0.08 },
+  { t: 10.5, clip: 'fighting_idle', loop: true },
   // Clash lock
-  { t: 10.72, clip: 'run_anime', loop: true, speed: 1.5 },
-  { t: 10.95, clip: 'fighting_idle', loop: true },
+  { t: 10.64, clip: 'run_anime', loop: true, speed: 1.5 },
+  { t: 10.96, clip: 'fighting_idle', loop: true },
   // Taunt
   { t: 12.55, clip: 'insult', speed: 1.0, from: 0.35 },
   { t: 13.92, clip: 'fighting_idle', loop: true },
@@ -479,11 +511,11 @@ for (const side of ['Left', 'Right']) {
   for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
     for (const joint of ['1', '2', '3']) {
       LOCK_GRIP_POSES.push({
-        t0: 10.94,
-        t1: 11.92,
+        t0: 11.0,
+        t1: 11.94,
         bone: `${side}Hand${finger}${joint}`,
         e: [0, 0, -0.9],
-        in: 0.1,
+        in: 0.08,
         out: 0.08,
       });
     }
@@ -495,11 +527,11 @@ for (const side of ['Left', 'Right']) {
   ];
   for (const [joint, e] of thumbWrap) {
     LOCK_GRIP_POSES.push({
-      t0: 10.94,
-      t1: 11.92,
+      t0: 11.0,
+      t1: 11.94,
       bone: `${side}HandThumb${joint}`,
       e,
-      in: 0.1,
+      in: 0.08,
       out: 0.08,
     });
   }
@@ -507,18 +539,18 @@ for (const side of ['Left', 'Right']) {
 
 // Euler XYZ overrides on top of the clip, in raw bone space (VRM: front = -Z).
 export const GOJO_POSES: PoseSeg[] = [
-  // Clash lock: torso leans in over the dropped hips (Spine/Spine1/Spine2), bringing the faces
-  // about 5 cm apart at the tightest point; arm bones are solved by IK in actors.ts and the
-  // wrists flatten the palms onto the lock.
-  { t0: 10.9, t1: 11.93, bone: 'Spine', e: [-0.09, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.9, t1: 11.93, bone: 'Spine1', e: [-0.18, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.9, t1: 11.93, bone: 'Spine2', e: [-0.07, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, 0.06], in: 0.16, out: 0.08 },
-  { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
-  { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
-  // Round 6/7: left shoulder rolls forward so the lower hand clears the lead forearms and stays
-  // in arm reach (round 7 rolls it further: the arm root moves about 7 cm toward Sukuna).
-  { t0: 10.9, t1: 11.93, bone: 'LeftShoulder', e: [0, -0.85, 0.53], in: 0.12, out: 0.08 },
+  // Clash lock: torso tips in slightly over the dropped hips; the roots stop at ±0.40 m so
+  // the fighters stay a clear arm's length apart, with the forearms bridging the space. Arm
+  // bones are solved by IK in actors.ts and the wrists flatten the palms onto the lock.
+  { t0: 10.98, t1: 11.96, bone: 'Spine', e: [-0.05, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 10.98, t1: 11.96, bone: 'Spine1', e: [-0.1, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 10.98, t1: 11.96, bone: 'Spine2', e: [-0.04, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 11.0, t1: 11.94, bone: 'Head', e: [0.05, 0, 0.06], in: 0.14, out: 0.08 },
+  { t0: 11.0, t1: 11.94, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
+  { t0: 11.0, t1: 11.94, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
+  // Left shoulder rolls forward so the lower hand reaches the grip and stays clear of the lead
+  // forearms.
+  { t0: 10.98, t1: 11.96, bone: 'LeftShoulder', e: [0, -0.85, 0.53], in: 0.1, out: 0.08 },
   ...LOCK_GRIP_POSES,
   // Taunt reaction: chin dips, shoulders set
   { t0: 12.9, t1: 13.95, bone: 'Spine1', e: [0.08, 0, 0], in: 0.25, out: 0.1 },
@@ -560,13 +592,13 @@ export const SUKUNA_POSES: PoseSeg[] = [
   { t0: 4.9, t1: 5.12, bone: 'LeftArm', e: [0, -1.3, -0.2], in: 0.08, out: 0.1 },
   { t0: 5.46, t1: 5.68, bone: 'LeftArm', e: [0, -0.85, 0.5], in: 0.08, out: 0.1 },
   { t0: 6.08, t1: 6.3, bone: 'LeftArm', e: [0, -1.3, -0.2], in: 0.08, out: 0.1 },
-  // Clash lock: torso leans in over the dropped hips, mirroring Gojo (arms solved by IK)
-  { t0: 10.9, t1: 11.93, bone: 'Spine', e: [-0.09, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.9, t1: 11.93, bone: 'Spine1', e: [-0.18, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.9, t1: 11.93, bone: 'Spine2', e: [-0.07, 0, 0], in: 0.12, out: 0.08 },
-  { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, -0.06], in: 0.16, out: 0.08 },
-  { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
-  { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
+  // Clash lock: torso tips in slightly over the dropped hips, mirroring Gojo (arms solved by IK)
+  { t0: 10.98, t1: 11.96, bone: 'Spine', e: [-0.05, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 10.98, t1: 11.96, bone: 'Spine1', e: [-0.1, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 10.98, t1: 11.96, bone: 'Spine2', e: [-0.04, 0, 0], in: 0.1, out: 0.08 },
+  { t0: 11.0, t1: 11.94, bone: 'Head', e: [0.05, 0, -0.06], in: 0.14, out: 0.08 },
+  { t0: 11.0, t1: 11.94, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
+  { t0: 11.0, t1: 11.94, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
   ...LOCK_GRIP_POSES,
   // Taunt: head tips back, chest open
   { t0: 12.6, t1: 13.9, bone: 'Spine1', e: [-0.1, 0, 0], in: 0.2, out: 0.14 },
@@ -603,19 +635,19 @@ export const SUKUNA_POSES: PoseSeg[] = [
   // Staggered by Gojo's hook
   { t0: 8.8, t1: 9.28, bone: 'LeftArm', e: [0, -1.1, 0.4], in: 0.05, out: 0.14 },
   { t0: 8.8, t1: 9.28, bone: 'Head', e: [-0.16, 0.1, 0], in: 0.05, out: 0.16 },
-  // New brawl pattern: four-arm catch, yank and overhead throw
-  { t0: 9.36, t1: 9.74, bone: 'Spine1', e: [0.1, -0.22, 0.05], in: 0.08, out: 0.1 },
-  { t0: 9.6, t1: 9.76, bone: 'RightArm', e: [0, 0.55, 0.9], in: 0.06, out: 0.08 },
-  { t0: 9.6, t1: 9.76, bone: 'LeftArm', e: [0, -0.55, 0.9], in: 0.06, out: 0.08 },
-  { t0: 9.74, t1: 10.02, bone: 'Spine1', e: [0.26, 0.26, -0.06], in: 0.06, out: 0.16 },
+  // New brawl pattern: brace for the kick, four-arm catch and hold, yank and overhead throw
+  { t0: 9.28, t1: 9.82, bone: 'Spine1', e: [0.08, -0.2, 0.04], in: 0.1, out: 0.1 },
+  { t0: 9.46, t1: 9.82, bone: 'RightArm', e: [0, 0.55, 0.9], in: 0.08, out: 0.08 },
+  { t0: 9.46, t1: 9.82, bone: 'LeftArm', e: [0, -0.55, 0.9], in: 0.08, out: 0.08 },
+  { t0: 9.82, t1: 10.04, bone: 'Spine1', e: [0.26, 0.26, -0.06], in: 0.06, out: 0.14 },
 ];
 
 // Four-arm windows for Sukuna (close-up, brawl throw, lock, taunt, barrage, domain, exchange, finish).
 export const SUKUNA_ARMS: ArmsKey[] = [
   { t0: 1.7, t1: 2.4, raise: 0.92, spread: 0.8, swing: 0.0, in: 0.24, out: 0.1 },
   { t0: 4.72, t1: 6.55, raise: 0.58, spread: 0.55, swing: 0.35, in: 0.24, out: 0.22 },
-  { t0: 9.36, t1: 10.14, raise: 0.6, spread: 0.52, swing: 0.8, in: 0.14, out: 0.2 },
-  { t0: 10.88, t1: 12.0, raise: 0.5, spread: 0.4, swing: 0.15, in: 0.2, out: 0.14 },
+  { t0: 9.12, t1: 10.2, raise: 0.55, spread: 0.42, swing: 0.05, in: 0.12, out: 0.2, reach: true },
+  { t0: 10.86, t1: 12.12, raise: 0.5, spread: 0.4, swing: 0.15, in: 0.18, out: 0.16 },
   { t0: 12.55, t1: 14.02, raise: 0.95, spread: 0.95, swing: 0.25, in: 0.2, out: 0.12 },
   { t0: 14.02, t1: 16.42, raise: 0.9, spread: 0.75, swing: 1.0, in: 0.14, out: 0.2 },
   { t0: 20.84, t1: 26.3, raise: 0.92, spread: 0.86, swing: 0.08, in: 0.24, out: 0.16 },
@@ -624,57 +656,69 @@ export const SUKUNA_ARMS: ArmsKey[] = [
   { t0: 34.95, t1: DURATION + 0.2, raise: 0.16, spread: 0.22, swing: 0.0, in: 0.5, out: 0.2 },
 ];
 
-// Clash lock IK: both fighters' wrists are pinned around the same world points at x ≈ 0
-// so their forearms stay crossed at the same spot on screen for the whole hold, while
-// the roots strain in and out against the lock and the targets tremble.
+// Round 15b: kick catch wrist targets for Sukuna's two extra top arms (world space).
+// `open` is the extended, open-claw pose as the kick comes in; `clamp` closes around the leg
+// of Gojo's frozen kick (Gojo root x = −0.32 → knee ≈ [-0.73, 1.32], foot ≈ [-1.13, 1.05],
+// Sukuna root x = −1.66 → shoulders ≈ x −1.64 / −1.75). The arm on the +Z side (sgn −1)
+// grips the shin; the arm on the −Z side (sgn +1) grips the ankle.
+export const CATCH_ARMS: {
+  sgn: -1 | 1;
+  open: [number, number, number];
+  clamp: [number, number, number];
+}[] = [
+  { sgn: -1, open: [-0.9, 1.26, 0.36], clamp: [-1.02, 1.12, 0.15] },
+  { sgn: 1, open: [-0.86, 1.24, -0.34], clamp: [-1.08, 1.08, -0.1] },
+];
+
+// Clash lock IK: both fighters' wrists are pinned around the middle (x ≈ 0) so their forearms
+// meet and grip across the clear gap between the bodies for the whole hold, while the roots
+// strain in and out against the lock and the targets tremble.
 export const GOJO_IK: IkSeg[] = [
   {
-    t0: 10.95,
-    t1: 11.9,
-    in: 0.09,
-    out: 0.07,
+    t0: 10.98,
+    t1: 11.92,
+    in: 0.05,
+    out: 0.06,
     tremble: 0.006,
-    push: 0.009,
+    push: 0.008,
     arms: [
-      // lead hand clamps Sukuna's chest/upper forearm; lower hand grips Sukuna's right forearm
-      // below the lead arm (round 5: moved off Gojo's own sleeve; round 6: nudged lower; round 7:
-      // moved left so the whole hand and wrist clear the lead forearms)
-      { arm: 'right', target: [-0.06, 1.26, 0.29], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [-0.055, 1.14, 0.34], pole: [0.55, 0.75, 0.52] },
+      // lead hand clamps Sukuna's right forearm; lower hand grips Sukuna's right wrist below it
+      { arm: 'right', target: [-0.03, 1.28, 0.28], pole: [0.42, 0.8, 0.16] },
+      { arm: 'left', target: [0.03, 1.18, 0.3], pole: [0.55, 0.75, 0.52] },
     ],
   },
 ];
 
 export const SUKUNA_IK: IkSeg[] = [
   {
-    t0: 10.95,
-    t1: 11.9,
-    in: 0.09,
-    out: 0.07,
+    t0: 10.98,
+    t1: 11.92,
+    in: 0.05,
+    out: 0.06,
     tremble: 0.006,
-    push: -0.009,
+    push: -0.008,
     arms: [
-      // lead hand clamps Gojo's upper forearm on his side of centre; rear hand braces at chest height
-      { arm: 'right', target: [0.08, 1.27, 0.16], pole: [-0.42, 0.8, 0.42] },
-      { arm: 'left', target: [-0.08, 1.28, 0.1], pole: [-0.6, 0.85, 0.06] },
+      // lead hand clamps Gojo's right forearm near his wrist; rear hand braces at wrist height
+      { arm: 'right', target: [0.06, 1.24, 0.26], pole: [-0.42, 0.8, 0.42] },
+      { arm: 'left', target: [-0.04, 1.28, 0.1], pole: [-0.6, 0.85, 0.06] },
     ],
   },
 ];
 
-// Round 5: lock distance hold, applied each frame before the wrist IK is re-pinned.
-// Both roots are nudged toward each other when the head-bone centre gap exceeds ~0.655 m
-// (about 5-8 cm between the faces) or the chest-bone gap exceeds 0.74 m. It only pulls the
-// roots together, never apart: the natural pose already dips to 0.636 m at 11.22 (the 5 cm
-// lower edge), so the hold spans 11.02 to 11.9 with a 0.03 s fade out and the gap opens again
-// from 11.86. A slow strain push keeps the target alive.
+// Round 15b: lock distance hold, applied each frame before the wrist IK is re-pinned.
+// Both roots are nudged toward each other only when the head-bone centre gap exceeds the cap
+// (headGap, metres) or the chest-bone gap exceeds chestGap. The authored roots stop at ±0.40 m
+// so the natural gap sits at about 0.84-0.88 m head to head (faces a clear ~25-30 cm apart)
+// with the forearms bridging the space; the solver keeps the gap from opening wider and the
+// slow strain push keeps it alive. Hold window 11.02-11.9, gap opens after 11.9.
 export const LOCK_HOLD = {
   t0: 11.02,
   t1: 11.9,
-  in: 0.06,
-  out: 0.03,
-  headGap: 0.655,
-  chestGap: 0.74,
-  strain: 0.007,
+  in: 0.04,
+  out: 0.04,
+  headGap: 0.86,
+  chestGap: 0.86,
+  strain: 0.006,
   strainRate: 5.6,
   maxShift: 0.3,
 } as const;
@@ -851,6 +895,8 @@ export interface ArmsState {
   raise: number;
   spread: number;
   swing: number;
+  reach: number; // 0..1 top pair shoots forward (round 15b catch)
+  clamp: number; // 0..1 top pair clamps down on the caught kick
 }
 
 // Active window of Sukuna's four-arm rig; null when the arms are hidden.
@@ -864,11 +910,30 @@ export function evalArms(keys: ArmsKey[], T: number, out?: ArmsState): ArmsState
     const wOut = fout > 0 ? Math.min(1, (k.t1 - T) / fout) : 1;
     const w = Math.max(0, Math.min(1, Math.min(wIn, wOut)));
     if (w <= 0.001) return null;
-    const res = out ?? { w: 0, raise: 0, spread: 0, swing: 0 };
+    const res = out ?? { w: 0, raise: 0, spread: 0, swing: 0, reach: 0, clamp: 0 };
     res.w = w * w * (3 - 2 * w);
     res.raise = k.raise;
     res.spread = k.spread;
     res.swing = k.swing ?? 0;
+    res.reach = 0;
+    res.clamp = 0;
+    if (k.reach) {
+      const ss = (x: number) => {
+        const u = Math.max(0, Math.min(1, x));
+        return u * u * (3 - 2 * u);
+      };
+      // top pair shoots out as the kick extends, clamps at contact, holds, then retracts
+      res.reach = ss((T - EVENTS.catchReachIn) / (EVENTS.catchReachHit - EVENTS.catchReachIn));
+      if (T > EVENTS.catchHoldEnd) {
+        res.reach *=
+          1 - ss((T - EVENTS.catchHoldEnd) / (EVENTS.catchRetractEnd - EVENTS.catchHoldEnd));
+      }
+      res.clamp = ss((T - EVENTS.catchClampIn) / (EVENTS.catchClampHit - EVENTS.catchClampIn));
+      if (T > EVENTS.catchHoldEnd) {
+        res.clamp *=
+          1 - ss((T - EVENTS.catchHoldEnd) / (EVENTS.catchClampOut - EVENTS.catchHoldEnd));
+      }
+    }
     return res;
   }
   return null;
