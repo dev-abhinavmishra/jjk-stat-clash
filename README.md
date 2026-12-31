@@ -95,6 +95,20 @@ npm run build
 npm run preview
 ```
 
+### Online Multiplayer Server
+
+Online play connects to a PartyKit server. Set the Vite build variable `VITE_PARTYKIT_HOST` to the server host, without `ws://` or `https://`.
+
+```bash
+# Local development (with `npm run party` running)
+VITE_PARTYKIT_HOST=localhost:1999
+
+# Production build on Vercel
+VITE_PARTYKIT_HOST=jjk-stat-clash.website-deployer.partykit.dev
+```
+
+If `VITE_PARTYKIT_HOST` is not set, non-local builds use `jjk-stat-clash.website-deployer.partykit.dev` and localhost uses `localhost:1999`. Rebuild or redeploy the frontend after changing the variable. See [`.env.example`](.env.example).
+
 ---
 
 ## 📁 Project Structure

@@ -9,6 +9,7 @@ import { PhaseTransition } from '../components/PhaseTransition';
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
+import { resolvePartyKitHost } from '../utils/partykitHost';
 
 export default function MultiplayerDraft() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -18,15 +19,17 @@ export default function MultiplayerDraft() {
   const [myBans, setMyBans] = useState<string[]>(['', '']);
   const [copied, setCopied] = useState(false);
   const [connectionError, setConnectionError] = useState(false);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [banError, setBanError] = useState<string | null>(null);
   const [localActiveRollingStat, setLocalActiveRollingStat] = useState<string | null>(null);
+  const partyKitHost = resolvePartyKitHost(
+    import.meta.env.VITE_PARTYKIT_HOST,
+    window.location.hostname
+  );
 
   // Connect to PartyKit using the room ID
   const socket = usePartySocket({
-    host:
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? 'localhost:1999'
-        : import.meta.env.VITE_PARTYKIT_HOST || 'jjk-stat-clash.website-deployer.partykit.dev',
+    host: partyKitHost,
     room: roomId || 'default',
     onOpen: () => {
       setConnectionError(false);
@@ -200,41 +203,49 @@ export default function MultiplayerDraft() {
     });
   };
 
-  // Timeout for connection
+  // Wait up to 5 seconds for the first sync. A retry starts a fresh attempt.
   useEffect(() => {
+    if (gameState) return;
+    setConnectionError(false);
     const timer = setTimeout(() => {
       if (!gameState) {
         setConnectionError(true);
       }
     }, 5000);
     return () => clearTimeout(timer);
-  }, [gameState]);
+  }, [gameState, connectionAttempt]);
+
+  const retryConnection = () => {
+    setConnectionError(false);
+    setConnectionAttempt((attempt) => attempt + 1);
+    socket.reconnect();
+  };
 
   if (connectionError && !gameState) {
     return (
       <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center p-8 text-center">
         <>
-          <title>Connection Error | JJK Stat Clash</title>
+          <title>Online Server Not Available | JJK Stat Clash</title>
         </>
         <div className="w-24 h-24 bg-red-500/10 rounded-full flex items-center justify-center mb-8 border border-red-500/50">
           <Clock className="text-red-500 animate-pulse" size={48} />
         </div>
         <h1 className="text-4xl font-black font-display uppercase tracking-tighter text-white mb-4">
-          Network Offline
+          Online Server Not Available Yet
         </h1>
         <p className="text-zinc-400 font-mono text-sm max-w-md mb-12 uppercase tracking-widest leading-relaxed">
-          Failed to establish a connection to the Cursed Energy Network. If you are developing
-          locally, ensure the PartyKit server is running.
+          The online server is not available yet. Check that the PartyKit server is running and that
+          VITE_PARTYKIT_HOST points to the right address, then retry.
         </p>
         <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-xl font-mono text-xs mb-12 w-full max-w-md text-left">
-          <p className="text-zinc-500 mb-2">// Run this in a new terminal:</p>
-          <code className="text-yellow-500 font-bold text-sm">npm run party</code>
+          <p className="text-zinc-500 mb-2 uppercase tracking-widest">Server address</p>
+          <code className="text-yellow-500 font-bold text-sm break-all">{partyKitHost}</code>
         </div>
         <button
-          onClick={() => window.location.reload()}
+          onClick={retryConnection}
           className="px-8 py-4 bg-white text-black font-black uppercase tracking-[0.2em] rounded-lg hover:bg-zinc-200 transition-all active:scale-95"
         >
-          Reconnect Signal
+          Retry Connection
         </button>
         <button
           onClick={() => navigate('/play')}
