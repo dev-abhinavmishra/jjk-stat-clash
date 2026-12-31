@@ -434,6 +434,7 @@ export function createDomain(group: THREE.Group): Domain {
     tunnel.add(ribsMesh, spikesMesh);
     interior.add(tunnel);
   }
+  let riseSkulls: THREE.Object3D[] = [];
   {
     // skull field + long bones: instanced, toon-shaded, inked, varied in size and tilt.
     // Five instanced draws cover the whole field (skull, sockets, skull ink, bone, bone ink).
@@ -514,6 +515,7 @@ export function createDomain(group: THREE.Group): Domain {
     sockMesh.instanceMatrix.needsUpdate = true;
     skullInkMesh.instanceMatrix.needsUpdate = true;
     interior.add(skullInkMesh, skullMesh, sockMesh);
+    riseSkulls = [skullInkMesh, skullMesh, sockMesh];
 
     const NB = 84;
     const bonesMesh = new THREE.InstancedMesh(boneGeo, boneToon, NB);
@@ -858,6 +860,20 @@ export function createDomain(group: THREE.Group): Domain {
   // reorder of interior.add() calls cannot hide the wrong mesh.
   const revealKids = new Set<THREE.Object3D>([sun]);
   const barrierKids = new Set<THREE.Object3D>([water, rippleA, rippleB, backdrop]);
+  // Round 7: after the barrier ends (Gojo's rise, 24.46 - 26.3) the camera only sees the water,
+  // both ripples, the sun halo, the backdrop and (from EVENTS.skullRiseStart on, 24.9)
+  // the three skull instanced meshes; bones, reflections, foam, sun disc and mist contribute no
+  // pixels there (checked child by child at 24.461 - 26.25). Before the skulls appear the early
+  // set hides them too, which keeps every rise frame under 90 calls with 0.000% pixel diff.
+  const riseEarlyKids = new Set<THREE.Object3D>([water, rippleA, rippleB, sunHalo, backdrop]);
+  const riseKids = new Set<THREE.Object3D>([
+    ...riseSkulls,
+    water,
+    rippleA,
+    rippleB,
+    sunHalo,
+    backdrop,
+  ]);
 
   // ------------------------------------------------------------------ update
   function update(T: number, time: number, dk: number) {
@@ -889,17 +905,27 @@ export function createDomain(group: THREE.Group): Domain {
     // looks at the shrine (EVENTS.domainTunnelEnd), it is behind the camera from there on.
     // Round 6: it also only reads from the cut (EVENTS.domainCut) on, not in the street reveal.
     if (tunnel) tunnel.visible = T > EVENTS.domainCut && T < EVENTS.domainTunnelEnd;
-    // Round 6: sub-visibility inside the interior. In the street reveal only the sun disc
+    // Round 6/7: sub-visibility inside the interior. In the street reveal only the sun disc
     // peeks past the shrine; in the barrier shots only the water base, two ripple layers and
-    // the red backdrop show (pixel-diff checked at 20.3 and 23.4). The rest is hidden there,
-    // which saves about 20 draws in the reveal and 13 in the barrier shots with no visible
-    // change. Both shot boundaries are inclusive in camera.ts: at exactly 23.2 the hero shot
-    // (t1 = 23.2) still wins, so the full interior stays on; at exactly 24.46 the barrier shot
-    // (t1 = 24.46) is still active, so the slice stays on.
+    // the red backdrop show; after the barrier only the water/ripples, the sun halo, the
+    // backdrop and (around 25.2) the skulls show (pixel-diff checked per child at 20.3, 23.4,
+    // 24.461 - 26.25). The rest is hidden there, which saves about 20 draws in the reveal, 13
+    // in the barrier shots and 15 during Gojo's rise with no visible change. Both shot
+    // boundaries are inclusive in camera.ts: at exactly 23.2 the hero shot (t1 = 23.2) still
+    // wins, so the full interior stays on; at exactly 24.46 the barrier shot (t1 = 24.46) is
+    // still active, so the barrier slice stays on.
     const revealStage = T <= EVENTS.domainCut;
     const barrierStage = T > EVENTS.domainStreetHide[1] && T <= EVENTS.shots.barrierEnd;
-    if (interiorVisible && (revealStage || barrierStage)) {
-      const show = revealStage ? revealKids : barrierKids;
+    const riseEarlyStage = T > EVENTS.shots.barrierEnd && T < EVENTS.skullRiseStart;
+    const riseStage = T >= EVENTS.skullRiseStart && T < EVENTS.interiorEnd;
+    if (interiorVisible && (revealStage || barrierStage || riseEarlyStage || riseStage)) {
+      const show = revealStage
+        ? revealKids
+        : barrierStage
+          ? barrierKids
+          : riseEarlyStage
+            ? riseEarlyKids
+            : riseKids;
       for (let i = 0; i < interior.children.length; i++) {
         const c = interior.children[i];
         if (c === tunnel) continue;

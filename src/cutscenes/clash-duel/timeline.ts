@@ -47,6 +47,9 @@ export const EVENTS = {
   interiorIn: [20.55, 21.45] as [number, number],
   interiorSink: [26.25, 26.65] as [number, number],
   interiorEnd: 26.3,
+  // Round 7: first frame where the skulls show during Gojo's rise (after the barrier); before
+  // this the camera only sees water/ripples, the sun halo and the red backdrop.
+  skullRiseStart: 24.9,
   barrierOn: [23.04, 23.2] as [number, number],
   barrierOff: [24.4, 24.52] as [number, number],
   barrierHits: [23.26, 23.42, 23.58, 23.72, 23.86, 24.0, 24.14, 24.26],
@@ -465,13 +468,15 @@ export const SUKUNA_CLIPS: ClipSeg[] = [
 ];
 
 // --------------------------------------------------------- custom posed frames
-// Round 6: clash-lock grip. The Broadside GLBs have finger bones (the earlier docs were
-// wrong about that); curl the three fingers (index, middle, ring) and the thumb around the
-// opponent's forearm during the hold, so the hands read as a grip and not an open palm.
-// The window matches the wrist poses, so the curl fades in and out with the hand pose.
+// Round 6/7: clash-lock grip. The Broadside GLBs have finger bones (the earlier docs were
+// wrong about that); curl all four fingers (index, middle, ring, pinky) and wrap the thumb
+// over the forearm during the hold, so all four hands read as a grip and not an open palm.
+// Round 7 closes the pinky (was left open) and swings the thumb across the forearm with a
+// mix of y (across the palm) and z (curl). The window matches the wrist poses, so the curl
+// fades in and out with the hand pose.
 const LOCK_GRIP_POSES: PoseSeg[] = [];
 for (const side of ['Left', 'Right']) {
-  for (const finger of ['Index', 'Middle', 'Ring']) {
+  for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
     for (const joint of ['1', '2', '3']) {
       LOCK_GRIP_POSES.push({
         t0: 10.94,
@@ -483,17 +488,17 @@ for (const side of ['Left', 'Right']) {
       });
     }
   }
-  const thumbCurl: [string, number][] = [
-    ['1', -1.0],
-    ['2', -0.7],
-    ['3', -0.5],
+  const thumbWrap: [string, [number, number, number]][] = [
+    ['1', [-0.5, 0.7, -1.25]],
+    ['2', [-0.4, 0.6, -1.05]],
+    ['3', [-0.35, 0.5, -0.85]],
   ];
-  for (const [joint, z] of thumbCurl) {
+  for (const [joint, e] of thumbWrap) {
     LOCK_GRIP_POSES.push({
       t0: 10.94,
       t1: 11.92,
       bone: `${side}HandThumb${joint}`,
-      e: [0, 0, z],
+      e,
       in: 0.1,
       out: 0.08,
     });
@@ -511,9 +516,9 @@ export const GOJO_POSES: PoseSeg[] = [
   { t0: 10.95, t1: 11.9, bone: 'Head', e: [0.05, 0, 0.06], in: 0.16, out: 0.08 },
   { t0: 10.95, t1: 11.9, bone: 'RightHand', e: [0.55, 0, 0.12], in: 0.08, out: 0.07 },
   { t0: 10.95, t1: 11.9, bone: 'LeftHand', e: [0.55, 0, -0.12], in: 0.08, out: 0.07 },
-  // Round 6: left shoulder rolls forward so the lower hand reaches Sukuna's forearm below the
-  // lead arm without hiding behind it (moves the left arm root about 4 cm toward Sukuna).
-  { t0: 10.9, t1: 11.93, bone: 'LeftShoulder', e: [0, -0.42, 0.32], in: 0.12, out: 0.08 },
+  // Round 6/7: left shoulder rolls forward so the lower hand clears the lead forearms and stays
+  // in arm reach (round 7 rolls it further: the arm root moves about 7 cm toward Sukuna).
+  { t0: 10.9, t1: 11.93, bone: 'LeftShoulder', e: [0, -0.85, 0.53], in: 0.12, out: 0.08 },
   ...LOCK_GRIP_POSES,
   // Taunt reaction: chin dips, shoulders set
   { t0: 12.9, t1: 13.95, bone: 'Spine1', e: [0.08, 0, 0], in: 0.25, out: 0.1 },
@@ -632,11 +637,10 @@ export const GOJO_IK: IkSeg[] = [
     push: 0.009,
     arms: [
       // lead hand clamps Sukuna's chest/upper forearm; lower hand grips Sukuna's right forearm
-      // below the lead arm (round 5: moved off Gojo's own sleeve; round 6: nudged lower and
-      // toward camera, with the left shoulder rolled forward, so it is not hidden behind the
-      // lead forearm)
+      // below the lead arm (round 5: moved off Gojo's own sleeve; round 6: nudged lower; round 7:
+      // moved left so the whole hand and wrist clear the lead forearms)
       { arm: 'right', target: [-0.06, 1.26, 0.29], pole: [0.42, 0.8, 0.16] },
-      { arm: 'left', target: [0.01, 1.13, 0.31], pole: [0.55, 0.75, 0.52] },
+      { arm: 'left', target: [-0.055, 1.14, 0.34], pole: [0.55, 0.75, 0.52] },
     ],
   },
 ];

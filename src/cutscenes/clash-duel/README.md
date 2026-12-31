@@ -1,4 +1,4 @@
-# Clash duel — Gojo vs Sukuna (MAPPA-style, round 6)
+# Clash duel — Gojo vs Sukuna (MAPPA-style, round 7)
 
 A self-contained, code-built 3D duel that plays once when a clash starts (or on the preview
 route `/clash-duel`). It runs about 37.2 seconds, can be skipped at any point, and falls back to
@@ -42,7 +42,7 @@ if (duelSupported()) {
 | `blue`     | 2.4   | Gojo charges Limitless Blue (`術式順転`, `蒼`), rushes in a blue trail, palm whiff                                                                                                                                                                                                                                                                                                                           |
 | `slash`    | 4.7   | Sukuna's Dismantle slashes (`解`); Gojo dodges, jumps and rolls as the street and a car get carved                                                                                                                                                                                                                                                                                                           |
 | `brawl`    | 7.3   | Hand-to-hand exchange at landing range: jabs, crosses, hook, kick, then Sukuna catches the kick with all four arms, yanks Gojo in and hurls him across the street (9.6 - 10.1); **round 4:** the throw arc lifts Gojo over Sukuna's head at 9.68 - 9.8, so his body and sleeves clear Sukuna's hands; smears and mixed impact frames                                                                         |
-| `lock`     | 10.7  | Clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, roots straining and hands trembling (`激突`, `拮抗`), then skid apart. **Round 4:** both torsos lean in and hips drop 5 cm; the lead hands clamp the opponent's upper arm/chest and the lower hands brace below. **Round 5:** a root-nudge solver holds head and chest distance at 5 – 8 cm for the whole hold (11.0 - 11.86), and Gojo's lower hand now clamps Sukuna's red forearm. **Round 6:** `LOCK_GRIP_POSES` curls Index/Middle/Ring and Thumb around the forearms on all four hands, and Gojo's lower (left) hand moves out from behind the lead forearms (`[0.01,1.13,0.31]` + left shoulder pose) |
+| `lock`     | 10.7  | Clash lock — IK-pinned forearms meet at the same point on screen for the whole hold, roots straining and hands trembling (`激突`, `拮抗`), then skid apart. **Round 4:** both torsos lean in and hips drop 5 cm; the lead hands clamp the opponent's upper arm/chest and the lower hands brace below. **Round 5:** a root-nudge solver holds head and chest distance at 5 – 8 cm for the whole hold (11.0 - 11.86), and Gojo's lower hand now clamps Sukuna's red forearm. **Round 6:** `LOCK_GRIP_POSES` curls Index/Middle/Ring and Thumb around the forearms on all four hands, and Gojo's lower (left) hand moves out from behind the lead forearms (`[0.01,1.13,0.31]` + left shoulder pose). **Round 7:** the pinky closes too (all four fingers z −0.9 rad), the thumb wraps across the forearm (`[-0.5,0.7,-1.25]` / `[-0.4,0.6,-1.05]` / `[-0.35,0.5,-0.85]` rad), and Gojo's lower hand moves further left (`[-0.055,1.14,0.34]` + shoulder `[0,-0.85,0.53]`) so the lead forearms stop covering it |
 | `taunt`    | 12.5  | **New:** Sukuna's mid-fight taunt — four arms unfurl while the camera orbits (`来い`); Gojo glares                                                                                                                                                                                                                                                                                                           |
 | `barrage`  | 14.0  | Sukuna hovers and rains Dismantle slashes; **new:** over-the-shoulder attacker POV (14.6 - 15.18) cuts to the wide tracking shot; Gojo jumps and guards with Blue (`解`, `防`)                                                                                                                                                                                                                               |
 | `red`      | 16.35 | Gojo charges and fires Reversal Red (`術式反転`, `赫`); a car is thrown and Sukuna crashes                                                                                                                                                                                                                                                                                                                   |
@@ -69,13 +69,13 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
 | `duel.ts`           | Renderer, scene, camera, lights, frame loop, frame guard, impact-frame kinds, debug API, skip/dispose                      |
 | `ClashDuelGate.tsx` | In-game wrapper: lazy load, Skip button, keyboard skip, legacy fallback                                                    |
 | `guards.ts`         | `prefersReducedMotion`, `hasWebGL`, `duelSupported` (no three.js imports)                                                  |
-| `timeline.ts`       | Beats, shared `EVENTS` times, root motion, clip tracks, custom poses, round 6 lock grip poses, IK targets, four-arm schedule |
+| `timeline.ts`       | Beats, shared `EVENTS` times, root motion, clip tracks, custom poses, round 7 lock grip poses, IK targets, four-arm schedule |
 | `camera.ts`         | 48 hand-keyed shots (positions, look targets, fov, roll, snap zooms), shakes, rumbles                                      |
 | `actors.ts`         | GLB actor: toon ramp, rim shader, inverted-hull ink outline, clip/pose sampling, allocation-free two-bone IK, four-arm rig |
 | `arena/index.ts`    | Composes the arena modules, light pool, mood, pooled ground light, `update`, `dispose`                                     |
 | `arena/shared.ts`   | Shared arena helpers: `smooth`, `hash`, `canvasTex`, `makeGlowTexture` (imported by street, domain, debris, index)        |
 | `arena/street.ts`   | Ruined Shibuya street: sky, moon, skyline, ground, facades, signs, lamps, traffic light, cables, cars, static debris; round 6 merged vertex-coloured props |
-| `arena/domain.ts`   | Malevolent Shrine, seals, barrier, Domain interior: rib tunnel, skull/bone field, water, reflections, ripples, foam, mist; round 6 reveal/barrier sub-visibility |
+| `arena/domain.ts`   | Malevolent Shrine, seals, barrier, Domain interior: rib tunnel, skull/bone field, water, reflections, ripples, foam, mist; round 6/7 reveal, barrier and rise sub-visibility |
 | `arena/debris.ts`   | Ambient motes and dynamic debris chunks (own scratch dummy, geometries and materials)                                      |
 | `vfx.ts`            | Pooled effects: particles, slashes, decals, rings, beams (shader tubes), orbs, trails, lights                              |
 | `overlay.ts`        | 2D canvas speed lines, smears, impact marks (star / burst / slash / ring), grain, flashes, CA; DOM kanji                   |
@@ -106,30 +106,35 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   matrices are copied into the instance slots (about 72 instances when all four arms are out), so
   the silhouette and motion are unchanged.
 - Clash lock IK (`actors.ts` + `GOJO_IK`/`SUKUNA_IK`): analytic two-bone solve on both arms of
-  both fighters. Wrists are pinned to fixed world contact points around `x = 0` — round 6 targets:
-  Gojo right `[-0.06, 1.26, 0.29]`, left `[0.01, 1.13, 0.31]`; Sukuna right `[0.08, 1.27, 0.16]`,
+  both fighters. Wrists are pinned to fixed world contact points around `x = 0` — round 7 targets:
+  Gojo right `[-0.06, 1.26, 0.29]`, left `[-0.055, 1.14, 0.34]`; Sukuna right `[0.08, 1.27, 0.16]`,
   left `[-0.08, 1.28, 0.10]` — with elbows pulled toward low outward pole hints, while the roots
   push in and out against the lock (10.86 - 11.9) with y dropped by 5 cm at the lock keys. The
   lead hands clamp the opponent's upper arm/chest. **Round 5:** Gojo's lower (left) hand moved
   from `[0.13, 1.12, 0.30]` (own sleeve) to `[0.035, 1.17, 0.27]` with pole `[0.55, 0.75, 0.52]`,
   so it sits on Sukuna's red right forearm below Sukuna's open hand. **Round 6:** the left target
-  moves to `[0.01, 1.13, 0.31]` (pole unchanged `[0.55, 0.75, 0.52]`) and a Gojo `LeftShoulder`
-  pose (`[0, -0.42, 0.32]`, 10.9 - 11.93, 0.12 s in, 0.08 s out) rolls the arm root forward about
-  4 cm, so the lower hand reads below the lead arm instead of hiding behind it. A slow strain
-  push plus a ~6.7 - 11.8 Hz tremble is baked into the targets, wrist poses position the hands,
-  and the round 6 finger curl closes them, so the forearm contact stays at the same point on
-  screen for the whole hold, not just at the start. Every target stays inside arm reach for the
-  hold (measured wrist-to-target error ≤ 1.5 cm from 11.04 to 11.82; it only drifts during the
-  0.07 s blend-out); max target need is 0.468 m of 0.488 m reach on Gojo's left arm (round 5:
-  0.480 m).
-- Lock hand grip (**round 6**, `LOCK_GRIP_POSES` in `timeline.ts`): the Broadside GLBs do have
+  moved to `[0.01, 1.13, 0.31]` with a Gojo `LeftShoulder` pose `[0, -0.42, 0.32]`. **Round 7:**
+  the left target moves to `[-0.055, 1.14, 0.34]` and the shoulder pose rolls further to
+  `[0, -0.85, 0.53]` (pole unchanged `[0.55, 0.75, 0.52]`; 10.9 - 11.93, 0.12 s in, 0.08 s out),
+  so the lower hand moves left and sits fully clear of the lead forearms at 11.3, 11.65 and 11.82.
+  A slow strain push plus a ~6.7 - 11.8 Hz tremble is baked into the targets, wrist poses position
+  the hands, and the grip poses close them, so the forearm contact stays at the same point on
+  screen for the whole hold, not just at the start. Measured at 10 ms steps from 11.04 to 11.82
+  (before the blend-out begins at 11.83): wrist-to-target error 0.0000 m on all four arms, max
+  target need 0.482 m of 0.488 m reach on Gojo's left arm (0.005 - 0.006 m slack; round 6:
+  0.468 m, round 5: 0.480 m). The error only drifts during the 0.07 s blend-out.
+- Lock hand grip (**round 7**, `LOCK_GRIP_POSES` in `timeline.ts`): the Broadside GLBs do have
   finger bones (`LeftHand`/`RightHand` + `Index`/`Middle`/`Ring`/`Pinky` `1` - `4`; rest local
   quats near identity) — the earlier "no finger bones / open palms" note was wrong. During the
-  lock (10.94 - 11.92, 0.10 s in, 0.08 s out) each hand curls Index, Middle and Ring joints 1 - 3
-  by Euler z -0.9 rad and Thumb joints 1 - 3 by -1.0 / -0.7 / -0.5 rad, so all four hands close
-  around the opponent's forearm instead of staying flat open palms. The poses are spread into
-  both `GOJO_POSES` and `SUKUNA_POSES`; the pinky stays open and the clips carry no finger tracks,
-  so the curl is a pure function of `T`.
+  lock (10.94 - 11.92, 0.10 s in, 0.08 s out) each of the four hands curls all four fingers —
+  Index, Middle, Ring and Pinky joints 1 - 3 by Euler z −0.9 rad — and wraps the thumb across
+  the forearm with a mixed Euler pose: Thumb joints 1 - 3 = `[-0.5, 0.7, -1.25]` /
+  `[-0.4, 0.6, -1.05]` / `[-0.35, 0.5, -0.85]` rad (round 6 left the pinky open and curled the
+  thumb only by z). The poses are spread into both `GOJO_POSES` and `SUKUNA_POSES`; the clips
+  carry no finger tracks, so the grip is a pure function of `T`. Real preview frames at 11.3,
+  11.65 and 11.82 (`sheet_r7_real_full.jpg`, `sheet_r7_real_crop.jpg`) show the closed pinky and
+  wrapped thumb reading as a grip on all four hands. Limit: one fixed pose per hand, no finger
+  physics or collision.
 - Street merge (**round 6**, `arena/street.ts`): static street props are merged into vertex-coloured
   geometries (`partMatrix`, `mergeColored`, `buildCarGeometry`): four cars 40 → 4 meshes sharing
   one material, six lamps 18 → 1 and their ground pools 4 → 1, eight sign glows 8 → 1, seven
@@ -149,7 +154,8 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   0.678 - 0.720 m, against 0.636 → 0.86 before. After 11.86 the weight ramps out in 0.03 s and the
   natural skid apart resumes (0.855 m at 11.9, 1.38 m at 11.92). The solver only pulls the
   roots together; the natural pose already dips to 0.636 m at 11.22 (the 5 cm edge), so the head
-  gap stays in 0.636 - 0.662 m and never needs pushing apart.
+  gap stays in 0.636 - 0.662 m and never needs pushing apart. Round 7 did not change the lean
+  poses or the solver, so these gaps are unchanged.
 - Sukuna's Domain re-staging is animated: he dashes back from the street mark to the shrine steps
   (20.40 - 21.06, `run_anime`) as the domain cuts in, and walks back out behind the camera during
   Gojo's close-up (25.08 - 26.28, `walk`), then runs in to his final-exchange mark (26.3 - 26.95).
@@ -169,9 +175,15 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   are hidden there. Both boundaries match the inclusive shot ends in `camera.ts`: the boundary is
   strict at 23.2 because shot 30's `t1` is inclusive and the camera still resolves the hero shot
   at that exact instant, so the full interior stays on; at exactly 24.46 the barrier shot
-  (`t1 = 24.46`) is still active, so the barrier slice stays on. Pixel-diff (hide vs force all
-  children visible, 320×180): 0.000% changed pixels at 20.0, 20.3, 20.55, 23.2, 23.3, 23.4, 24.2,
-  24.4 and 24.46.
+  (`t1 = 24.46`) is still active, so the barrier slice stays on. **Round 7:** after the barrier
+  (`24.46 < T < 26.3`, Gojo rising) the interior draws only the water base, both ripples, the
+  sun halo and the red backdrop until `EVENTS.skullRiseStart` (24.9); from 24.9 the three skull
+  instanced meshes join them through 26.25 (`riseEarlyKids` / `riseKids` sets; `riseSkulls` holds
+  the skull fills, sockets and ink). Bones, reflections, foam, sun disc and mist are hidden there;
+  at 26.3 the street cut takes over. Pixel-diff (hide vs force all children visible, 320×180):
+  0.000% changed pixels at 20.0, 20.3, 20.55, 23.2, 23.3, 23.4, 24.2, 24.4, 24.46, 24.461,
+  24.465, 24.47, 24.7, 24.86, 24.88, 24.9, 24.91, 24.93, 24.94, 24.95, 25.0, 25.2, 25.3, 25.4,
+  25.5, 25.8, 26.0, 26.25 and 26.29.
 - Skull and bone field: merged procedural skulls (cranium, brow, cheekbones, maxilla, mandible,
   teeth) with dark sockets/nose and knuckled long bones, drawn as five instanced meshes: toon-shaded
   bone and skull (`MeshToonMaterial` + 3-step ramp) and inverted-hull ink outlines on both, plus a
@@ -241,6 +253,42 @@ table (barrier hits, Domain rise/sink windows, camera cut boundaries, blast mood
   26.3 cut is 63 / 49,150. A 38-frame 1 s sweep: 0 page errors, max 97 calls (t = 16), 32 programs with 0 failed
   (31 in round 5). Before/after captures at 20.3, 20.55, 23.3, 23.4 and 24.2 look the same
   (`sheet_v6_final.jpg`).
+- **Round 7 draw stats** at 1280 × 720, quality `high` (software WebGL). Gojo's rise
+  (`24.46 < T < 26.3`) is now sliced: 24.461: 99 / 68,652 → 87 / 49,684; 24.47 - 24.5: 98 /
+  68,580 → 86 / 49,612; 24.7: 96 / 68,546 → 84 / 49,578; 24.9: 88 / 63,158; 24.93 - 24.95: 89 /
+  63,160 (the highest rise frame); 25.2: 95 / 68,774 → 86 / 63,384; 25.4: 84 / 63,496; 26.0: 91 /
+  68,652 → 82 / 63,262; 26.25: 82 / 63,262. The 26.3 cut stays 63 / 49,150. The six street /
+  Domain snapshots are unchanged from round 6: 11.4 lock 63 / 47,552; 14.8 barrage 74 / 48,034;
+  22.3 Domain hero 74 / 66,338; 26.9 exchange 71 / 47,602; 30.8 purple 75 / 47,150; 33.9 finish
+  71 / 47,628. Reveal 20.3 / 20.55 = 74 / 49,574; barrier 23.3 = 89 / 50,138, 23.4 = 91 /
+  50,142, 24.2 / 24.3 = 87 / 49,904, 24.4 = 85 / 49,900, 24.46 = 85 / 49,670 (all unchanged).
+  The exact 23.2 hero-camera edge stays at 99 / 68,926: a per-child pixel probe found only 4
+  children with zero pixels (the mist sprites and backdrop); hiding them gives 95 calls, still
+  over 90, and every other child adds visible pixels, so it was left at 99. Programs: 33 with 0
+  failed after the probe seeks and a 0.1 s sweep (0 page errors). 1 s sweep: max 97 calls at
+  t = 16. 0.1 s sweep: peak 100 calls at t = 15.9 (street barrage beat, not touched in round 7).
+- **Round 7 natural run timing** (real autoplay with no skip, `/clash-duel?autoplay=1&quality=auto`,
+  1280 × 720, software WebGL): an rAF sampler recorded wall time, `state().t` and `state().beat`
+  each frame. 617 advancing frames reached t = 37.2 (done) in 172.2 s wall (2 min 52 s; average
+  3.6 fps), `lite = true` from the first sampled frame (t = 0.257), 0 page errors. The loop caps
+  `dt` at 0.06 s, so below ~16 fps the 37.2 s timeline stretches in wall time. Per-beat frame
+  spacing (ms):
+
+  | Beat (start T) | Frames | Median | Worst |
+  | -------------- | ------ | ------ | ----- |
+  | faceoff (0.0) | 35 | 267 | 316 |
+  | blue (2.4) | 39 | 266 | 333 |
+  | slash (4.7) | 43 | 250 | 284 |
+  | brawl (7.3) | 57 | 267 | 317 |
+  | lock (10.7) | 30 | 300 | 333 |
+  | taunt (12.5) | 25 | 267 | 367 |
+  | barrage (14.0) | 39 | 283 | 317 |
+  | red (16.35) | 57 | 283 | 367 |
+  | domain (19.8) | 114 | 300 | 583 |
+  | exchange (26.6) | 45 | 234 | 316 |
+  | purple (29.3) | 35 | 233 | 284 |
+  | finish (31.4) | 97 | 250 | 401 |
+
 - **Round 5 live frame time** (real `play()` RAF loop, no seeks, 10 s wall per beat, quality
   `auto`, 1280 × 720 and 640 × 360 viewports, software WebGL; `devicePixelRatio` is 1 in the
   sandbox, so the frame guard picks pixel ratio 1.0 for the canvas — `renderer.getPixelRatio()`
@@ -302,49 +350,52 @@ that failed to link (empty array when all shaders compile).
   `fighting_idle`, `idle_hurt`, …).
 - Credits: see `CREDITS.md` (root and `public/cutscene-assets/`).
 
-## Round 6 limits / next round
+## Round 7 limits / next round
 
-- Live frame times were last measured in round 5 (real RAF loop, software WebGL only): 3 - 6 fps
-  at 1280 × 720 and 6 - 8 fps at 640 × 360, guard in `lite` at pixel ratio 1.0. Round 6 did not
-  re-time the live beats; it ran a natural autoplay at 480 × 270 (`/clash-duel?autoplay=1`,
-  quality `auto`, no skip): done at t = 37.2 in 58.3 s wall, `lite = true`, 12.2 fps, 0 page or
-  console errors. The full natural match in the `/play/local` gate took about 131 s wall on
-  software WebGL (draft at 960 × 540, duel started at 480 × 270; the long wait frames rendered at
-  1024 × 693 because the viewport changed between preview calls). Real-phone frame rate is still
-  not measured.
-- The lock gap solver is unchanged from round 5: head gap 0.636 - 0.662 m and chest gap
-  0.678 - 0.720 m for the whole hold; the closing comes from the roots, not the torsos. Reach on
-  Gojo's left wrist is now 0.468 m of 0.488 m (was 0.480 m); the measured wrist error stays
-  ≤ 1.5 cm.
-- The round 6 grip is one fixed curl per joint (Index/Middle/Ring z −0.9 rad, Thumb −1.0 / −0.7 /
-  −0.5 rad) with the pinky left open. It reads as a grip at 1280 × 720 (`sheet_v6b_lock.jpg`,
-  `sheet_fc.jpg` / `sheet_fd.jpg` / `sheet_th.jpg` / `sheet_tk.jpg`), but the thumb does not wrap
-  across the forearm and there is no physical collision, so palm/forearm overlap is avoided by
-  pose and checked by eye only. Gojo's lower hand now reads below the lead arm on Sukuna's red
-  sleeve at 11.3, 11.65 and 11.82, though the lead forearms still cover it at some instants.
-- Domain calls are now all under 100 in the sampled frames: reveal 74 calls / 49,574 tris at 20.3
-  (was 144 / 69,626), barrier 85 - 92 calls / 49.7k - 50.1k tris at 23.21 - 24.46 (was 131 - 133 /
-  68.6k at 23.3 - 23.4), exact 23.2 boundary 99 calls / 68,926 tris (hero camera still active, full
-  interior, 0.000% pixel diff vs all-visible), 24.46 stays sliced at 85 / 49,670 (0.000% diff),
-  24.461 - 26.0 full interior 91 - 99 calls, hero 22.3 unchanged at 74 / 66,338. The 1 s sweep peaks
-  at 97 calls (t = 16). Skull teeth and bones
-  are still low-poly, so they would look faceted in a very close shot; the water reflection strips
-  still leave the frame at the same times as round 5.
-- Regression re-check (round 6): a real `/play/local` draft (Standard Protocol, four seals, both
-  12/13 picks, Finish Draft) played the gate naturally through every beat and returned to the
-  draft compare rows (no debug API, `SKIP ESC` present, ~131 s wall, software WebGL: 480 × 270
-  start then 1024 × 693 wait frames); a natural autoplay with no
-  skip reached the end card at 480 × 270 (58.3 s wall); water and skulls are present at 20.85 -
-  23.4 in seek frames and in the gate's `伏魔御廚子` capture; street frames after the merge show
-  cars, lamps, signs, traffic light, skyline, craters and debris. Not re-run live at 1280 × 720
-  or on a real device.
-- The street merge bakes vertex colours via `mergeColored`; per-part colour changes now go through
-  that helper. The slashed/wreck car stays upright as before (its old flip flag was already
-  overwritten). Static debris instancing stays in `street.ts`, dynamic debris in `debris.ts`.
-- `arena/shared.ts` holds `smooth`, `hash`, `canvasTex` and `makeGlowTexture`, imported by
-  `street.ts`, `domain.ts`, `debris.ts` and `index.ts`; `EVENTS` still keeps a few alias fields for
-  the same time. The debug `programs()` check, draw stats and frame runs are on software WebGL in
-  the build sandbox; `CLASH-DUEL-REVIEW.md` at the repo root lists what to check on device.
-- Next round ideas: per-finger grip variations and a thumb wrap, a dedicated four-arm flurry clip,
-  per-impact colour grading, optional music/SFX through the existing audio system, and a device
-  frame-time pass for the Domain and barrier shots.
+- Live timing is still software WebGL only (CPU rendering in the sandbox). Round 7 ran the real
+  natural autoplay at 1280 × 720, quality `auto`, no skip: 617 advancing frames, done at
+  t = 37.2 in 172.2 s wall (2 min 52 s, average 3.6 fps), `lite = true` from the first sampled
+  frame (t = 0.257), 0 page errors; the Domain is the slowest beat (median 300 ms, worst 583 ms).
+  This is not a device frame rate; real-phone frame rate is still not measured.
+- Gate Skip button click is now confirmed: a fresh `/play/local` draft (Standard Protocol, four
+  seals, 12/13 picks per side, draft at 960 × 540) started the duel at 480 × 270
+  (`data-clash-duel-gate="playing"`, `.clash-duel-root`, `canvas.cd-gl`, no debug API). A real
+  automated mouse click at (933, 40) on the visible `SKIP ESC` button (rect 867, 20, 131 × 40;
+  `elementFromPoint` returned `BUTTON:SKIP ESC`) closed the gate: attribute, root and canvas were
+  gone in about 1.1 s (poll), the draft compare rows and `INITIATE EXPANSION` came back, and there
+  were 0 page errors (`r7_gate_before_click.jpg`, `r7_gate_after_click.jpg`).
+- Draw-call result (item 4): the rise frames 24.461 - 26.25 went from 91 - 99 calls to 82 - 89
+  calls (max 89 at 24.93 - 24.95) with 0.000% pixel diff vs all children visible. The exact 23.2
+  hero-camera frame stays at 99 calls / 68,926 tris: a per-child probe at 320 × 180 found only
+  four children with zero pixels (15 / 19 / 20 mist sprites and 23 backdrop); hiding all four
+  gives 95 calls, still over 90, while every other child contributes visible pixels (skulls,
+  bones, water, sun, mist, reflections). Going lower would remove visible content, so 23.2 was
+  left at 99 and is still 0.000% diff at all-visible. A 0.1 s sweep peaks at 100 calls at
+  t = 15.9 (street barrage beat, untouched in round 7); the 1 s sweep peaks at 97 (t = 16).
+- Lock (round 7): all four fingers — Index, Middle, Ring and Pinky — close on all four hands
+  (z −0.9 rad) and the thumb wraps across the forearm (mixed y/z Euler, see above), so the pinky
+  is no longer open and the thumb is no longer a simple curl. Gojo's lower hand target is
+  `[-0.055, 1.14, 0.34]` with shoulder pose `[0, -0.85, 0.53]`; at 11.3, 11.65 and 11.82 the
+  whole lower hand is in frame, left of and below the lead forearms, on Sukuna's red forearm.
+  Wrist error is 0.0000 m on all four arms from 11.04 to 11.82 before the blend-out; reach need is
+  0.482 m of 0.488 m on Gojo's left arm (0.005 - 0.006 m slack). Head gap 0.636 - 0.662 m and
+  chest gap 0.678 - 0.720 m are unchanged. The grip is still one fixed pose per hand with no
+  finger physics or collision, checked by eye at 1280 × 720 (`sheet_r7_real_full.jpg`,
+  `sheet_r7_real_crop.jpg`).
+- Domain: reveal 74 calls / 49,574 tris at 20.3 (20.55 same), barrier shots 85 - 92 calls at
+  23.21 - 24.46 (23.3: 89 / 50,138; 23.4: 91 / 50,142), exact 24.46 stays sliced at 85 / 49,670,
+  rise 24.461 - 26.25 is 82 - 89 calls / 49.6k - 63.5k tris, 26.3 cut 63 / 49,150, hero 22.3
+  unchanged at 74 / 66,338. The 23.2 edge (99 calls) is the only sampled Domain frame near the
+  cap. Skull teeth / bones are still low-poly; water reflections still leave the frame at the
+  same times as round 5 (22.85 - 23.2). The rise slice switches at fixed times matched to pixel
+  probes (24.46, 24.9, 26.3).
+- Regression re-check (round 7): the `/play/local` draft reached the gate and the real mouse
+  click on `SKIP ESC` returned to the compare rows (details above); natural autoplay ran at
+  1280 × 720 with no skip from t = 0.26 to done at t = 37.2, 0 errors. Round 6's full natural gate
+  match (all beats, ~131 s wall) was not repeated in round 7. Not run on a real device.
+- The street merge bakes vertex colours via `mergeColored`; per-part colour changes go through
+  that helper. Static debris stays in `street.ts`, dynamic debris in `debris.ts`. `EVENTS` keeps
+  the new `skullRiseStart = 24.9` time for the rise slice.
+- Next round ideas: a device frame-time pass for the Domain and barrier shots, collision-aware
+  hand poses, a dedicated four-arm flurry clip, per-impact colour grading, and optional music/SFX
+  through the existing audio system.
