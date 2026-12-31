@@ -456,12 +456,11 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
     let shake = 0.008;
     let roll = 0;
     let pullK = 0.66;
-    // Phone-portrait framing for the result/hold: more pull-back and a target
-    // shifted toward the wheel keep Todo's full body inside the left edge.
+    // Portrait / narrow framing (aspect < 0.8: phones and portrait tablets): the
+    // result cuts straight to a wide tableau that holds Todo and the whole wheel,
+    // then drifts in slightly. No pull-back and no Todo sliding in from the left.
     const aspect = camera.aspect || 1;
-    const portrait = clamp01((0.8 - aspect) / 0.35);
-    const narrowShift = 0.35 * portrait;
-    const narrowPullK = 0.66 + 0.85 * portrait;
+    const phonePortrait = aspect < 0.8;
     const beat = beatAt('lottery', t);
     const beatIndex = PHASE_BEATS.lottery.indexOf(beat);
     const nextAt =
@@ -517,25 +516,36 @@ export function setupLottery(ctx: CutsceneSetupContext, preset: PhasePreset) {
       roll = Math.sin(t * 64) * 0.032 * (1 - k * 0.35);
     } else if (beat.id === 'result') {
       const u = smooth(clamp01((t - RESULT_T) / (HOLD_T - RESULT_T)));
-      // Portrait: ease the camera back and right of the old hold target so Todo
-      // stays fully in frame beside the wheel. Start matches impact exactly.
-      camPos.lerpVectors(v3(0.65, 2.3, 4.95), v3(-1.35 + narrowShift, 1.95, 7.15), u);
-      camTarget.lerpVectors(v3(0.55, 2.38, -0.1), v3(-0.65 + narrowShift, 2.02, -0.15), u);
-      fov = 30.1 + u * (PHASE_CAMERA.holdFov - 30.1);
-      shake = PHASE_CAMERA.impactShake * 0.6 * (1 - u);
-      roll = Math.sin(t * 64) * 0.0208 * (1 - u);
-      pullK = 0.66 + (narrowPullK - 0.66) * u;
+      if (phonePortrait) {
+        // Hard cut from the impact close-up to the full tableau: Todo and the
+        // whole wheel are on screen from the first result frame.
+        camPos.lerpVectors(v3(0.3, 1.84, 20.9), v3(0.28, 1.8, 20.55), u);
+        camTarget.lerpVectors(v3(0.28, 2.27, -0.15), v3(0.28, 2.24, -0.15), u);
+        fov = PHASE_CAMERA.holdFov;
+        shake = PHASE_CAMERA.impactShake * 0.6 * (1 - u);
+        roll = Math.sin(t * 64) * 0.0208 * (1 - u);
+        pullK = 0;
+      } else {
+        camPos.lerpVectors(v3(0.65, 2.3, 4.95), v3(-1.35, 1.95, 7.15), u);
+        camTarget.lerpVectors(v3(0.55, 2.38, -0.1), v3(-0.65, 2.02, -0.15), u);
+        fov = 30.1 + u * (PHASE_CAMERA.holdFov - 30.1);
+        shake = PHASE_CAMERA.impactShake * 0.6 * (1 - u);
+        roll = Math.sin(t * 64) * 0.0208 * (1 - u);
+      }
     } else {
       const u = smooth(clamp01((t - HOLD_T) / (DURATION - HOLD_T)));
-      camPos.lerpVectors(v3(-1.35 + narrowShift, 1.95, 7.15), v3(-1.2 + narrowShift, 1.74, 7.0), u);
-      camTarget.lerpVectors(
-        v3(-0.65 + narrowShift, 2.02, -0.15),
-        v3(-0.85 + narrowShift, 2.04, -0.15),
-        u
-      );
-      fov = PHASE_CAMERA.holdFov;
-      shake = 0.006 * smooth(clamp01((t - HOLD_T) / 0.3));
-      pullK = narrowPullK;
+      if (phonePortrait) {
+        camPos.lerpVectors(v3(0.28, 1.8, 20.55), v3(0.26, 1.78, 20.25), u);
+        camTarget.lerpVectors(v3(0.28, 2.24, -0.15), v3(0.28, 2.22, -0.15), u);
+        fov = PHASE_CAMERA.holdFov;
+        shake = 0.006 * smooth(clamp01((t - HOLD_T) / 0.3));
+        pullK = 0;
+      } else {
+        camPos.lerpVectors(v3(-1.35, 1.95, 7.15), v3(-1.2, 1.74, 7.0), u);
+        camTarget.lerpVectors(v3(-0.65, 2.02, -0.15), v3(-0.85, 2.04, -0.15), u);
+        fov = PHASE_CAMERA.holdFov;
+        shake = 0.006 * smooth(clamp01((t - HOLD_T) / 0.3));
+      }
     }
 
     applyCameraEpilogue(camera, camPos, camTarget, fov, shake, roll, t, pullK);

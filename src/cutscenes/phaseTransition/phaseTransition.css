@@ -1093,3 +1093,19 @@
     animation: none;
   }
 }
+
+/* 360-wide phones: keep the Lottery title stack narrower so Todo stays clear. */
+@media (max-width: 380px) {
+  .ph-overlay-lottery .ph-kanji {
+    font-size: clamp(84px, 24vw, 96px);
+  }
+  .ph-overlay-lottery .ph-title {
+    font-size: clamp(23px, 6.6vw, 26px);
+  }
+  .ph-overlay-lottery .ph-lottery-names {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+}
