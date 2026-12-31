@@ -25,6 +25,7 @@ import {
   smooth,
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
+import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 import {
   addGlowSprite,
   addGround,
@@ -52,6 +53,7 @@ interface DomainPreset {
   bg: string;
   ground: string;
   fighter: FighterOptions;
+  glb: GlbCharacterId;
   introCam: [number, number, number];
   introTarget: [number, number, number];
   wideCam: [number, number, number];
@@ -73,6 +75,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#02040e',
     ground: '#070b18',
     fighter: FIGHTER_PRESETS.gojo,
+    glb: 'todo',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.75, 2.0, 8.0],
@@ -92,6 +95,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#070205',
     ground: '#14060a',
     fighter: FIGHTER_PRESETS.sukuna,
+    glb: 'yuji',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.46, 0.95],
     wideCam: [1.0, 2.25, 9.0],
@@ -111,6 +115,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#03030b',
     ground: '#080a19',
     fighter: FIGHTER_PRESETS.megumi,
+    glb: 'hanami',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.85, 2.05, 8.2],
@@ -130,6 +135,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#060405',
     ground: '#120d08',
     fighter: FIGHTER_PRESETS.hakari,
+    glb: 'yuji',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.75, 2.0, 8.0],
@@ -956,11 +962,29 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
   casterLight.position.set(0, 1.55, 2.6);
   scene.add(casterLight);
 
-  // ---- Caster ----
-  const fighter = buildFighter(assets, preset.fighter);
-  fighter.root.position.set(0, 0, 0.95);
-  fighter.root.rotation.y = 0.16;
-  sceneRoot.add(fighter.root);
+  // ---- Caster: real GLB character (code-built rig only if the GLB fails) ----
+  let fighter: ReturnType<typeof buildFighter> | null = null;
+  let glbActor: GlbActor | null = null;
+  let cancelled = false;
+  const attachFallback = () => {
+    if (cancelled || fighter || glbActor) return;
+    fighter = buildFighter(assets, preset.fighter);
+    fighter.root.position.set(0, 0, 0.95);
+    fighter.root.rotation.y = 0.16;
+    sceneRoot.add(fighter.root);
+  };
+  createGlbActor(preset.glb)
+    .then((actor) => {
+      if (cancelled) return;
+      glbActor = actor;
+      actor.root.position.set(0, 0, 0.95);
+      actor.root.rotation.y = 0.2;
+      actor.root.scale.setScalar(1.04);
+      actor.setExpression({ angry: 0.85 });
+      actor.play('spell_idle', { loop: true, fade: 0 });
+      sceneRoot.add(actor.root);
+    })
+    .catch(attachFallback);
 
   const aura = addGlowSprite(sceneRoot, assets, {
     color: preset.primary,
@@ -1032,8 +1056,16 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
   const introTarget0 = v3(...preset.introTarget);
   const introTarget1 = v3(0, 1.44, 0.95);
 
-  const update = (t: number, _dt: number, low: boolean) => {
+  const update = (t: number, dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
+    glbActor?.update(dt);
+    const glb = glbActor;
+    if (glb) {
+      if (t < 1.5) glb.play('spell_idle', { loop: true, fade: 0.12, timeScale: 1.05 });
+      else if (t < 2.0) glb.play('spell_shoot', { loop: false, fade: 0.06, timeScale: 0.8 });
+      else if (t < 2.85) glb.play('power_up', { loop: false, fade: 0.08, timeScale: 1.15 });
+      else glb.play('spell_idle', { loop: true, fade: 0.16 });
+    }
     embers.points.visible = !low;
     if (!low) updateEmbers(embers, t, t > 1.5 ? 1.7 : 1.0);
 
@@ -1075,7 +1107,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       camTarget.lerpVectors(introTarget0, introTarget1, u);
       fov = 34 - u * 0.6;
       shake = 0.01 + smooth(clamp01((t - 0.9) / 0.6)) * 0.024;
-      applyPose(fighter, lerpPose(idle, handsign, smooth(t / 0.5)));
+      if (fighter) applyPose(fighter, lerpPose(idle, handsign, smooth(t / 0.5)));
       burst = 0;
       auraO = 0.24 + smooth(t / 1.5) * 0.4 + Math.sin(t * 5.6) * 0.04;
       orbScale = 0.2 + smooth(clamp01((t - 0.35) / 1.15)) * 0.68;
@@ -1094,7 +1126,8 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       fov = 34 + (preset.wideFov - 34) * k;
       shake = 0.17 * (1 - u * 0.55);
       roll = 0.03 * (1 - u * 0.5);
-      applyPose(fighter, lerpPose(handsign, POSE_RELEASE, smooth(clamp01((t - 1.5) / 0.14))));
+      if (fighter)
+        applyPose(fighter, lerpPose(handsign, POSE_RELEASE, smooth(clamp01((t - 1.5) / 0.14))));
       auraO = 0.95;
       orbScale = 0.88 + k * 2.6;
       orbOpacity = Math.max(0, 0.9 - k * 1.4);
@@ -1140,7 +1173,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       shake = 0.022 * (1 - u * 0.4);
       roll = 0;
       const settleU = smooth(clamp01((t - 2.25) / 0.9));
-      applyPose(fighter, clamped(lerpPose(POSE_RELEASE, POSE_HERO, settleU), t, 0.7));
+      if (fighter) applyPose(fighter, clamped(lerpPose(POSE_RELEASE, POSE_HERO, settleU), t, 0.7));
       auraO = 0.8;
       casterLight.intensity = 36;
     } else {
@@ -1159,7 +1192,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       camTarget.lerpVectors(wideTarget, settleTarget, 0.22 + u * 0.78);
       fov = preset.wideFov - 1.4;
       shake = 0.012 * (1 - u * 0.5);
-      applyPose(fighter, clamped(POSE_HERO, t, 0.85));
+      if (fighter) applyPose(fighter, clamped(POSE_HERO, t, 0.85));
       auraO = 0.66 + Math.sin(t * 3.6) * 0.05;
       casterLight.intensity = 32;
     }
@@ -1215,7 +1248,12 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
 
   return {
     update,
-    dispose: () => disposeToonAssets(assets),
+    dispose: () => {
+      cancelled = true;
+      glbActor?.root.removeFromParent();
+      glbActor?.mixer.stopAllAction();
+      disposeToonAssets(assets);
+    },
   };
 }
 

@@ -982,7 +982,9 @@ export default function BotDraft() {
                     setBans(newBans);
                   }}
                   isReadOnly={(i) => i === 1}
-                  onBegin={() => setActiveOverlay('banToDraft')}
+                  onBegin={() =>
+                    setActiveOverlay(draftMode === 'gamble' ? 'startToDraft' : 'banToDraft')
+                  }
                 />
               </motion.div>
             )}
@@ -1155,6 +1157,7 @@ export default function BotDraft() {
             topEnglish="REJECTION PHASE"
             bottomPhase="PHASE 01"
             bottomTitle="BAN SELECTION"
+            names={players.map((p) => p.playerName || 'SORCERER')}
             onPhaseSwap={() => setDraftPhase('banning')}
             onComplete={() => setActiveOverlay(null)}
           />
@@ -1166,6 +1169,7 @@ export default function BotDraft() {
             topEnglish="DESTINY PHASE"
             bottomPhase="PHASE 02"
             bottomTitle="CURSED LOTTERY"
+            names={players.map((p) => p.playerName || 'SORCERER')}
             onPhaseSwap={() => setDraftPhase('drafting')}
             onComplete={() => setActiveOverlay(null)}
           />
@@ -1177,6 +1181,7 @@ export default function BotDraft() {
             topEnglish="DRAFT PHASE"
             bottomPhase="PHASE 02"
             bottomTitle="DRAFT SELECTION"
+            names={players.map((p) => p.playerName || 'SORCERER')}
             onPhaseSwap={() => setDraftPhase('drafting')}
             onComplete={() => setActiveOverlay(null)}
           />

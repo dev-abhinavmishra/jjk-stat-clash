@@ -27,6 +27,7 @@ import {
   smooth,
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
+import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 import {
   addGlowSprite,
   addGround,
@@ -46,6 +47,7 @@ const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface FaceoffPreset {
   names: [string, string];
   looks: [FighterOptions, FighterOptions];
+  glb: [GlbCharacterId, GlbCharacterId];
   accentA: string;
   accentB: string;
   bg: string;
@@ -58,6 +60,7 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
   'yuji-todo': {
     names: ['YUJI ITADORI', 'AOI TODO'],
     looks: [FIGHTER_PRESETS.yuji, FIGHTER_PRESETS.todo],
+    glb: ['yuji', 'todo'],
     accentA: '#ef3340',
     accentB: '#f5c451',
     bg: '#05060d',
@@ -68,6 +71,7 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
   'gojo-sukuna': {
     names: ['SATORU GOJO', 'RYOMEN SUKUNA'],
     looks: [FIGHTER_PRESETS.gojo, FIGHTER_PRESETS.sukuna],
+    glb: ['todo', 'yuji'],
     accentA: '#38bdf8',
     accentB: '#ef3340',
     bg: '#03040c',
@@ -78,6 +82,7 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
   'megumi-yuji': {
     names: ['MEGUMI FUSHIGURO', 'YUJI ITADORI'],
     looks: [FIGHTER_PRESETS.megumi, FIGHTER_PRESETS.yuji],
+    glb: ['hanami', 'yuji'],
     accentA: '#818cf8',
     accentB: '#ef3340',
     bg: '#04040c',
@@ -162,17 +167,59 @@ function setupFaceoff(
   glowB.position.set(1.8, 1.35, 1.1);
   scene.add(glowB);
 
-  // ---- Fighters ----
-  const fighterA = buildFighter(assets, preset.looks[0]);
-  const fighterB = buildFighter(assets, preset.looks[1]);
-  sceneRoot.add(fighterA.root, fighterB.root);
-
+  // ---- Fighters: real GLB actors (code-built rigs only if a GLB fails) ----
   const AX = -1.25;
   const BX = 1.25;
   const AZ = 0.15;
   const BZ = 0.05;
-  const topA = fighterA.height;
-  const topB = fighterB.height;
+  const topA = preset.glb[0] === 'todo' ? 1.82 : preset.glb[0] === 'hanami' ? 1.94 : 1.68;
+  const topB = preset.glb[1] === 'todo' ? 1.82 : preset.glb[1] === 'hanami' ? 1.94 : 1.68;
+  let fighterA: ReturnType<typeof buildFighter> | null = null;
+  let fighterB: ReturnType<typeof buildFighter> | null = null;
+  let glbA: GlbActor | null = null;
+  let glbB: GlbActor | null = null;
+  let cancelled = false;
+  const posA = new THREE.Vector3(AX, 0, AZ);
+  const posB = new THREE.Vector3(BX, 0, BZ);
+  const placeA = (x: number, y: number, z: number, yaw: number) => {
+    posA.set(x, y, z);
+    if (glbA) {
+      glbA.root.position.set(x, y, z);
+      glbA.root.rotation.y = yaw;
+    }
+    if (fighterA) placeRig(fighterA, x, y, z, yaw);
+  };
+  const placeB = (x: number, y: number, z: number, yaw: number) => {
+    posB.set(x, y, z);
+    if (glbB) {
+      glbB.root.position.set(x, y, z);
+      glbB.root.rotation.y = yaw;
+    }
+    if (fighterB) placeRig(fighterB, x, y, z, yaw);
+  };
+  const poseA = (pose: Parameters<typeof applyPose>[1]) => {
+    if (fighterA) applyPose(fighterA, pose);
+  };
+  const poseB = (pose: Parameters<typeof applyPose>[1]) => {
+    if (fighterB) applyPose(fighterB, pose);
+  };
+  const attachFallback = (side: 0 | 1) => {
+    if (cancelled) return;
+    if (side === 0 && !fighterA && !glbA) {
+      fighterA = buildFighter(assets, preset.looks[0]);
+      sceneRoot.add(fighterA.root);
+      fighterA.fistR.add(orbA);
+      orbA.position.set(0, 0, 0);
+      orbA.scale.setScalar(1);
+    }
+    if (side === 1 && !fighterB && !glbB) {
+      fighterB = buildFighter(assets, preset.looks[1]);
+      sceneRoot.add(fighterB.root);
+      fighterB.fistR.add(orbB);
+      orbB.position.set(0, 0, 0);
+      orbB.scale.setScalar(1);
+    }
+  };
 
   // Aura glow planes + ground pools per fighter
   const auraA = addGlowSprite(sceneRoot, assets, {
@@ -234,8 +281,33 @@ function setupFaceoff(
   const orbB = new THREE.Mesh(orbGeo, orbMatB);
   orbA.visible = false;
   orbB.visible = false;
-  fighterA.fistR.add(orbA);
-  fighterB.fistR.add(orbB);
+  const attachOrb = (actor: GlbActor, orb: THREE.Mesh) => {
+    const hand = actor.getBone('RightHand');
+    if (hand) {
+      hand.add(orb);
+      orb.position.set(0, 0.09, 0);
+      orb.scale.setScalar(0.78);
+    }
+  };
+  ([0, 1] as const).forEach((side) => {
+    createGlbActor(preset.glb[side])
+      .then((actor) => {
+        if (cancelled) return;
+        actor.setExpression({ angry: 0.8 });
+        actor.play('idle', { loop: true, fade: 0 });
+        sceneRoot.add(actor.root);
+        if (side === 0) {
+          glbA = actor;
+          attachOrb(actor, orbA);
+          placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+        } else {
+          glbB = actor;
+          attachOrb(actor, orbB);
+          placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+        }
+      })
+      .catch(() => attachFallback(side));
+  });
 
   // Clash smear + shock rings
   const smear = addSlashArc(sceneRoot, '#ff3b30', {
@@ -271,8 +343,25 @@ function setupFaceoff(
   });
   sceneRoot.add(embersRed.points, embersBlue.points, embersDust.points);
 
-  const update = (t: number, _dt: number, low: boolean) => {
+  const update = (t: number, dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
+    glbA?.update(dt);
+    glbB?.update(dt);
+    if (glbA) {
+      if (t < 1.1) glbA.play('idle', { loop: true, fade: 0.14 });
+      else if (t < 1.16) glbA.play('fighting_idle', { loop: true, fade: 0.12 });
+      else if (t < 1.82) glbA.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
+      else if (t < 3.33) glbA.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < 3.575) glbA.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
+      else glbA.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
+    }
+    if (glbB) {
+      if (t < 1.88) glbB.play('idle', { loop: true, fade: 0.14 });
+      else if (t < 2.52) glbB.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
+      else if (t < 3.33) glbB.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < 3.575) glbB.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
+      else glbB.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
+    }
     // Low quality (device tier or frame-guard drop): half the aura embers,
     // no dust field and no additive glow planes.
     const emberDraw = low ? Math.ceil(emberCount / 2) : emberCount;
@@ -321,10 +410,10 @@ function setupFaceoff(
       camTarget.set(0, 1.45, -0.1);
       fov = 40 - u * 2.5;
       shake = 0.008;
-      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
-      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      applyPose(fighterA, lerpPose(idleA, guardA, smooth(t / 0.7)));
-      applyPose(fighterB, lerpPose(idleB, guardB, smooth(t / 0.7)));
+      placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      poseA(lerpPose(idleA, guardA, smooth(t / 0.7)));
+      poseB(lerpPose(idleB, guardB, smooth(t / 0.7)));
     } else if (t < 1.82) {
       // Snap punch-in on fighter A.
       phase = 'p1';
@@ -337,11 +426,11 @@ function setupFaceoff(
       fov = 33;
       shake = 0.014 + zoom * 0.012;
       roll = -0.02 + zoom * 0.015;
-      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
-      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
       const power = lerpPose(guardA, POSE_POWER, smooth(clamp01((t - 1.16) / 0.3)));
-      applyPose(fighterA, clamped(power, t, 1.3));
-      applyPose(fighterB, guardB);
+      poseA(clamped(power, t, 1.3));
+      poseB(guardB);
       auraAO = 0.38 + smooth(clamp01((t - 1.16) / 0.34)) * 0.4 + Math.sin(t * 14) * 0.04;
       orbA.visible = t > 1.3;
       if (orbA.visible) orbA.scale.setScalar(0.75 + Math.sin(t * 24) * 0.16 + u * 0.35);
@@ -358,11 +447,11 @@ function setupFaceoff(
       fov = 33;
       shake = 0.014 + zoom * 0.012;
       roll = 0.02 - zoom * 0.015;
-      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
-      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      applyPose(fighterA, guardA);
+      placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      poseA(guardA);
       const power = lerpPose(guardB, POSE_POWER, smooth(clamp01((t - 1.88) / 0.3)));
-      applyPose(fighterB, clamped(power, t + 0.5, 1.3));
+      poseB(clamped(power, t + 0.5, 1.3));
       auraBO = 0.38 + smooth(clamp01((t - 1.88) / 0.34)) * 0.4 + Math.sin(t * 14 + 1) * 0.04;
       orbB.visible = t > 2.0;
       if (orbB.visible) orbB.scale.setScalar(0.75 + Math.sin(t * 24 + 1) * 0.16 + u * 0.35);
@@ -379,10 +468,10 @@ function setupFaceoff(
       fov = 37;
       shake = 0.015 + u * 0.025;
       roll = Math.sin(t * 34) * 0.008;
-      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(0, 0, 0.1), 1.2));
-      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(0, 0, 0.1), 1.2));
-      applyPose(fighterA, lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
-      applyPose(fighterB, lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
+      placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(0, 0, 0.1), 1.2));
+      placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(0, 0, 0.1), 1.2));
+      poseA(lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
+      poseB(lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
       orbA.visible = true;
       orbB.visible = true;
       orbA.scale.setScalar(1.15 + Math.sin(t * 26) * 0.18);
@@ -402,8 +491,8 @@ function setupFaceoff(
       const hit = clamp01((u - 0.36) / 0.64);
       const ax = AX + (Math.abs(AX) - 0.2) * dash;
       const bx = BX - (Math.abs(BX) - 0.2) * dash;
-      placeRig(fighterA, ax, 0, AZ, faceYaw(v3(ax, 0, AZ), v3(0, 0, 0.15), 1.1));
-      placeRig(fighterB, bx, 0, BZ, faceYaw(v3(bx, 0, BZ), v3(0, 0, 0.15), 1.1));
+      placeA(ax, 0, AZ, faceYaw(v3(ax, 0, AZ), v3(0, 0, 0.15), 1.1));
+      placeB(bx, 0, BZ, faceYaw(v3(bx, 0, BZ), v3(0, 0, 0.15), 1.1));
       const aPose =
         dash < 1
           ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
@@ -412,8 +501,8 @@ function setupFaceoff(
         dash < 1
           ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
           : lerpPose(POSE_DASH, POSE_PUNCH, smooth(hit * 5));
-      applyPose(fighterA, aPose);
-      applyPose(fighterB, bPose);
+      poseA(aPose);
+      poseB(bPose);
       orbA.visible = dash < 1;
       orbB.visible = dash < 1;
       auraAO = 0.8;
@@ -452,13 +541,13 @@ function setupFaceoff(
 
     auraA.material.opacity = auraAO;
     auraB.material.opacity = auraBO;
-    auraA.position.set(fighterA.root.position.x, 1.15, fighterA.root.position.z - 0.5);
-    auraB.position.set(fighterB.root.position.x, 1.15, fighterB.root.position.z - 0.5);
+    auraA.position.set(posA.x, 1.15, posA.z - 0.5);
+    auraB.position.set(posB.x, 1.15, posB.z - 0.5);
     const auraScale = 1 + Math.sin(t * 5.2) * 0.05;
     auraA.scale.set(auraScale, auraScale, 1);
     auraB.scale.set(auraScale, auraScale, 1);
-    poolA.position.x = fighterA.root.position.x;
-    poolB.position.x = fighterB.root.position.x;
+    poolA.position.x = posA.x;
+    poolB.position.x = posB.x;
 
     // Camera
     const aspect = camera.aspect || 1;
@@ -486,7 +575,14 @@ function setupFaceoff(
 
   return {
     update,
-    dispose: () => disposeToonAssets(assets),
+    dispose: () => {
+      cancelled = true;
+      glbA?.root.removeFromParent();
+      glbB?.root.removeFromParent();
+      glbA?.mixer.stopAllAction();
+      glbB?.mixer.stopAllAction();
+      disposeToonAssets(assets);
+    },
   };
 }
 

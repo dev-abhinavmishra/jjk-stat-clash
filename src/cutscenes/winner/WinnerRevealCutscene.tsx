@@ -21,6 +21,7 @@ import {
   smooth,
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
+import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 import {
   addGlowSprite,
   addGround,
@@ -46,6 +47,7 @@ interface WinnerPreset {
   ground: string;
   moon: string;
   fighter: FighterOptions;
+  glb: GlbCharacterId;
   emberColors: number[];
   chipColors: number[];
 }
@@ -60,6 +62,7 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
     ground: '#120c16',
     moon: '#f8dc98',
     fighter: FIGHTER_PRESETS.yuji,
+    glb: 'yuji',
     emberColors: [0xf5c451, 0xef3340, 0xfff0c8],
     chipColors: [0xf5c451, 0xef3340, 0xfff3d0],
   },
@@ -72,6 +75,7 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
     ground: '#0a1222',
     moon: '#d6e8ff',
     fighter: FIGHTER_PRESETS.gojo,
+    glb: 'todo',
     emberColors: [0xe0f2fe, 0x38bdf8, 0xffffff],
     chipColors: [0xe0f2fe, 0x38bdf8, 0xffffff],
   },
@@ -84,6 +88,7 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
     ground: '#15100c',
     moon: '#ffe6a8',
     fighter: FIGHTER_PRESETS.hakari,
+    glb: 'hanami',
     emberColors: [0xf5c451, 0x4ade80, 0xfff3d0],
     chipColors: [0xf5c451, 0x4ade80, 0xfff3d0],
   },
@@ -185,11 +190,29 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
   });
   daisGlow.rotation.x = -Math.PI / 2;
 
-  // ---- Hero ----
-  const hero = buildFighter(assets, preset.fighter);
-  hero.root.position.set(0, 0.24, 0.2);
-  hero.root.rotation.y = 0.12;
-  sceneRoot.add(hero.root);
+  // ---- Hero: real GLB character (falls back to the code-built rig on load error) ----
+  let hero: ReturnType<typeof buildFighter> | null = null;
+  let glbActor: GlbActor | null = null;
+  let cancelled = false;
+  const attachFallback = () => {
+    if (cancelled || hero || glbActor) return;
+    hero = buildFighter(assets, preset.fighter);
+    hero.root.position.set(0, 0.24, 0.2);
+    hero.root.rotation.y = 0.12;
+    sceneRoot.add(hero.root);
+  };
+  createGlbActor(preset.glb)
+    .then((actor) => {
+      if (cancelled) return;
+      glbActor = actor;
+      actor.root.position.set(0, 0.24, 0.2);
+      actor.root.rotation.y = 0.16;
+      actor.root.scale.setScalar(1.04);
+      actor.setExpression({ angry: 0.75, look_up: 0.15 });
+      actor.play('idle', { loop: true, fade: 0 });
+      sceneRoot.add(actor.root);
+    })
+    .catch(attachFallback);
 
   const aura = addGlowSprite(sceneRoot, assets, {
     color: preset.accent,
@@ -365,8 +388,17 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
   const heroBaseY = 0.24;
   const dummy = new THREE.Object3D();
 
-  const update = (t: number, _dt: number, low: boolean) => {
+  const update = (t: number, dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
+    glbActor?.update(dt);
+    // Clip direction for the GLB winner.
+    const glb = glbActor;
+    if (glb) {
+      if (t < 0.55) glb.play('idle', { loop: true, fade: 0.12 });
+      else if (t < 1.0) glb.play('power_up', { loop: false, fade: 0.12, timeScale: 0.85 });
+      else if (t < 1.72) glb.play('victory', { loop: false, fade: 0.08, timeScale: 1.18 });
+      else glb.play('victory', { loop: false, fade: 0.12, timeScale: 0.62 });
+    }
     // Low quality (device tier or frame-guard drop): drop particles and glows.
     embers.points.visible = !low;
     flakes.visible = !low;
@@ -402,10 +434,11 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       camTarget.set(0, 1.56 + u * 0.1, 0.32);
       fov = 33 + u;
       shake = 0.009;
-      applyPose(
-        hero,
-        lerpPose(clamped(POSE_DODGE, t, 0.6), idleHero, smooth(clamp01((t - 0.08) / 0.82)))
-      );
+      if (hero)
+        applyPose(
+          hero,
+          lerpPose(clamped(POSE_DODGE, t, 0.6), idleHero, smooth(clamp01((t - 0.08) / 0.82)))
+        );
       auraO = 0.2 + u * 0.28;
       haloScale = 0.3 + u * 0.18;
       haloO = 0.08 + u * 0.16;
@@ -423,7 +456,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       fov = 35;
       shake = 0.09 * (1 - u * 0.55);
       roll = 0.028 * (1 - u * 0.6);
-      applyPose(hero, clamped(POSE_HERO, t, 1.0));
+      if (hero) applyPose(hero, clamped(POSE_HERO, t, 1.0));
       auraO = 0.72;
       haloScale = 0.48 + k * 1.02;
       haloO = 0.95;
@@ -450,7 +483,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       camTarget.set(0, 1.5, 0.22);
       fov = 36;
       shake = 0.01;
-      applyPose(hero, idleHero);
+      if (hero) applyPose(hero, idleHero);
       auraO = 0.62 + Math.sin(t * 3.8) * 0.05;
       haloScale = 1.5 + Math.sin(t * 2.6) * 0.025;
       haloO = 0.85;
@@ -467,7 +500,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       camTarget.set(0, 1.58, 0.28);
       fov = 35.4;
       shake = 0.008;
-      applyPose(hero, clamped(POSE_HERO, t, 0.9));
+      if (hero) applyPose(hero, clamped(POSE_HERO, t, 0.9));
       auraO = 0.64 + Math.sin(t * 3.6) * 0.05;
       haloScale = 1.52 + Math.sin(t * 2.4) * 0.03;
       haloO = 0.88;
@@ -476,7 +509,8 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     }
 
     // Hero root settles upright with the pose.
-    hero.root.position.y = heroBaseY;
+    if (hero) hero.root.position.y = heroBaseY;
+    if (glb) glb.root.position.y = heroBaseY + Math.sin(t * 2.1) * 0.008;
 
     // Halo + rays
     halo.rotation.z = t * 0.28;
@@ -544,7 +578,12 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
 
   return {
     update,
-    dispose: () => disposeToonAssets(assets),
+    dispose: () => {
+      cancelled = true;
+      glbActor?.root.removeFromParent();
+      glbActor?.mixer.stopAllAction();
+      disposeToonAssets(assets);
+    },
   };
 }
 

@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { LegacyPhaseTransition } from './PhaseTransitionLegacy';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
+import { PHASE_TIMINGS, pickPhaseVariant } from '../cutscenes/phaseTransition/timings';
 
 const PhaseTransitionCutscene = lazy(
   () => import('../cutscenes/phaseTransition/PhaseTransitionCutscene')
@@ -14,22 +15,12 @@ interface PhaseTransitionProps {
   topEnglish: string;
   bottomPhase: string;
   bottomTitle: string;
+  /** Player display names burned into the transition typography. */
+  names?: string[];
 }
 
-/** Background swap happens under cover of the 3D impact flash. */
-const SWAP_AT_MS = 1500;
 /** If the lazy chunk has not arrived after this long, use the classic overlay. */
 const LOAD_TIMEOUT_MS = 7000;
-
-type PhaseVariant = 'seal' | 'draft' | 'lottery';
-
-function pickVariant(topKanji: string, topEnglish: string, bottomTitle: string): PhaseVariant {
-  const hay = `${topKanji} ${topEnglish} ${bottomTitle}`.toLowerCase();
-  if (/lottery|運命|抽/.test(hay)) return 'lottery';
-  if (/draft|選別|選定/.test(hay)) return 'draft';
-  if (/ban|封印|拒否|seal/.test(hay)) return 'seal';
-  return 'seal';
-}
 
 function LoadProbe({ onLoad }: { onLoad: () => void }) {
   useEffect(() => {
@@ -46,7 +37,7 @@ function LoadProbe({ onLoad }: { onLoad: () => void }) {
  *   the original TransitionFX overlay, so the draft flow never blocks.
  */
 export function PhaseTransition(props: PhaseTransitionProps) {
-  const { onPhaseSwap, onComplete, topKanji, topEnglish, bottomPhase, bottomTitle } = props;
+  const { onPhaseSwap, onComplete, topKanji, topEnglish, bottomPhase, bottomTitle, names } = props;
   const enabled = useMemo(() => canAutoPlayCutscenes(), []);
   const [fallback, setFallback] = useState(!enabled);
   const [loaded, setLoaded] = useState(false);
@@ -57,6 +48,9 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   const completeRef = useRef(onComplete);
   swapRef.current = onPhaseSwap;
   completeRef.current = onComplete;
+
+  const variant = pickPhaseVariant(topKanji, topEnglish, bottomTitle);
+  const timing = PHASE_TIMINGS[variant];
 
   const callSwap = useCallback(() => {
     if (swappedRef.current) return;
@@ -75,14 +69,14 @@ export function PhaseTransition(props: PhaseTransitionProps) {
 
   const markLoaded = useCallback(() => setLoaded(true), []);
 
-  // Swap the draft phase underneath the cutscene at the impact beat.
+  // Swap the draft phase underneath the cutscene at each variant's impact beat.
   useEffect(() => {
     if (!enabled || fallback) return;
     const timer = window.setTimeout(() => {
       if (!firedRef.current) callSwap();
-    }, SWAP_AT_MS);
+    }, timing.swapAt * 1000);
     return () => window.clearTimeout(timer);
-  }, [enabled, fallback, callSwap]);
+  }, [enabled, fallback, callSwap, timing.swapAt]);
 
   // Never hang on a slow or broken lazy chunk.
   useEffect(() => {
@@ -97,8 +91,6 @@ export function PhaseTransition(props: PhaseTransitionProps) {
     return <LegacyPhaseTransition {...props} />;
   }
 
-  const variant = pickVariant(topKanji, topEnglish, bottomTitle);
-
   return (
     <CutsceneBoundary onError={() => setFallback(true)}>
       <Suspense fallback={<div className="fixed inset-0 z-[100] bg-black" aria-hidden="true" />}>
@@ -109,6 +101,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
           eyebrow={`${topEnglish} // ${bottomPhase}`}
           title={bottomTitle}
           subtitle={`${bottomPhase} // ${topEnglish}`}
+          names={names}
           onClose={() => finishRef.current()}
         />
       </Suspense>

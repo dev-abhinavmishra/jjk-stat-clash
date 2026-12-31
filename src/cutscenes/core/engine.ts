@@ -141,22 +141,20 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     cancelAnimationFrame(this.raf);
     this.resizeObserver?.disconnect();
 
+    const disposeMaterial = (m: THREE.Material) => {
+      // Shared GLB materials/textures stay cached for the next cutscene.
+      if (m.userData?.cutsceneShared) return;
+      const map = (m as THREE.MeshBasicMaterial).map;
+      if (map && !map.userData?.cutsceneShared) map.dispose();
+      m.dispose();
+    };
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
-      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.geometry && !mesh.geometry.userData?.cutsceneShared) mesh.geometry.dispose();
       const material = (mesh as unknown as { material?: THREE.Material | THREE.Material[] })
         .material;
-      if (Array.isArray(material)) {
-        material.forEach((m) => {
-          const map = (m as THREE.MeshBasicMaterial).map;
-          map?.dispose();
-          m.dispose();
-        });
-      } else if (material) {
-        const map = (material as THREE.MeshBasicMaterial).map;
-        map?.dispose();
-        material.dispose();
-      }
+      if (Array.isArray(material)) material.forEach(disposeMaterial);
+      else if (material) disposeMaterial(material);
     });
     try {
       this.hooks.dispose?.();

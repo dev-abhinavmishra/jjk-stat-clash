@@ -20,6 +20,33 @@ import {
 } from './characters';
 import { buildStage, type StageRig } from './stage';
 import { cutscenePixelRatio, isLowEndDevice } from '../core/quality';
+import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
+
+type BfActor = CharacterRig & { glb: GlbActor | null };
+
+function makeGlbSlot(): BfActor {
+  const make = () => new THREE.Group();
+  const root = new THREE.Group();
+  const rig = new THREE.Group();
+  root.add(rig);
+  return {
+    root,
+    rig,
+    hips: make(),
+    torso: make(),
+    head: make(),
+    armL: make(),
+    armR: make(),
+    foreL: make(),
+    foreR: make(),
+    legL: make(),
+    legR: make(),
+    shinL: make(),
+    shinR: make(),
+    fistR: new THREE.Object3D(),
+    glb: null,
+  };
+}
 
 const HANAMI_START_X = 2.85;
 const HANAMI_ATTACK_X = 2.35;
@@ -440,9 +467,9 @@ export class BlackFlashEngine {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly shared: SharedAssets;
   private readonly stage: StageRig;
-  private readonly yuji: CharacterRig;
-  private readonly todo: CharacterRig;
-  private readonly hanami: CharacterRig;
+  private yuji: BfActor;
+  private todo: BfActor;
+  private hanami: BfActor;
   private readonly timeline: BlackFlashTimeline;
   private readonly total: number;
   private readonly onState: (state: BlackFlashOverlayState) => void;
@@ -496,10 +523,47 @@ export class BlackFlashEngine {
     this.shared = createSharedAssets();
     this.stage = buildStage(this.shared, this.scene);
 
-    this.yuji = buildYuji(this.shared);
-    this.todo = buildTodo(this.shared);
-    this.hanami = buildHanami(this.shared);
+    // Real GLB actors with code-built rigs as an automatic fallback.
+    this.yuji = makeGlbSlot();
+    this.todo = makeGlbSlot();
+    this.hanami = makeGlbSlot();
     this.scene.add(this.yuji.root, this.todo.root, this.hanami.root);
+    const slots: Record<GlbCharacterId, BfActor> = {
+      yuji: this.yuji,
+      todo: this.todo,
+      hanami: this.hanami,
+    };
+    (['yuji', 'todo', 'hanami'] as GlbCharacterId[]).forEach((id) => {
+      const fallback = () => {
+        if (this.disposed || slots[id].glb) return;
+        const rig =
+          id === 'yuji'
+            ? buildYuji(this.shared)
+            : id === 'todo'
+              ? buildTodo(this.shared)
+              : buildHanami(this.shared);
+        const slot = slots[id];
+        slot.root.removeFromParent();
+        this.scene.add(rig.root);
+        const replacement: BfActor = { ...rig, glb: null };
+        slots[id] = replacement;
+        if (id === 'yuji') this.yuji = replacement;
+        else if (id === 'todo') this.todo = replacement;
+        else this.hanami = replacement;
+      };
+      createGlbActor(id, { glow: 0.78 })
+        .then((actor) => {
+          if (this.disposed || slots[id].glb) return;
+          const slot = slots[id];
+          actor.setExpression({ angry: id === 'hanami' ? 0.85 : 0.95 });
+          actor.play('fighting_idle', { loop: true, fade: 0 });
+          slot.rig.add(actor.root);
+          slot.glb = actor;
+          const hand = actor.getBone('RightHand');
+          if (hand) slot.fistR = hand;
+        })
+        .catch(fallback);
+    });
 
     this.resize();
     if (typeof ResizeObserver !== 'undefined') {
@@ -535,23 +599,21 @@ export class BlackFlashEngine {
     cancelAnimationFrame(this.raf);
     this.resizeObserver?.disconnect();
 
+    const disposeMaterial = (m: THREE.Material) => {
+      if (m.userData?.cutsceneShared) return;
+      const map = (m as THREE.MeshBasicMaterial).map;
+      if (map && !map.userData?.cutsceneShared) map.dispose();
+      m.dispose();
+    };
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
-      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.geometry && !mesh.geometry.userData?.cutsceneShared) mesh.geometry.dispose();
       const material = (mesh as unknown as { material?: THREE.Material | THREE.Material[] })
         .material;
-      if (Array.isArray(material)) {
-        material.forEach((m) => {
-          const map = (m as THREE.MeshBasicMaterial).map;
-          map?.dispose();
-          m.dispose();
-        });
-      } else if (material) {
-        const map = (material as THREE.MeshBasicMaterial).map;
-        map?.dispose();
-        material.dispose();
-      }
+      if (Array.isArray(material)) material.forEach(disposeMaterial);
+      else if (material) disposeMaterial(material);
     });
+    for (const slot of [this.yuji, this.todo, this.hanami]) slot.glb?.mixer.stopAllAction();
     disposeSharedAssets(this.shared);
     this.renderer.dispose();
     // Release the GL context immediately so repeated preview plays cannot
@@ -617,12 +679,12 @@ export class BlackFlashEngine {
       if (this.elapsed >= this.timeline.duration) {
         this.elapsed = this.timeline.duration;
         this.running = false;
-        this.update(this.elapsed);
+        this.update(this.elapsed, dt);
         this.safeRender();
         this.onFinish();
         return;
       }
-      this.update(this.elapsed);
+      this.update(this.elapsed, dt);
       this.safeRender();
     } catch (error) {
       console.warn('Black Flash cutscene stopped:', error);
@@ -641,6 +703,13 @@ export class BlackFlashEngine {
   }
 
   private applyPose(rig: CharacterRig, pose: Pose): void {
+    const glb = (rig as BfActor).glb;
+    if (glb) {
+      // Clips drive the skeleton; keep only a touch of whole-body lean/bob.
+      rig.rig.position.y = pose.rigY * 0.3;
+      rig.rig.rotation.set(pose.rigRX * 0.2, 0, pose.rigRZ * 0.2);
+      return;
+    }
     rig.rig.position.y = pose.rigY;
     rig.rig.rotation.set(pose.rigRX, 0, pose.rigRZ);
     rig.torso.rotation.set(pose.torsoX, pose.torsoY, pose.torsoZ);
@@ -677,8 +746,74 @@ export class BlackFlashEngine {
     for (const core of this.stage.swapCores) core.visible = false;
   }
 
-  private update(t: number): void {
+  private directClips(t: number): void {
+    const tl = this.timeline;
+    const y = this.yuji.glb;
+    const to = this.todo.glb;
+    const h = this.hanami.glb;
+    if (t < tl.introEnd) {
+      y?.play('fighting_idle', { loop: true });
+      to?.play('idle_fold_arms', { loop: true });
+      h?.play('fighting_idle', { loop: true });
+      return;
+    }
+    if (t < tl.attackEnd) {
+      const u = clamp01((t - tl.attackStart) / 0.95);
+      h?.play('sword_attack', { loop: false, fade: 0.08, timeScale: 2.0 });
+      if (u < 0.3) y?.play('fighting_idle', { loop: true });
+      else if (u < 0.82) y?.play('dodge_back', { loop: false, fade: 0.06, timeScale: 1.05 });
+      else y?.play('fighting_idle', { loop: true, fade: 0.15 });
+      to?.play('idle_fold_arms', { loop: true });
+      return;
+    }
+    if (t < tl.outroStart) {
+      const ev = tl.events.find((e) => t >= e.start && t < e.recoverEnd) as
+        BlackFlashEvent | undefined;
+      if (!ev) return;
+      const finalHit = ev.index === tl.hits;
+      if (ev.swapStart !== null && t < ev.strikeStart) {
+        to?.play('two_hand_blast', { loop: false, fade: 0.05, timeScale: 1.35 });
+        y?.play('fighting_idle', { loop: true, fade: 0.12 });
+        h?.play('fighting_idle', { loop: true, fade: 0.12 });
+        return;
+      }
+      if (t < ev.impactStart) {
+        to?.play('idle_fold_arms', { loop: true, fade: 0.14 });
+        h?.play('fighting_idle', { loop: true });
+        if (t < ev.dashStart) {
+          y?.play('fighting_idle', { loop: true });
+        } else {
+          const dashU = clamp01((t - ev.dashStart) / (ev.dashEnd - ev.dashStart));
+          if (dashU < 0.6) y?.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.15 });
+          else y?.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.55 });
+        }
+        return;
+      }
+      if (t < ev.impactEnd) {
+        y?.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.55 });
+        h?.play('hit_chest', { loop: false, fade: 0.04, timeScale: 0.9 });
+        to?.play('idle_fold_arms', { loop: true });
+        return;
+      }
+      to?.play('idle_fold_arms', { loop: true });
+      if (finalHit) h?.play('hit_knockback', { loop: false, fade: 0.08, timeScale: 1.2 });
+      else h?.play('fighting_idle', { loop: true, fade: 0.22 });
+      y?.play('fighting_idle', { loop: true, fade: 0.16 });
+      return;
+    }
+    const u = t - tl.outroStart;
+    h?.play('hit_knockback', { loop: false, fade: 0.08, timeScale: 1.05 });
+    to?.play('idle_fold_arms', { loop: true });
+    if (u < 0.42) y?.play('fighting_idle', { loop: true });
+    else y?.play('victory', { loop: false, fade: 0.12, timeScale: 0.95 });
+  }
+
+  private update(t: number, dt = 0): void {
     updateSharedTime(this.shared, t, this.lowQuality);
+    this.yuji.glb?.update(dt);
+    this.todo.glb?.update(dt);
+    this.hanami.glb?.update(dt);
+    this.directClips(t);
     const tl = this.timeline;
     const stage = this.stage;
     const yuji = this.yuji;

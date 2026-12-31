@@ -1404,11 +1404,12 @@ export default function LocalDraft() {
       <AnimatePresence>
         {activeOverlay === 'ban' && (
           <PhaseTransition
-            key="toDraft"
-            topKanji="選別開始"
-            topEnglish="Drafting Phase"
+            key={draftMode === 'gamble' ? 'toLottery' : 'toDraft'}
+            topKanji={draftMode === 'gamble' ? '運命' : '選別開始'}
+            topEnglish={draftMode === 'gamble' ? 'Destiny Phase' : 'Drafting Phase'}
             bottomPhase="Phase 2"
-            bottomTitle="COMMENCE DRAFTING"
+            bottomTitle={draftMode === 'gamble' ? 'CURSED LOTTERY' : 'COMMENCE DRAFTING'}
+            names={players.map((p) => p.playerName || 'SORCERER')}
             onPhaseSwap={() => setDraftPhase('drafting')}
             onComplete={() => setActiveOverlay(null)}
           />
@@ -1428,6 +1429,7 @@ export default function LocalDraft() {
             topEnglish="Banning Phase"
             bottomPhase="Phase 1"
             bottomTitle="COMMENCE SEALING"
+            names={players.map((p) => p.playerName || 'SORCERER')}
             onPhaseSwap={() => setDraftPhase('banning')}
             onComplete={() => setActiveOverlay(null)}
           />
