@@ -1,17 +1,17 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Film, Lock, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, Film, Play, Sparkles } from 'lucide-react';
 import { CUTSCENES } from '../cutscenes/registry';
 import { isWebGLAvailable, prefersReducedMotion } from '../cutscenes/utils';
-import type { CutsceneDefinition } from '../cutscenes/types';
+import type { CutsceneDefinition, CutscenePickerOption, CutsceneProps } from '../cutscenes/types';
 
 function CutsceneHost({
   definition,
-  hits,
+  props,
   onClose,
 }: {
   definition: CutsceneDefinition;
-  hits?: number;
+  props: Partial<Omit<CutsceneProps, 'onClose'>>;
   onClose: () => void;
 }) {
   const Component = useMemo(() => {
@@ -31,17 +31,21 @@ function CutsceneHost({
         </div>
       }
     >
-      <Component hits={hits} onClose={onClose} />
+      <Component {...props} onClose={onClose} />
     </Suspense>
   );
 }
 
 export default function CutscenesPage() {
   const navigate = useNavigate();
-  const [hits, setHits] = useState(3);
-  const [active, setActive] = useState<{ id: string; hits: number; nonce: number } | null>(null);
   const [webgl, setWebgl] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [selected, setSelected] = useState<Record<string, string>>(() =>
+    Object.fromEntries(CUTSCENES.map((c) => [c.id, c.options?.[0]?.id ?? 'default']))
+  );
+  const [active, setActive] = useState<{ id: string; optionId: string; nonce: number } | null>(
+    null
+  );
 
   useEffect(() => {
     setWebgl(isWebGLAvailable());
@@ -49,13 +53,21 @@ export default function CutscenesPage() {
   }, []);
 
   const activeDefinition = active ? CUTSCENES.find((c) => c.id === active.id) : undefined;
+  const activeOption: CutscenePickerOption | undefined = activeDefinition?.options?.find(
+    (o) => o.id === active?.optionId
+  );
+
+  const pick = (id: string, optionId: string) => {
+    if (webgl === false) return;
+    setActive({ id, optionId, nonce: Date.now() });
+  };
 
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans relative overflow-hidden">
       <title>Cutscene Archive | JJK Stat Clash</title>
       <meta
         name="description"
-        content="Preview the code-made 3D anime cutscenes of JJK Stat Clash, starting with the Black Flash cutscene."
+        content="Preview every code-made 3D anime cutscene of JJK Stat Clash: Black Flash, clash face-off, phase transitions, domain expansion, winner reveal and site intro."
       />
 
       {/* Atmosphere */}
@@ -87,15 +99,17 @@ export default function CutscenesPage() {
             </span>
           </h1>
           <p className="mt-5 max-w-2xl text-sm md:text-[15px] leading-relaxed text-zinc-400">
-            Code-made, cel-shaded 3D anime cutscenes. Characters are built from geometry inside
-            Three.js, with ink outlines, manga impact frames, speed lines and film-style camera
-            work. No external models or asset downloads.
+            Six code-made, cel-shaded 3D anime cutscenes. Characters, stages and effects are built
+            from geometry inside Three.js, with wobbling ink outlines, manga impact frames,
+            hand-drawn speed lines, smear arcs and film-style camera work. No external models or
+            asset downloads.
           </p>
           {(webgl === false || reducedMotion) && (
             <div className="mt-5 inline-flex flex-wrap items-center gap-x-4 gap-y-1 bg-zinc-900/70 border border-zinc-800 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
               {webgl === false && (
                 <span className="text-red-400">
-                  WebGL is not available · 3D cutscenes cannot start
+                  WebGL is not available · 3D cutscenes cannot start · in-game falls back to the
+                  classic transitions
                 </span>
               )}
               {reducedMotion && (
@@ -108,15 +122,18 @@ export default function CutscenesPage() {
           )}
         </header>
 
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section className="grid grid-cols-1 gap-5">
           {CUTSCENES.map((cutscene) => {
             const ready = cutscene.status === 'ready' && !!cutscene.load;
+            const options = cutscene.options ?? [];
+            const currentOptionId = selected[cutscene.id] ?? options[0]?.id ?? 'default';
+            const currentOption = options.find((o) => o.id === currentOptionId) ?? options[0];
             return (
               <article
                 key={cutscene.id}
                 className={`relative overflow-hidden rounded-2xl border p-6 md:p-7 backdrop-blur-sm transition-colors ${
                   ready
-                    ? 'lg:col-span-2 bg-zinc-950/80 border-red-900/50 hover:border-red-500/60 shadow-[0_0_50px_rgba(220,38,38,0.08)]'
+                    ? 'bg-zinc-950/80 border-red-900/50 hover:border-red-500/60 shadow-[0_0_50px_rgba(220,38,38,0.08)]'
                     : 'bg-zinc-950/50 border-zinc-800/80'
                 }`}
               >
@@ -171,38 +188,42 @@ export default function CutscenesPage() {
                     )}
 
                     {ready && (
-                      <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-zinc-500 mr-1">
-                            Black Flashes
-                          </span>
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <button
-                              key={n}
-                              onClick={() => setHits(n)}
-                              aria-pressed={hits === n}
-                              className={`w-9 h-9 rounded-lg font-display font-black text-sm border transition-all ${
-                                hits === n
-                                  ? 'bg-red-600 border-red-400 text-white shadow-[0_0_18px_rgba(220,38,38,0.45)] scale-105'
-                                  : 'bg-zinc-900/70 border-zinc-700 text-zinc-400 hover:border-red-500/60 hover:text-white'
-                              }`}
-                            >
-                              {n}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="mt-6 flex flex-col xl:flex-row xl:items-center gap-4">
+                        {options.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-zinc-500 mr-1">
+                              {cutscene.pickerLabel ?? 'Variant'}
+                            </span>
+                            {options.map((option) => {
+                              const isSelected = option.id === currentOptionId;
+                              return (
+                                <button
+                                  key={option.id}
+                                  onClick={() =>
+                                    setSelected((prev) => ({ ...prev, [cutscene.id]: option.id }))
+                                  }
+                                  aria-pressed={isSelected}
+                                  className={`min-w-9 h-9 px-3 rounded-lg font-mono font-bold text-[10px] uppercase tracking-[0.12em] border transition-all ${
+                                    isSelected
+                                      ? 'bg-red-600 border-red-400 text-white shadow-[0_0_18px_rgba(220,38,38,0.45)] scale-105'
+                                      : 'bg-zinc-900/70 border-zinc-700 text-zinc-400 hover:border-red-500/60 hover:text-white'
+                                  }`}
+                                >
+                                  {option.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                         <button
-                          onClick={() => {
-                            if (webgl === false) return;
-                            setActive({ id: cutscene.id, hits, nonce: Date.now() });
-                          }}
+                          onClick={() => pick(cutscene.id, currentOption?.id ?? 'default')}
                           disabled={webgl === false}
                           title={
                             webgl === false
                               ? 'WebGL is not available on this device'
-                              : 'Play the Black Flash cutscene'
+                              : `Play ${cutscene.title}${currentOption ? ` — ${currentOption.label}` : ''}`
                           }
-                          className="sm:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all shadow-[0_0_30px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:from-red-600 disabled:hover:to-red-700"
+                          className="xl:ml-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-display font-black text-sm uppercase tracking-[0.24em] transition-all shadow-[0_0_30px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:from-red-600 disabled:hover:to-red-700 shrink-0"
                         >
                           <Play size={16} fill="currentColor" /> Play Cutscene
                         </button>
@@ -210,11 +231,7 @@ export default function CutscenesPage() {
                     )}
                   </div>
 
-                  {ready ? (
-                    <Film className="hidden md:block text-red-500/40 shrink-0" size={34} />
-                  ) : (
-                    <Lock className="hidden md:block text-zinc-700 shrink-0" size={26} />
-                  )}
+                  {ready && <Film className="hidden md:block text-red-500/40 shrink-0" size={34} />}
                 </div>
               </article>
             );
@@ -223,18 +240,18 @@ export default function CutscenesPage() {
 
         <footer className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[9px] uppercase tracking-[0.24em] text-zinc-600">
           <span className="inline-flex items-center gap-2">
-            <Sparkles size={11} className="text-yellow-500/70" /> Registry ready for new modules
+            <Sparkles size={11} className="text-yellow-500/70" /> Six 3D cutscenes · lazy loaded
           </span>
           <span>Skip in-game with Click · Space · Esc</span>
-          <span>Runs at capped pixel ratio and stops rendering when idle</span>
+          <span>Frame guard drops effects below ~40fps · capped pixel ratio</span>
         </footer>
       </div>
 
       {active && activeDefinition && (
         <CutsceneHost
-          key={`${active.id}-${active.hits}-${active.nonce}`}
+          key={`${active.id}-${active.optionId}-${active.nonce}`}
           definition={activeDefinition}
-          hits={active.hits}
+          props={activeOption?.props ?? {}}
           onClose={() => setActive(null)}
         />
       )}

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 export interface SharedAssets {
   gradientMap: THREE.DataTexture;
-  outline: THREE.MeshBasicMaterial;
+  outline: THREE.ShaderMaterial;
 }
 
 export interface CharacterRig {
@@ -36,12 +36,38 @@ export function createSharedAssets(): SharedAssets {
   gradientMap.generateMipmaps = false;
   gradientMap.needsUpdate = true;
 
-  const outline = new THREE.MeshBasicMaterial({
-    color: 0x040207,
+  // Rough hand-drawn ink hull: thickness wobbles per-vertex over time.
+  const outline = new THREE.ShaderMaterial({
     side: THREE.BackSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uWobble: { value: 1 },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uWobble;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        float wobble =
+          sin(world.x * 9.5 + world.y * 7.5 + uTime * 11.0) *
+          sin(world.z * 8.5 - world.y * 6.5 + uTime * 8.5);
+        vec3 displaced = position + normal * (0.015 * uWobble * wobble);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      void main() {
+        gl_FragColor = vec4(0.016, 0.008, 0.027, 1.0);
+      }
+    `,
   });
 
   return { gradientMap, outline };
+}
+
+export function updateSharedTime(shared: SharedAssets, t: number, low: boolean): void {
+  shared.outline.uniforms.uTime.value = t;
+  shared.outline.uniforms.uWobble.value = low ? 0.4 : 1;
 }
 
 export function disposeSharedAssets(shared: SharedAssets): void {

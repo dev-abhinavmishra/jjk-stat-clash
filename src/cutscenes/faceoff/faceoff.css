@@ -1,0 +1,365 @@
+/* Clash face-off intro */
+
+.fo-root {
+  --cs-accent: #ef3340;
+}
+
+.fo-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fo-overlay .fo-speed {
+  z-index: 1;
+}
+
+.fo-plate {
+  position: absolute;
+  bottom: 15%;
+  z-index: 3;
+  width: min(420px, 40vw);
+  padding: 12px 18px 14px;
+  background: linear-gradient(90deg, rgba(4, 3, 8, 0.78), rgba(4, 3, 8, 0.25) 72%, transparent);
+  border-left: 3px solid var(--fo-accent, #ef3340);
+  transform-origin: left bottom;
+}
+
+.fo-plate-left {
+  left: 5.5%;
+  --fo-accent: var(--fo-a, #ef3340);
+}
+
+.fo-plate-right {
+  right: 5.5%;
+  text-align: right;
+  border-left: 0;
+  border-right: 3px solid var(--fo-accent, #f5c451);
+  background: linear-gradient(270deg, rgba(4, 3, 8, 0.78), rgba(4, 3, 8, 0.25) 72%, transparent);
+  transform-origin: right bottom;
+  --fo-accent: var(--fo-b, #f5c451);
+}
+
+.fo-plate-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(7px, 0.8vw, 10px);
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  margin-bottom: 6px;
+}
+
+.fo-plate-name {
+  font-size: clamp(20px, 3.1vw, 44px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow:
+    3px 0 0 rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fo-plate-rule {
+  height: 3px;
+  width: 100%;
+  margin-top: 9px;
+  transform-origin: left center;
+  box-shadow: 0 0 14px currentColor;
+}
+
+.fo-plate-right .fo-plate-rule {
+  transform-origin: right center;
+}
+
+.fo-plate.is-active {
+  animation: fo-plate-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fo-plate.is-active .fo-plate-rule {
+  animation: fo-rule-in 0.5s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fo-plate.is-active .fo-plate-name {
+  animation: fo-glitch 0.42s steps(2, end) 1 both;
+}
+
+.fo-plate.is-side {
+  opacity: 0.5;
+  transform: scale(0.62);
+  bottom: 19%;
+  transition: none;
+}
+
+@keyframes fo-plate-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-34px) skewX(-10deg) scale(1.12);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(4px) skewX(-10deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(-8deg) scale(1);
+  }
+}
+
+.fo-plate-right.is-active {
+  animation-name: fo-plate-in-right;
+}
+
+@keyframes fo-plate-in-right {
+  0% {
+    opacity: 0;
+    transform: translateX(34px) skewX(-10deg) scale(1.12);
+  }
+  60% {
+    opacity: 1;
+    transform: translateX(-4px) skewX(-10deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(-8deg) scale(1);
+  }
+}
+
+.fo-plate-right.is-side {
+  transform: scale(0.62) skewX(-8deg);
+}
+
+.fo-plate-left.is-side {
+  transform: scale(0.62) skewX(-8deg);
+}
+
+@keyframes fo-rule-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fo-glitch {
+  0% {
+    transform: translateX(-6px);
+    text-shadow:
+      6px 0 0 rgba(239, 51, 64, 0.8),
+      -6px 0 0 rgba(56, 189, 248, 0.7);
+  }
+  35% {
+    transform: translateX(5px);
+    text-shadow:
+      -5px 0 0 rgba(239, 51, 64, 0.8),
+      5px 0 0 rgba(56, 189, 248, 0.7);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+    text-shadow:
+      3px 0 0 rgba(0, 0, 0, 0.65),
+      0 0 24px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* ---- Clash title slam ---- */
+
+.fo-clash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4vw;
+  text-align: center;
+}
+
+.fo-clash-kanji {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -54%) rotate(-5deg);
+  font-size: clamp(140px, 26vw, 340px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.1);
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.3);
+  text-shadow: 0 0 60px rgba(239, 51, 64, 0.35);
+  white-space: nowrap;
+  animation: fo-kanji-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fo-kanji-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -54%) rotate(-14deg) scale(1.7);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -54%) rotate(-5deg) scale(1);
+  }
+}
+
+.fo-clash-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.2vw, 32px);
+  width: 100%;
+}
+
+.fo-clash-name {
+  font-size: clamp(13px, 2.25vw, 32px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+  max-width: 34vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: fo-name-in 0.32s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fo-name-left {
+  text-shadow:
+    3px 0 0 var(--fo-a, #ef3340),
+    0 3px 0 #050207,
+    0 0 22px rgba(0, 0, 0, 0.9);
+  transform-origin: right center;
+}
+
+.fo-name-right {
+  text-shadow:
+    -3px 0 0 var(--fo-b, #f5c451),
+    0 3px 0 #050207,
+    0 0 22px rgba(0, 0, 0, 0.9);
+  transform-origin: left center;
+}
+
+@keyframes fo-name-in {
+  0% {
+    opacity: 0;
+    transform: translateX(26px) skewX(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(-8deg);
+  }
+}
+
+.fo-clash-vs {
+  position: relative;
+  font-size: clamp(62px, 11.5vw, 158px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: #fff;
+  transform: skewX(-9deg);
+  text-shadow:
+    5px 5px 0 #ef3340,
+    -3px -3px 0 #050207,
+    0 0 46px rgba(239, 51, 64, 0.65);
+  animation: fo-vs-slam 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fo-vs-slam {
+  0% {
+    opacity: 0;
+    transform: skewX(-9deg) scale(3.1) rotate(-7deg);
+  }
+  58% {
+    opacity: 1;
+    transform: skewX(-9deg) scale(0.92) rotate(1.5deg);
+  }
+  78% {
+    transform: skewX(-9deg) scale(1.06) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: skewX(-9deg) scale(1) rotate(0deg);
+  }
+}
+
+.fo-clash-kicker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: clamp(8px, 1.4vw, 16px);
+  padding: 6px 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(8px, 1vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: #fff3e2;
+  background: rgba(5, 3, 8, 0.66);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  transform: skewX(-8deg);
+  animation: fo-kicker-in 0.34s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fo-clash-dot {
+  color: #ef3340;
+  font-size: 8px;
+  text-shadow: 0 0 10px #ef3340;
+}
+
+@keyframes fo-kicker-in {
+  0% {
+    opacity: 0;
+    transform: skewX(-8deg) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: skewX(-8deg) translateY(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .fo-plate {
+    bottom: 12%;
+    width: 46vw;
+    padding: 8px 10px 10px;
+  }
+  .fo-plate.is-side {
+    bottom: 16%;
+  }
+  .fo-clash-name {
+    max-width: 30vw;
+  }
+  .fo-clash-kicker {
+    letter-spacing: 0.2em;
+    padding: 5px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fo-plate.is-active,
+  .fo-plate.is-active .fo-plate-rule,
+  .fo-plate.is-active .fo-plate-name,
+  .fo-clash-kanji,
+  .fo-clash-name,
+  .fo-clash-vs,
+  .fo-clash-kicker {
+    animation: none;
+  }
+}

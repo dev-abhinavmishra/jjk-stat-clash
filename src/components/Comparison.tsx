@@ -17,8 +17,63 @@ import { addMatchRecord } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
 
-// Three.js is only downloaded when a Black Flash cutscene actually mounts.
+// Three.js is only downloaded when a cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
+const FaceoffCutscene = lazy(() => import('../cutscenes/faceoff/FaceoffCutscene'));
+const DomainExpansionCutscene = lazy(() => import('../cutscenes/domain/DomainExpansionCutscene'));
+const WinnerRevealCutscene = lazy(() => import('../cutscenes/winner/WinnerRevealCutscene'));
+
+type ActiveCutscene =
+  | { kind: 'black-flash'; hits: number }
+  | { kind: 'faceoff'; variant: string; names: string[] }
+  | { kind: 'domain'; variant: string; kanji: string; title: string; subtitle?: string }
+  | { kind: 'winner'; variant: string; winnerName: string; scoreline: string };
+
+interface DomainPlan {
+  statIndex: number;
+  variant: string;
+  kanji: string;
+  title: string;
+  subtitle?: string;
+}
+
+/** Maps drafted domain entities onto the four 3D domain stages. */
+const DOMAIN_VARIANTS: Record<string, string> = {
+  'unlimited-void': 'void',
+  'malevolent-shrine': 'shrine',
+  'coffin-of-the-iron-mountain': 'shrine',
+  'graveyard-domain': 'shrine',
+  'threefold-affliction': 'shrine',
+  'chimera-shadow-garden': 'shadow',
+  'shadow-realm': 'shadow',
+  'horizon-of-the-captivating-skandha': 'shadow',
+  'deadly-sentencing': 'shadow',
+  'idle-death-gamble': 'gamble',
+  'authentic-mutual-love': 'gamble',
+  'ceremonial-sea-of-light': 'gamble',
+};
+
+/** Only domains with a hand-written 3D title card override the preset kanji. */
+const DOMAIN_KANJI: Record<string, string> = {
+  'unlimited-void': '無量空処',
+  'malevolent-shrine': '伏魔御廚子',
+  'chimera-shadow-garden': '嵌合暗翳庭',
+  'idle-death-gamble': '坐殺博徒',
+};
+
+function faceoffVariantFor(players: DraftSelection[]): string {
+  const ids = players.flatMap((p) => Object.values(p || {}));
+  if (ids.includes('gojo') && ids.includes('sukuna')) return 'gojo-sukuna';
+  if (ids.includes('megumi') && ids.includes('yuji')) return 'megumi-yuji';
+  return 'yuji-todo';
+}
+
+function winnerVariantFor(players: DraftSelection[], winnerIdx: number): string {
+  const ids = Object.values(players[winnerIdx] || {});
+  if (ids.includes('gojo') || ids.includes('megumi')) return 'azure';
+  if (ids.includes('hakari') || ids.includes('yuta') || ids.includes('todo')) return 'gold';
+  return 'crimson';
+}
 
 interface ComparisonProps {
   players: DraftSelection[];
@@ -47,9 +102,11 @@ export function Comparison({
   const [showPlayAgainConfirm, setShowPlayAgainConfirm] = useState(false);
   const [hasClickedReset, setHasClickedReset] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  const [cutscene, setCutscene] = useState<{ hits: number } | null>(null);
+  const [cutscene, setCutscene] = useState<ActiveCutscene | null>(null);
   const [cutsceneResume, setCutsceneResume] = useState(0);
   const triggeredFlashRows = useRef<Set<number>>(new Set());
+  const triggeredDomainRef = useRef<number | null>(null);
+  const triggeredWinnerRef = useRef(false);
 
   const getWinners = () => {
     const maxScore = Math.max(...scores);
@@ -528,6 +585,50 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players, blackFlashes]);
 
+  // Pick the domain expansion trigger: the biggest solo stat win by a player
+  // with a drafted domain, or the domainExpansion row as a signature-stat fallback.
+  const domainPlan = useMemo<DomainPlan | null>(() => {
+    if (!players.length || clashRounds.length === 0) return null;
+    const solo = clashRounds
+      .map((round, statIndex) => ({ round, statIndex }))
+      .filter((c) => c.round.winners.length === 1);
+    const withDomain = solo.filter((c) => !!players[c.round.winners[0]]?.domainExpansion);
+    let chosen = (withDomain.length ? withDomain : solo).sort(
+      (a, b) => b.round.margin - a.round.margin
+    )[0];
+    if (!chosen) {
+      const di = statsList.indexOf('domainExpansion');
+      if (di >= 0) chosen = { round: clashRounds[di], statIndex: di };
+    }
+    if (!chosen) return null;
+
+    let playerIdx =
+      chosen.round.winners.length === 1
+        ? chosen.round.winners[0]
+        : chosen.round.values.indexOf(Math.max(...chosen.round.values));
+    if (playerIdx < 0) playerIdx = 0;
+
+    let domainId = players[playerIdx]?.domainExpansion as string | undefined;
+    if (!domainId) {
+      const withAny = players.find((p) => p.domainExpansion);
+      if (withAny) {
+        playerIdx = players.indexOf(withAny);
+        domainId = withAny.domainExpansion as string;
+      }
+    }
+    const entity = domainId ? characters.find((c) => c.id === domainId) : undefined;
+    return {
+      statIndex: chosen.statIndex,
+      variant: (domainId && DOMAIN_VARIANTS[domainId]) || 'void',
+      kanji: (domainId && DOMAIN_KANJI[domainId]) || '領域展開',
+      title: entity ? entity.name.toUpperCase() : 'DOMAIN EXPANSION',
+      subtitle: players[playerIdx]?.playerName || undefined,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clashRounds, players]);
+  const domainPlanRef = useRef<DomainPlan | null>(null);
+  domainPlanRef.current = domainPlan;
+
   useEffect(() => {
     if (currentStatIndex >= 0 && currentStatIndex < statsList.length) {
       const statKey = statsList[currentStatIndex];
@@ -546,7 +647,27 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           (count, row) => count + (row[flashPlayerIndex] ? 1 : 0),
           0
         );
-        setCutscene({ hits: Math.max(1, playerHits) });
+        setCutscene({ kind: 'black-flash', hits: Math.max(1, playerHits) });
+        return;
+      }
+
+      // Domain Expansion cutscene: once, on the biggest stat win (chained after
+      // a Black Flash on the same row) or on the player's signature stat.
+      const plan = domainPlanRef.current;
+      if (
+        plan &&
+        plan.statIndex === currentStatIndex &&
+        triggeredDomainRef.current !== currentStatIndex &&
+        canAutoPlayCutscenes()
+      ) {
+        triggeredDomainRef.current = currentStatIndex;
+        setCutscene({
+          kind: 'domain',
+          variant: plan.variant,
+          kanji: plan.kanji,
+          title: plan.title,
+          subtitle: plan.subtitle,
+        });
         return;
       }
 
@@ -568,6 +689,26 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       }, 2000);
       return () => clearTimeout(timer);
     } else if (currentStatIndex === statsList.length) {
+      // Winner reveal cutscene before the report drops in.
+      if (!triggeredWinnerRef.current && canAutoPlayCutscenes()) {
+        triggeredWinnerRef.current = true;
+        const maxScore = scores.length ? Math.max(...scores) : 0;
+        const winnerIdxs = scores.map((s, i) => (s === maxScore ? i : -1)).filter((i) => i >= 0);
+        const topIdxs = winnerIdxs.length ? winnerIdxs : [0];
+        const names = topIdxs
+          .map((i) => (players[i]?.playerName || `Player ${i + 1}`).trim())
+          .filter(Boolean);
+        const runnerUp = scores
+          .filter((_, i) => !topIdxs.includes(i))
+          .reduce((m, s) => Math.max(m, s), 0);
+        setCutscene({
+          kind: 'winner',
+          variant: winnerVariantFor(players, topIdxs[0]),
+          winnerName: (names.join(' & ') || 'PLAYER ONE').toUpperCase(),
+          scoreline: `${maxScore} — ${runnerUp} // ${topIdxs.length > 1 ? 'DRAW' : 'VICTORY'}`,
+        });
+        return;
+      }
       setIsFinished(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -580,10 +721,22 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
   const startComparison = () => {
     triggeredFlashRows.current.clear();
+    triggeredDomainRef.current = null;
+    triggeredWinnerRef.current = false;
     setCutscene(null);
     setCurrentStatIndex(0);
     setScores(new Array(players.length).fill(0));
     setIsFinished(false);
+  };
+
+  const handleFaceoffClose = () => {
+    setCutscene(null);
+    startComparison();
+  };
+
+  const handleCutsceneError = () => {
+    if (cutscene?.kind === 'faceoff') handleFaceoffClose();
+    else handleCutsceneClose();
   };
 
   return (
@@ -833,7 +986,17 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                             <button
                               onClick={() => {
                                 setShowExpansionConfirm(false);
-                                startComparison();
+                                if (canAutoPlayCutscenes()) {
+                                  setCutscene({
+                                    kind: 'faceoff',
+                                    variant: faceoffVariantFor(players),
+                                    names: players.map((p, i) =>
+                                      (p.playerName || `Player ${i + 1}`).trim()
+                                    ),
+                                  });
+                                } else {
+                                  startComparison();
+                                }
                               }}
                               className="flex-1 py-4 bg-red-600 text-white font-black uppercase tracking-[0.2em] rounded-xl hover:bg-red-500 transition-colors shadow-[0_0_30px_rgba(220,38,38,0.5)]"
                             >
@@ -1162,18 +1325,44 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       )}
 
       {cutscene && (
-        <CutsceneBoundary onError={handleCutsceneClose}>
+        <CutsceneBoundary key={`${cutscene.kind}-${cutsceneResume}`} onError={handleCutsceneError}>
           <Suspense
             fallback={
               <div className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4">
                 <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
                 <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
-                  Loading Black Flash...
+                  Loading cutscene...
                 </p>
               </div>
             }
           >
-            <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
+            {cutscene.kind === 'black-flash' && (
+              <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
+            )}
+            {cutscene.kind === 'faceoff' && (
+              <FaceoffCutscene
+                variant={cutscene.variant}
+                names={cutscene.names}
+                onClose={handleFaceoffClose}
+              />
+            )}
+            {cutscene.kind === 'domain' && (
+              <DomainExpansionCutscene
+                variant={cutscene.variant}
+                kanji={cutscene.kanji}
+                title={cutscene.title}
+                subtitle={cutscene.subtitle}
+                onClose={handleCutsceneClose}
+              />
+            )}
+            {cutscene.kind === 'winner' && (
+              <WinnerRevealCutscene
+                variant={cutscene.variant}
+                names={[cutscene.winnerName]}
+                subtitle={cutscene.scoreline}
+                onClose={handleCutsceneClose}
+              />
+            )}
           </Suspense>
         </CutsceneBoundary>
       )}

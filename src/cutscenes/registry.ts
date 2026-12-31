@@ -4,8 +4,8 @@ import type { CutsceneDefinition } from './types';
  * Registry of every cutscene in the game.
  *
  * Ready entries expose a lazy `load` function so Three.js is only downloaded
- * when a cutscene actually starts. Planned entries are placeholders for later
- * rounds; the preview page lists them as TODO.
+ * when a cutscene actually starts. Each entry also lists preview options used
+ * by the picker on `/cutscenes`.
  */
 export const CUTSCENES: CutsceneDefinition[] = [
   {
@@ -18,55 +18,109 @@ export const CUTSCENES: CutsceneDefinition[] = [
     status: 'ready',
     duration: '~8.0–12.0s · N = 1–5 hits',
     load: () => import('./blackFlash/BlackFlashCutscene'),
+    pickerLabel: 'Black Flashes',
+    options: [1, 2, 3, 4, 5].map((n) => ({
+      id: `hits-${n}`,
+      label: `${n}`,
+      props: { hits: n },
+    })),
   },
   {
     id: 'clash-faceoff',
     title: 'Clash Face-Off Intro',
     kanji: '対峙',
-    tagline: 'TODO · next round',
+    tagline: 'Before the first stat drops',
     description:
-      'Opening stare-down before the first stat: the two drafted sorcerers power up inside their auras as the clash title lands.',
-    status: 'planned',
-    duration: 'Planned · ~5s',
+      'Opening stare-down before the first stat: two drafted sorcerers power up inside their auras as the moonlit shrine looms and the clash title lands.',
+    status: 'ready',
+    duration: '~3.7s · skippable',
+    load: () => import('./faceoff/FaceoffCutscene'),
+    pickerLabel: 'Matchup',
+    options: [
+      { id: 'yuji-todo', label: 'Yuji vs Todo', props: { variant: 'yuji-todo' } },
+      { id: 'gojo-sukuna', label: 'Gojo vs Sukuna', props: { variant: 'gojo-sukuna' } },
+      { id: 'megumi-yuji', label: 'Megumi vs Yuji', props: { variant: 'megumi-yuji' } },
+    ],
   },
   {
     id: 'phase-transition',
     title: 'Phase Transitions',
     kanji: '転換',
-    tagline: 'TODO · next round',
+    tagline: 'Ban · Draft · Lottery title cards',
     description:
-      'Ban phase and draft phase changes staged as 3D anime title cards, replacing the code-made PhaseTransition overlays.',
-    status: 'planned',
-    duration: 'Planned · ~3s',
+      'Phase changes staged as 3D anime title cards: orbiting seal rings, ink shards and a torii gate snap into a slash impact and kanji slam for ban, draft and lottery phases.',
+    status: 'ready',
+    duration: '~3.0s · skippable',
+    load: () => import('./phaseTransition/PhaseTransitionCutscene'),
+    pickerLabel: 'Phase',
+    options: [
+      { id: 'seal', label: 'Barrier Phase', props: { variant: 'seal' } },
+      { id: 'draft', label: 'Draft Phase', props: { variant: 'draft' } },
+      { id: 'lottery', label: 'Lottery Phase', props: { variant: 'lottery' } },
+    ],
   },
   {
     id: 'domain-expansion',
     title: 'Domain Expansion',
     kanji: '領域展開',
-    tagline: 'TODO · next round',
+    tagline: 'Unlimited Void · Shrine · Shadow · Gamble',
     description:
-      'The drafted domain (Unlimited Void, Malevolent Shrine, Chimera Shadow Garden…) unfolds around its caster with a sure-hit reveal.',
-    status: 'planned',
-    duration: 'Planned · ~6s',
+      'The drafted domain unfolds around its caster: hand seal, cursed energy charge, a bright release and a monumental landmark erupting behind the sorcerer.',
+    status: 'ready',
+    duration: '~4.4s · skippable',
+    load: () => import('./domain/DomainExpansionCutscene'),
+    pickerLabel: 'Domain',
+    options: [
+      { id: 'void', label: 'Unlimited Void', props: { variant: 'void' } },
+      { id: 'shrine', label: 'Malevolent Shrine', props: { variant: 'shrine' } },
+      { id: 'shadow', label: 'Chimera Shadow Garden', props: { variant: 'shadow' } },
+      { id: 'gamble', label: 'Idle Death Gamble', props: { variant: 'gamble' } },
+    ],
   },
   {
     id: 'winner-reveal',
     title: 'Winner Reveal',
     kanji: '勝利',
-    tagline: 'TODO · next round',
+    tagline: 'The victor takes the dais',
     description:
-      'Post-clash victory cutscene: the winning sorcerer stands in the moonlight as the series score and grade stamp drop in.',
-    status: 'planned',
-    duration: 'Planned · ~5s',
+      'Post-clash victory cutscene: the winning sorcerer rises on a moonlit dais with a blazing halo, fluttering banners and falling gold flakes as the victory kanji and nameplate land.',
+    status: 'ready',
+    duration: '~3.8s · skippable',
+    load: () => import('./winner/WinnerRevealCutscene'),
+    pickerLabel: 'Winner',
+    options: [
+      {
+        id: 'crimson',
+        label: 'Crimson Victory',
+        props: { variant: 'crimson', names: ['YUJI ITADORI'], subtitle: '4 — 2 // SUPREMACY' },
+      },
+      {
+        id: 'azure',
+        label: 'Azure Victory',
+        props: { variant: 'azure', names: ['SATORU GOJO'], subtitle: '5 — 1 // FLAWLESS' },
+      },
+      {
+        id: 'gold',
+        label: 'Gold Victory',
+        props: { variant: 'gold', names: ['KINJI HAKARI'], subtitle: '4 — 3 // JACKPOT' },
+      },
+    ],
   },
   {
     id: 'site-intro',
     title: 'Site-to-Game Intro',
     kanji: '入場',
-    tagline: 'TODO · next round',
+    tagline: 'Home → Play opening cinematic',
     description:
-      'Opening cinematic from the home page into the game, replacing the current compressed video transition.',
-    status: 'planned',
-    duration: 'Planned · ~4s',
+      'Opening cinematic when play starts from the home page: the camera flies through a tunnel of torii gates toward a blood moon, streaks of cursed energy racing past, before landing on the hero.',
+    status: 'ready',
+    duration: '~3.6s · skippable',
+    load: () => import('./siteIntro/SiteIntroCutscene'),
+    pickerLabel: 'Theme',
+    options: [
+      { id: 'enter', label: 'Enter the Clash', props: { variant: 'enter' } },
+      { id: 'draft', label: 'Build Your Sorcerer', props: { variant: 'draft' } },
+      { id: 'clash', label: 'The Clash Awaits', props: { variant: 'clash' } },
+    ],
   },
 ];

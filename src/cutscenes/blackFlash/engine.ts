@@ -14,10 +14,12 @@ import {
   buildYuji,
   createSharedAssets,
   disposeSharedAssets,
+  updateSharedTime,
   type CharacterRig,
   type SharedAssets,
 } from './characters';
 import { buildStage, type StageRig } from './stage';
+import { cutscenePixelRatio, isLowEndDevice } from '../core/quality';
 
 const HANAMI_START_X = 2.85;
 const HANAMI_ATTACK_X = 2.35;
@@ -427,6 +429,8 @@ export interface BlackFlashEngineOptions {
   hits: number;
   onState: (state: BlackFlashOverlayState) => void;
   onFinish: () => void;
+  /** Called when the frame guard drops the cutscene to low quality. */
+  onQuality?: (low: boolean) => void;
 }
 
 export class BlackFlashEngine {
@@ -443,7 +447,13 @@ export class BlackFlashEngine {
   private readonly total: number;
   private readonly onState: (state: BlackFlashOverlayState) => void;
   private readonly onFinish: () => void;
+  private readonly onQuality?: (low: boolean) => void;
   private readonly resizeObserver: ResizeObserver | null = null;
+
+  private lowQuality: boolean;
+  private fpsTime = 0;
+  private fpsFrames = 0;
+  private lowReported = false;
 
   private elapsed = 0;
   private lastTs = 0;
@@ -458,11 +468,13 @@ export class BlackFlashEngine {
     this.container = options.container;
     this.onState = options.onState;
     this.onFinish = options.onFinish;
+    this.onQuality = options.onQuality;
     this.total = clampHits(options.hits);
     this.timeline = buildBlackFlashTimeline(this.total);
+    this.lowQuality = isLowEndDevice();
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.lowQuality,
       alpha: false,
       powerPreference: 'high-performance',
     });
@@ -499,8 +511,19 @@ export class BlackFlashEngine {
     if (this.running || this.disposed) return;
     this.running = true;
     this.lastTs = performance.now();
-    this.update(0);
-    this.safeRender();
+    if (this.lowQuality) {
+      this.lowReported = true;
+      this.onQuality?.(true);
+    }
+    try {
+      this.update(0);
+      this.safeRender();
+    } catch (error) {
+      console.warn('Black Flash cutscene failed to start:', error);
+      this.running = false;
+      this.onFinish();
+      return;
+    }
     this.raf = requestAnimationFrame(this.loop);
   }
 
@@ -541,10 +564,32 @@ export class BlackFlashEngine {
   private resize(): void {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(cutscenePixelRatio(this.lowQuality));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+  }
+
+  private dropQuality(): void {
+    if (this.lowQuality) return;
+    this.lowQuality = true;
+    this.resize();
+    if (!this.lowReported) {
+      this.lowReported = true;
+      this.onQuality?.(true);
+    }
+  }
+
+  /** Cheap frame guard: average FPS below ~40 drops effects + caps DPR at 1. */
+  private guardFrame(dt: number): void {
+    if (dt <= 0 || this.elapsed < 0.45) return;
+    this.fpsTime += dt;
+    this.fpsFrames += 1;
+    if (this.fpsTime < 0.7) return;
+    const fps = this.fpsFrames / this.fpsTime;
+    this.fpsTime = 0;
+    this.fpsFrames = 0;
+    if (!this.lowQuality && fps < 40) this.dropQuality();
   }
 
   private safeRender(): void {
@@ -562,6 +607,7 @@ export class BlackFlashEngine {
     this.elapsed += dt;
 
     try {
+      this.guardFrame(dt);
       if (this.elapsed >= this.timeline.duration) {
         this.elapsed = this.timeline.duration;
         this.running = false;
@@ -626,6 +672,7 @@ export class BlackFlashEngine {
   }
 
   private update(t: number): void {
+    updateSharedTime(this.shared, t, this.lowQuality);
     const tl = this.timeline;
     const stage = this.stage;
     const yuji = this.yuji;

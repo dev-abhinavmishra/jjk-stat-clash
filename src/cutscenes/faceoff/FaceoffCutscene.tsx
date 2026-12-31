@@ -1,0 +1,577 @@
+import React from 'react';
+import * as THREE from 'three';
+import type { CutsceneProps } from '../types';
+import { CutsceneEngine, type CutsceneHooks, type CutsceneSetupContext } from '../core/engine';
+import { CutsceneStage } from '../core/CutsceneStage';
+import { SpeedLines } from '../core/SpeedLines';
+import {
+  createToonAssets,
+  disposeToonAssets,
+  updateToonTime,
+  type ToonAssets,
+} from '../core/assets';
+import {
+  POSE_COIL,
+  POSE_DASH,
+  POSE_GUARD,
+  POSE_IDLE,
+  POSE_POWER,
+  POSE_PUNCH,
+  applyPose,
+  clamp01,
+  clamped,
+  easeOutCubic,
+  faceYaw,
+  lerpPose,
+  placeRig,
+  smooth,
+} from '../core/motion';
+import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
+import {
+  addGlowSprite,
+  addGround,
+  addMoon,
+  addShockRing,
+  addSlashArc,
+  addStars,
+  addTorii,
+  buildEmbers,
+  updateEmbers,
+} from '../core/fx';
+import './faceoff.css';
+
+const DURATION = 3.7;
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+interface FaceoffPreset {
+  names: [string, string];
+  looks: [FighterOptions, FighterOptions];
+  accentA: string;
+  accentB: string;
+  bg: string;
+  ground: string;
+  moon: string;
+  torii: string;
+}
+
+export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
+  'yuji-todo': {
+    names: ['YUJI ITADORI', 'AOI TODO'],
+    looks: [FIGHTER_PRESETS.yuji, FIGHTER_PRESETS.todo],
+    accentA: '#ef3340',
+    accentB: '#f5c451',
+    bg: '#05060d',
+    ground: '#0e121a',
+    moon: '#f8dc98',
+    torii: '#32121b',
+  },
+  'gojo-sukuna': {
+    names: ['SATORU GOJO', 'RYOMEN SUKUNA'],
+    looks: [FIGHTER_PRESETS.gojo, FIGHTER_PRESETS.sukuna],
+    accentA: '#38bdf8',
+    accentB: '#ef3340',
+    bg: '#03040c',
+    ground: '#0a0d18',
+    moon: '#cfe4ff',
+    torii: '#1d1830',
+  },
+  'megumi-yuji': {
+    names: ['MEGUMI FUSHIGURO', 'YUJI ITADORI'],
+    looks: [FIGHTER_PRESETS.megumi, FIGHTER_PRESETS.yuji],
+    accentA: '#818cf8',
+    accentB: '#ef3340',
+    bg: '#04040c',
+    ground: '#0b0d18',
+    moon: '#b8c4ff',
+    torii: '#1a1533',
+  },
+};
+
+function setupFaceoff(
+  ctx: CutsceneSetupContext,
+  preset: FaceoffPreset,
+  names: [string, string]
+): CutsceneHooks {
+  const { scene, camera, sceneRoot } = ctx;
+  const lowAtStart = ctx.isLow();
+  const assets: ToonAssets = createToonAssets();
+  scene.background = new THREE.Color(preset.bg);
+  scene.fog = new THREE.Fog(new THREE.Color(preset.bg), 9, 34);
+
+  // ---- Backdrop ----
+  addMoon(sceneRoot, assets, {
+    x: 0.1,
+    y: 4.35,
+    z: -17,
+    radius: 2.35,
+    color: preset.moon,
+    glowColor: preset.moon,
+  });
+  addStars(sceneRoot, {
+    count: lowAtStart ? 45 : 110,
+    seed: 91,
+    spreadX: 36,
+    spreadY: 16,
+    y: 1.2,
+    z: -16,
+  });
+  addGround(sceneRoot, assets, {
+    radius: 17,
+    color: preset.ground,
+    poolColor: preset.moon,
+    poolOpacity: 0.14,
+  });
+  addTorii(sceneRoot, assets, {
+    color: preset.torii,
+    accent: '#5a2530',
+    dark: '#0d070d',
+    scale: 1.85,
+    x: 0,
+    z: -10.5,
+    outline: false,
+  });
+  // Flanking rock silhouettes
+  const rockMat = new THREE.MeshToonMaterial({ color: '#0d1018', gradientMap: assets.gradientMap });
+  for (const [x, z, s] of [
+    [-5.6, -5.5, 1.5],
+    [5.7, -5.2, 1.7],
+    [-7.4, -9, 2.2],
+    [7.6, -8.6, 2.0],
+  ] as const) {
+    const rock = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.2 * s, 6), rockMat);
+    rock.position.set(x, 1.4 * s, z);
+    rock.rotation.y = x * 0.4;
+    sceneRoot.add(rock);
+  }
+
+  // ---- Lights ----
+  scene.add(new THREE.HemisphereLight(0x3a4a7a, 0x07080d, 1.2));
+  const key = new THREE.DirectionalLight(0xffe2b0, 1.85);
+  key.position.set(-2, 7, 7);
+  scene.add(key);
+  const rimA = new THREE.DirectionalLight(new THREE.Color(preset.accentA), 2.4);
+  rimA.position.set(-7, 3.4, -1);
+  scene.add(rimA);
+  const rimB = new THREE.DirectionalLight(new THREE.Color(preset.accentB), 2.4);
+  rimB.position.set(7, 3.4, -1);
+  scene.add(rimB);
+  const glowA = new THREE.PointLight(new THREE.Color(preset.accentA), 14, 8, 2);
+  glowA.position.set(-1.8, 1.35, 1.1);
+  scene.add(glowA);
+  const glowB = new THREE.PointLight(new THREE.Color(preset.accentB), 14, 8, 2);
+  glowB.position.set(1.8, 1.35, 1.1);
+  scene.add(glowB);
+
+  // ---- Fighters ----
+  const fighterA = buildFighter(assets, preset.looks[0]);
+  const fighterB = buildFighter(assets, preset.looks[1]);
+  sceneRoot.add(fighterA.root, fighterB.root);
+
+  const AX = -1.25;
+  const BX = 1.25;
+  const AZ = 0.15;
+  const BZ = 0.05;
+  const topA = fighterA.height;
+  const topB = fighterB.height;
+
+  // Aura glow planes + ground pools per fighter
+  const auraA = addGlowSprite(sceneRoot, assets, {
+    color: preset.accentA,
+    x: AX,
+    y: 1.15,
+    z: -0.5,
+    size: 3.1,
+    opacity: 0.3,
+  });
+  const auraB = addGlowSprite(sceneRoot, assets, {
+    color: preset.accentB,
+    x: BX,
+    y: 1.15,
+    z: -0.5,
+    size: 3.1,
+    opacity: 0.3,
+  });
+  const poolA = addGlowSprite(sceneRoot, assets, {
+    color: preset.accentA,
+    x: AX,
+    y: 0.04,
+    z: 0.2,
+    size: 3.6,
+    opacity: 0.24,
+  });
+  poolA.rotation.x = -Math.PI / 2;
+  const poolB = addGlowSprite(sceneRoot, assets, {
+    color: preset.accentB,
+    x: BX,
+    y: 0.04,
+    z: 0.2,
+    size: 3.6,
+    opacity: 0.24,
+  });
+  poolB.rotation.x = -Math.PI / 2;
+
+  // Charge orbs at each fighter's right fist
+  const orbMatA = new THREE.MeshBasicMaterial({
+    color: preset.accentA,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const orbMatB = new THREE.MeshBasicMaterial({
+    color: preset.accentB,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const orbGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  const orbA = new THREE.Mesh(orbGeo, orbMatA);
+  const orbB = new THREE.Mesh(orbGeo, orbMatB);
+  orbA.visible = false;
+  orbB.visible = false;
+  fighterA.fistR.add(orbA);
+  fighterB.fistR.add(orbB);
+
+  // Clash smear + shock rings
+  const smear = addSlashArc(sceneRoot, '#ff3b30', {
+    radius: 1.05,
+    thickness: 0.06,
+    coreColor: '#fff4e8',
+  });
+  const shockA = addShockRing(sceneRoot, '#ffe7c4', 0.95);
+  const shockB = addShockRing(sceneRoot, preset.accentA, 0.9);
+
+  // ---- Embers ----
+  const emberCount = lowAtStart ? 16 : 36;
+  const embersRed = buildEmbers(assets, {
+    count: emberCount,
+    colors: [0xef3340, 0xff7a66, 0xf5c451],
+    volume: { x: 3.2, y: 3.8, z: 2.2, cx: AX, cy: 0.15, cz: 0.2 },
+    size: 0.075,
+    seed: 21,
+  });
+  const embersBlue = buildEmbers(assets, {
+    count: emberCount,
+    colors: [new THREE.Color(preset.accentB).getHex(), 0xfff0c8, 0xffffff],
+    volume: { x: 3.2, y: 3.8, z: 2.2, cx: BX, cy: 0.15, cz: 0.2 },
+    size: 0.075,
+    seed: 43,
+  });
+  const embersDust = buildEmbers(assets, {
+    count: lowAtStart ? 14 : 30,
+    colors: [0xffd9a0, 0xff8a70],
+    volume: { x: 9, y: 3.4, z: 4.5, cx: 0, cy: 0.1, cz: -0.5 },
+    size: 0.055,
+    seed: 67,
+  });
+  sceneRoot.add(embersRed.points, embersBlue.points, embersDust.points);
+
+  const update = (t: number) => {
+    updateToonTime(assets, t, ctx.isLow());
+    updateEmbers(embersRed, t, 1.15);
+    updateEmbers(embersBlue, t, 1.15);
+    if (!ctx.isLow()) updateEmbers(embersDust, t, 0.8);
+
+    const camPos = v3(0, 1.3, 8.2);
+    const camTarget = v3(0, 1.42, 0);
+    let fov = 38;
+    let shake = 0.01;
+    let roll = 0;
+    let phase = 'intro';
+    let shot = 'wide';
+    let step = 0;
+    let showTitle = false;
+
+    orbA.visible = false;
+    orbB.visible = false;
+    smear.group.visible = false;
+    shockA.visible = false;
+    shockB.visible = false;
+
+    const idleA = clamped(POSE_IDLE, t, 0.9);
+    const idleB = clamped(POSE_IDLE, t + 1.1, 0.9);
+    const guardA = clamped(POSE_GUARD, t, 0.8);
+    const guardB = clamped(POSE_GUARD, t + 0.8, 0.8);
+
+    let auraAO = 0.26 + Math.sin(t * 3.4) * 0.05;
+    let auraBO = 0.26 + Math.sin(t * 3.1 + 1.2) * 0.05;
+
+    if (t < 1.1) {
+      // Wide stare-down, slow push through the moonlit shrine gate.
+      phase = 'intro';
+      shot = 'wide';
+      step = 0;
+      const u = smooth(t / 1.1);
+      camPos.lerpVectors(v3(0, 0.68, 9.2), v3(0, 1.46, 7.5), u);
+      camTarget.set(0, 1.45, -0.1);
+      fov = 40 - u * 2.5;
+      shake = 0.008;
+      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      applyPose(fighterA, lerpPose(idleA, guardA, smooth(t / 0.7)));
+      applyPose(fighterB, lerpPose(idleB, guardB, smooth(t / 0.7)));
+    } else if (t < 1.82) {
+      // Snap punch-in on fighter A.
+      phase = 'p1';
+      shot = 'p1';
+      step = 1;
+      const u = clamp01((t - 1.1) / 0.72);
+      const zoom = easeOutCubic(u);
+      camPos.set(AX + 1.36 - zoom * 0.14, 1.54, AZ + 4.15 - zoom * 0.72);
+      camTarget.set(AX + 0.02, topA * 0.73, AZ);
+      fov = 33;
+      shake = 0.014 + zoom * 0.012;
+      roll = -0.02 + zoom * 0.015;
+      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      const power = lerpPose(guardA, POSE_POWER, smooth(clamp01((t - 1.16) / 0.3)));
+      applyPose(fighterA, clamped(power, t, 1.3));
+      applyPose(fighterB, guardB);
+      auraAO = 0.38 + smooth(clamp01((t - 1.16) / 0.34)) * 0.4 + Math.sin(t * 14) * 0.04;
+      orbA.visible = t > 1.3;
+      if (orbA.visible) orbA.scale.setScalar(0.75 + Math.sin(t * 24) * 0.16 + u * 0.35);
+      glowA.intensity = 14 + smooth(clamp01((t - 1.16) / 0.34)) * 16;
+    } else if (t < 2.52) {
+      // Snap punch-in on fighter B.
+      phase = 'p2';
+      shot = 'p2';
+      step = 2;
+      const u = clamp01((t - 1.82) / 0.7);
+      const zoom = easeOutCubic(u);
+      camPos.set(BX - 1.34 + zoom * 0.14, 1.6, BZ + 4.2 - zoom * 0.72);
+      camTarget.set(BX - 0.02, topB * 0.73, BZ);
+      fov = 33;
+      shake = 0.014 + zoom * 0.012;
+      roll = 0.02 - zoom * 0.015;
+      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      applyPose(fighterA, guardA);
+      const power = lerpPose(guardB, POSE_POWER, smooth(clamp01((t - 1.88) / 0.3)));
+      applyPose(fighterB, clamped(power, t + 0.5, 1.3));
+      auraBO = 0.38 + smooth(clamp01((t - 1.88) / 0.34)) * 0.4 + Math.sin(t * 14 + 1) * 0.04;
+      orbB.visible = t > 2.0;
+      if (orbB.visible) orbB.scale.setScalar(0.75 + Math.sin(t * 24 + 1) * 0.16 + u * 0.35);
+      glowB.intensity = 14 + smooth(clamp01((t - 1.88) / 0.34)) * 16;
+    } else if (t < 3.12) {
+      // Both coil; camera pulls wide for the clash.
+      phase = 'duel';
+      shot = 'wide';
+      step = 3;
+      showTitle = true;
+      const u = smooth((t - 2.52) / 0.6);
+      camPos.lerpVectors(v3(0, 1.32, 6.8), v3(-0.15, 1.38, 5.9), u);
+      camTarget.set(0, 1.44, 0.05);
+      fov = 37;
+      shake = 0.015 + u * 0.025;
+      roll = Math.sin(t * 34) * 0.008;
+      placeRig(fighterA, AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(0, 0, 0.1), 1.2));
+      placeRig(fighterB, BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(0, 0, 0.1), 1.2));
+      applyPose(fighterA, lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
+      applyPose(fighterB, lerpPose(POSE_POWER, POSE_COIL, smooth(u)));
+      orbA.visible = true;
+      orbB.visible = true;
+      orbA.scale.setScalar(1.15 + Math.sin(t * 26) * 0.18);
+      orbB.scale.setScalar(1.15 + Math.sin(t * 26 + 1) * 0.18);
+      auraAO = 0.68 + Math.sin(t * 16) * 0.06;
+      auraBO = 0.68 + Math.sin(t * 16 + 1) * 0.06;
+      glowA.intensity = 26;
+      glowB.intensity = 26;
+    } else {
+      // Dash + clash impact.
+      phase = 'clash';
+      shot = 'impact';
+      step = 4;
+      showTitle = true;
+      const u = clamp01((t - 3.12) / 0.58);
+      const dash = smooth(clamp01(u / 0.36));
+      const hit = clamp01((u - 0.36) / 0.64);
+      const ax = AX + (Math.abs(AX) - 0.2) * dash;
+      const bx = BX - (Math.abs(BX) - 0.2) * dash;
+      placeRig(fighterA, ax, 0, AZ, faceYaw(v3(ax, 0, AZ), v3(0, 0, 0.15), 1.1));
+      placeRig(fighterB, bx, 0, BZ, faceYaw(v3(bx, 0, BZ), v3(0, 0, 0.15), 1.1));
+      const aPose =
+        dash < 1
+          ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
+          : lerpPose(POSE_DASH, POSE_PUNCH, smooth(hit * 5));
+      const bPose =
+        dash < 1
+          ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
+          : lerpPose(POSE_DASH, POSE_PUNCH, smooth(hit * 5));
+      applyPose(fighterA, aPose);
+      applyPose(fighterB, bPose);
+      orbA.visible = dash < 1;
+      orbB.visible = dash < 1;
+      auraAO = 0.8;
+      auraBO = 0.8;
+      glowA.intensity = 40;
+      glowB.intensity = 40;
+
+      // Smear crescent between the two fighters.
+      smear.group.visible = true;
+      smear.group.position.set(0, 1.38, 0.4);
+      smear.group.rotation.set(0, 0, -0.7 + hit * 0.45);
+      const ss = 0.75 + dash * 0.6;
+      smear.group.scale.set(ss, ss, 1);
+      smear.mats[0].opacity = Math.max(0, 0.95 - hit * 0.7);
+      smear.mats[1].opacity = Math.max(0, 0.95 - hit * 0.7);
+
+      if (u >= 0.36) {
+        const k = clamp01((u - 0.36) / 0.64);
+        const grow = 0.6 + 6.5 * easeOutCubic(k);
+        shockA.visible = true;
+        shockA.position.set(0, 0.04, 0.25);
+        shockA.scale.set(grow, grow, 1);
+        (shockA.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.95;
+        shockB.visible = true;
+        shockB.position.set(0, 0.05, 0.25);
+        shockB.scale.set(grow * 0.7, grow * 0.7, 1);
+        (shockB.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.85;
+      }
+
+      camPos.set(0.28 - dash * 0.16, 1.36 + hit * 0.04, 5.4 - dash * 1.45);
+      camTarget.set(0.05, 1.42, 0.15);
+      fov = 36;
+      shake = u >= 0.36 ? 0.19 * (1 - hit * 0.5) : 0.035 + dash * 0.03;
+      roll = u >= 0.36 ? Math.sin(t * 62) * 0.022 * (1 - hit * 0.4) : -0.02;
+    }
+
+    auraA.material.opacity = auraAO;
+    auraB.material.opacity = auraBO;
+    auraA.position.set(fighterA.root.position.x, 1.15, fighterA.root.position.z - 0.5);
+    auraB.position.set(fighterB.root.position.x, 1.15, fighterB.root.position.z - 0.5);
+    const auraScale = 1 + Math.sin(t * 5.2) * 0.05;
+    auraA.scale.set(auraScale, auraScale, 1);
+    auraB.scale.set(auraScale, auraScale, 1);
+    poolA.position.x = fighterA.root.position.x;
+    poolB.position.x = fighterB.root.position.x;
+
+    // Camera
+    const aspect = camera.aspect || 1;
+    if (aspect < 1.35) {
+      const pull = 1 + (1.35 - aspect) * 0.72;
+      camPos.sub(camTarget).multiplyScalar(pull).add(camTarget);
+    }
+    const pt = t * 47;
+    const sx = (Math.sin(pt * 1.9) + Math.sin(pt * 3.3 + 1.7)) * 0.5 * shake;
+    const sy = (Math.sin(pt * 2.3 + 0.6) + Math.sin(pt * 4.1 + 2.1)) * 0.5 * shake;
+    camera.position.set(
+      camPos.x + sx,
+      camPos.y + sy,
+      camPos.z + Math.sin(pt * 2.8 + 1.2) * 0.3 * shake
+    );
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(camTarget);
+    camera.rotation.z += roll;
+
+    ctx.emit(phase, shot, step, showTitle);
+  };
+
+  void names;
+
+  return {
+    update,
+    dispose: () => disposeToonAssets(assets),
+  };
+}
+
+export default function FaceoffCutscene({ variant = 'yuji-todo', names, onClose }: CutsceneProps) {
+  const preset = FACEOFF_PRESETS[variant] || FACEOFF_PRESETS['yuji-todo'];
+  const displayNames: [string, string] = [
+    (names?.[0] || preset.names[0]).toUpperCase(),
+    (names?.[1] || preset.names[1]).toUpperCase(),
+  ];
+
+  return (
+    <CutsceneStage
+      label={`Clash face-off cutscene: ${displayNames[0]} versus ${displayNames[1]}`}
+      title="CLASH FACE-OFF"
+      duration={DURATION}
+      onClose={onClose}
+      rootClassName={() => 'fo-root'}
+      canvasClassName={(state) => (state.phase === 'clash' ? 'cs-invert' : '')}
+      createEngine={({ container, callbacks }) =>
+        new CutsceneEngine({
+          container,
+          duration: DURATION,
+          callbacks,
+          setup: (ctx) => setupFaceoff(ctx, preset, displayNames),
+        })
+      }
+      renderOverlay={(state) => {
+        const { step, phase } = state;
+        return (
+          <div
+            className="fo-overlay"
+            style={
+              {
+                '--fo-a': preset.accentA,
+                '--fo-b': preset.accentB,
+              } as React.CSSProperties
+            }
+            aria-hidden="true"
+          >
+            {step >= 3 && (
+              <SpeedLines
+                seed={step === 4 ? 31 : 17}
+                count={step === 4 ? 64 : 40}
+                accent={step === 4 ? '#ef3340' : preset.accentA}
+                className="fo-speed"
+                inner={step === 4 ? 215 : 300}
+              />
+            )}
+
+            {step >= 1 && step <= 3 && (
+              <div className={`fo-plate fo-plate-left ${step === 1 ? 'is-active' : 'is-side'}`}>
+                <div className="fo-plate-kicker" style={{ color: preset.accentA }}>
+                  PLAYER 01 // CURSED ENERGY RISING
+                </div>
+                <div className="fo-plate-name">{displayNames[0]}</div>
+                <div className="fo-plate-rule" style={{ background: preset.accentA }} />
+              </div>
+            )}
+            {step >= 2 && step <= 3 && (
+              <div className={`fo-plate fo-plate-right ${step === 2 ? 'is-active' : 'is-side'}`}>
+                <div className="fo-plate-kicker" style={{ color: preset.accentB }}>
+                  PLAYER 02 // CURSED ENERGY RISING
+                </div>
+                <div className="fo-plate-name">{displayNames[1]}</div>
+                <div className="fo-plate-rule" style={{ background: preset.accentB }} />
+              </div>
+            )}
+
+            {step === 4 && (
+              <>
+                <div className="cs-flash-white" />
+                <div className="cs-flash" />
+                <div className="cs-slashbar" style={{ top: '46%', transform: 'rotate(-12deg)' }} />
+                <div
+                  className="cs-slashbar cs-slashbar-b"
+                  style={{ top: '52%', transform: 'rotate(8deg)' }}
+                />
+                <div className="fo-clash" data-phase={phase}>
+                  <div className="fo-clash-kanji">対峙</div>
+                  <div className="fo-clash-row">
+                    <span className="fo-clash-name fo-name-left">{displayNames[0]}</span>
+                    <span className="fo-clash-vs">VS</span>
+                    <span className="fo-clash-name fo-name-right">{displayNames[1]}</span>
+                  </div>
+                  <div className="fo-clash-kicker">
+                    <span>CLASH START</span>
+                    <span className="fo-clash-dot">●</span>
+                    <span>開戦</span>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      }}
+    />
+  );
+}

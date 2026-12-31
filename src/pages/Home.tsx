@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -19,9 +19,15 @@ import { ChangelogModal } from '../components/Changelog';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
 import { APP_VERSION } from '../utils/gameSettings';
 import { BarrierRings, LightningArcs, CursedEmbers, ShockRing } from '../components/TransitionFX';
+import { canAutoPlayCutscenes } from '../cutscenes/utils';
+import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
+
+const SiteIntroCutscene = lazy(() => import('../cutscenes/siteIntro/SiteIntroCutscene'));
 
 export default function Home() {
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [siteIntro, setSiteIntro] = useState(false);
+  const transitionTimerRef = useRef<number | null>(null);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const clashVideoRef = useRef<HTMLVideoElement>(null);
@@ -38,9 +44,22 @@ export default function Home() {
     }
   }, [isTransitioning]);
 
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    };
+  }, []);
+
   const handleStart = () => {
+    if (isTransitioning || siteIntro) return;
+    // 3D opening cinematic when WebGL + motion are available; otherwise keep
+    // the original compressed-video TransitionFX sequence.
+    if (canAutoPlayCutscenes()) {
+      setSiteIntro(true);
+      return;
+    }
     setIsTransitioning(true);
-    setTimeout(() => {
+    transitionTimerRef.current = window.setTimeout(() => {
       navigate('/play');
     }, 2500);
   };
@@ -545,6 +564,28 @@ export default function Home() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Site-to-game 3D intro (falls back to the legacy overlay above) */}
+      {siteIntro && (
+        <CutsceneBoundary
+          onError={() => {
+            setSiteIntro(false);
+            navigate('/play');
+          }}
+        >
+          <Suspense
+            fallback={<div className="fixed inset-0 z-[20000] bg-black" aria-hidden="true" />}
+          >
+            <SiteIntroCutscene
+              variant="enter"
+              onClose={() => {
+                setSiteIntro(false);
+                navigate('/play');
+              }}
+            />
+          </Suspense>
+        </CutsceneBoundary>
+      )}
     </div>
   );
 }

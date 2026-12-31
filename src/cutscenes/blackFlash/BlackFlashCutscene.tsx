@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BlackFlashEngine } from './engine';
 import { buildBlackFlashTimeline, clampHits, type BlackFlashOverlayState } from './timeline';
 import type { CutsceneProps } from '../types';
+import { isLowEndDevice } from '../core/quality';
 import './blackFlash.css';
 
 export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps) {
@@ -10,6 +11,7 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
   const containerRef = useRef<HTMLDivElement>(null);
   const closedRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const errorTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -22,11 +24,13 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
   });
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [low, setLow] = useState<boolean>(() => isLowEndDevice());
 
   const skip = () => {
     if (closedRef.current) return;
     closedRef.current = true;
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
     onCloseRef.current();
   };
 
@@ -52,14 +56,24 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
         hits: total,
         onState: (state) => setOverlay(state),
         onFinish: () => finishRef.current(),
+        onQuality: (q) => setLow(q),
       });
       engine.start();
     } catch (err) {
       console.warn('Black Flash 3D cutscene unavailable:', err);
       setError('3D cutscene could not start on this device.');
+      // Auto-continue: an error must never leave the clash blocked.
+      errorTimerRef.current = window.setTimeout(() => finishRef.current(), 1600);
     }
+    // Safety watchdog: never hold the clash hostage if a frame or timer stalls.
+    const watchdog = window.setTimeout(
+      () => finishRef.current(),
+      Math.max(6500, timeline.duration * 2600 + 4000)
+    );
     return () => {
+      window.clearTimeout(watchdog);
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      if (errorTimerRef.current !== null) window.clearTimeout(errorTimerRef.current);
       engine?.dispose();
     };
   }, [total]);
@@ -92,7 +106,7 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
 
   return (
     <div
-      className={`bf-root ${closing ? 'bf-closing' : ''}`}
+      className={`bf-root ${closing ? 'bf-closing' : ''} ${low ? 'bf-quality-low' : ''}`}
       onPointerDown={handlePointerDown}
       role="dialog"
       aria-modal="true"
@@ -101,6 +115,7 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
       <div ref={containerRef} className={`bf-canvas-wrap ${isImpact ? 'bf-impact-canvas' : ''}`} />
 
       {/* Atmosphere layers */}
+      <div className="bf-grain fx-heavy" aria-hidden="true" />
       <div className="bf-vignette" aria-hidden="true" />
       <div className="bf-letterbox bf-letterbox-top" aria-hidden="true" />
       <div className="bf-letterbox bf-letterbox-bottom" aria-hidden="true" />
