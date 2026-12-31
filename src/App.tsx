@@ -8,6 +8,7 @@ const BotDraft = lazy(() => import('./pages/BotDraft'));
 const MultiplayerLobby = lazy(() => import('./pages/MultiplayerLobby'));
 const MultiplayerDraft = lazy(() => import('./pages/MultiplayerDraft'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const CutscenesPage = lazy(() => import('./pages/Cutscenes'));
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingSpinner } from './components/LoadingSpinner';
@@ -80,6 +81,14 @@ export default function App() {
               element={
                 <PageSuspense>
                   <Leaderboard />
+                </PageSuspense>
+              }
+            />
+            <Route
+              path="/cutscenes"
+              element={
+                <PageSuspense>
+                  <CutscenesPage />
                 </PageSuspense>
               }
             />

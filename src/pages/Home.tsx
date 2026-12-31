@@ -13,6 +13,7 @@ import {
   Dices,
   Zap,
   HelpCircle,
+  Film,
 } from 'lucide-react';
 import { ChangelogModal } from '../components/Changelog';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
@@ -335,6 +336,14 @@ export default function Home() {
             >
               <Trophy size={14} />
               Leaderboard
+            </button>
+            <button
+              onClick={() => navigate('/cutscenes')}
+              className="flex items-center gap-2 text-zinc-400 hover:text-red-500 transition-all font-mono text-[10px] uppercase tracking-widest bg-zinc-900/50 px-4 py-2 border border-zinc-800 rounded-sm"
+              title="Preview 3D anime cutscenes"
+            >
+              <Film size={14} />
+              Cutscenes
             </button>
             <div className="flex items-center gap-4 border-l border-zinc-800 pl-8">
               <Twitter

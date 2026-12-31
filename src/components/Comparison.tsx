@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense, lazy } from 'react';
 import { characters, statLabels, statsList, pairings, Pairing } from '../data/characters';
 import { DraftSelection } from './PlayerCard';
 import { motion, AnimatePresence } from 'motion/react';
@@ -14,6 +14,10 @@ import {
   type AchievementContext,
 } from '../utils/achievements';
 import { addMatchRecord } from '../utils/playerStats';
+import { canAutoPlayCutscenes } from '../cutscenes/utils';
+
+// Three.js is only downloaded when a Black Flash cutscene actually mounts.
+const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
 
 interface ComparisonProps {
   players: DraftSelection[];
@@ -42,6 +46,9 @@ export function Comparison({
   const [showPlayAgainConfirm, setShowPlayAgainConfirm] = useState(false);
   const [hasClickedReset, setHasClickedReset] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [cutscene, setCutscene] = useState<{ hits: number } | null>(null);
+  const [cutsceneResume, setCutsceneResume] = useState(0);
+  const triggeredFlashRows = useRef<Set<number>>(new Set());
 
   const getWinners = () => {
     const maxScore = Math.max(...scores);
@@ -524,6 +531,24 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     if (currentStatIndex >= 0 && currentStatIndex < statsList.length) {
       const statKey = statsList[currentStatIndex];
 
+      // First Black Flash on this stat row plays the 3D cutscene once, then the
+      // clash resumes on the same row. Math and timeout stay untouched.
+      const rowFlashes = blackFlashes[currentStatIndex] || [];
+      const flashPlayerIndex = rowFlashes.findIndex(Boolean);
+      if (
+        flashPlayerIndex !== -1 &&
+        !triggeredFlashRows.current.has(currentStatIndex) &&
+        canAutoPlayCutscenes()
+      ) {
+        triggeredFlashRows.current.add(currentStatIndex);
+        const playerHits = blackFlashes.reduce(
+          (count, row) => count + (row[flashPlayerIndex] ? 1 : 0),
+          0
+        );
+        setCutscene({ hits: Math.max(1, playerHits) });
+        return;
+      }
+
       const values = players.map(
         (draft, i) =>
           getStatValue(draft, statKey, players, blackFlashes[currentStatIndex]?.[i] || false).total
@@ -544,9 +569,17 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     } else if (currentStatIndex === statsList.length) {
       setIsFinished(true);
     }
-  }, [currentStatIndex]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStatIndex, cutsceneResume]);
+
+  const handleCutsceneClose = () => {
+    setCutscene(null);
+    setCutsceneResume((n) => n + 1);
+  };
 
   const startComparison = () => {
+    triggeredFlashRows.current.clear();
+    setCutscene(null);
     setCurrentStatIndex(0);
     setScores(new Array(players.length).fill(0));
     setIsFinished(false);
@@ -1125,6 +1158,21 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           rounds={clashRounds}
           blackFlashes={blackFlashes}
         />
+      )}
+
+      {cutscene && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[20000] bg-black flex flex-col items-center justify-center gap-4">
+              <div className="w-10 h-10 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+              <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-500">
+                Loading Black Flash...
+              </p>
+            </div>
+          }
+        >
+          <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
+        </Suspense>
       )}
     </div>
   );
