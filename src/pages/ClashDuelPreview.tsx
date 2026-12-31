@@ -29,9 +29,13 @@ export default function ClashDuelPreview() {
   const [blockedReason, setBlockedReason] = useState('');
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
+  // Monotonic run id: a disposed/unmounted run can never finish mounting over a newer one
+  // (StrictMode double-invokes the URL-param effect; this keeps it single-flight).
+  const runRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      runRef.current++;
       try {
         handleRef.current?.dispose();
       } catch {
@@ -62,10 +66,12 @@ export default function ClashDuelPreview() {
         return;
       }
       disposeCurrent();
+      const run = ++runRef.current;
       setError('');
       setPhase('loading');
       try {
         const mod = await import('../cutscenes/clash-duel');
+        if (run !== runRef.current) return;
         const el = containerRef.current;
         if (!el) throw new Error('Preview container missing');
         const params = new URLSearchParams(window.location.search);
@@ -75,8 +81,11 @@ export default function ClashDuelPreview() {
           quality,
           debug: true,
           keys: true,
-          onBeat: (id) => setBeat(BEAT_LABELS[id] ?? id),
+          onBeat: (id) => {
+            if (run === runRef.current) setBeat(BEAT_LABELS[id] ?? id);
+          },
           onDone: (reason) => {
+            if (run !== runRef.current) return;
             if (reason === 'skip') {
               setBeat('Skipped');
             } else if (reason === 'complete') {
@@ -85,10 +94,15 @@ export default function ClashDuelPreview() {
             if ((phaseRef.current as Phase) === 'playing') setPhase('done');
           },
           onError: (err) => {
+            if (run !== runRef.current) return;
             setError(String((err as Error)?.message ?? err));
             setPhase('error');
           },
         });
+        if (run !== runRef.current) {
+          handle.dispose();
+          return;
+        }
         handleRef.current = handle;
         setPhase('playing');
         if (opts?.seek !== undefined) {
@@ -99,6 +113,7 @@ export default function ClashDuelPreview() {
           handle.play();
         }
       } catch (err) {
+        if (run !== runRef.current) return;
         setError(String((err as Error)?.message ?? err));
         setPhase('error');
       }

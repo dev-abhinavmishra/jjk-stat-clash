@@ -282,23 +282,23 @@ export const SHOTS: Shot[] = [
     a: { p: [-1.9, 1.0, 7.0], l: [-5.7, 2.2, -0.7], fov: 46, roll: -0.05 },
     b: { p: [-1.0, 1.5, 9.8], l: [-6.0, 3.6, -1.2], fov: 52, roll: 0.03 },
   },
-  // 29. Domain interior dolly: through the rib tunnel, over bone-black water and skulls
+  // 29. Domain interior dolly: through the rib tunnel, over blood water and skulls to the shrine
   {
     t0: 20.62,
     t1: 22.15,
     ease: 'inout',
     cut: true,
-    a: { p: [3.4, 1.28, 6.4], l: [-5.6, 2.3, -1.5], fov: 44, roll: 0.02 },
-    b: { p: [0.3, 1.5, 3.1], l: [-5.6, 2.7, -1.4], fov: 37, roll: -0.02 },
+    a: { p: [1.2, 1.5, 8.2], l: [-5.2, 2.9, 0.8], fov: 48, roll: 0.02 },
+    b: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.5, 0.7], fov: 44, roll: -0.02 },
   },
-  // 30. Sanctuary: Sukuna on the shrine steps, four arms spread
+  // 30. Sanctuary: Sukuna on the shrine steps, four arms spread, skull facade and sun behind
   {
     t0: 22.15,
     t1: 23.2,
     ease: 'inout',
     cut: true,
-    a: { p: [0.3, 1.5, 3.1], l: [-5.3, 2.3, -1.1], fov: 37 },
-    b: { p: [-2.6, 1.5, 3.2], l: [-5.35, 1.75, -0.85], fov: 41 },
+    a: { p: [-1.6, 1.5, 5.2], l: [-8.3, 2.5, 0.7], fov: 44 },
+    b: { p: [-4.9, 1.55, 4.5], l: [-8.9, 2.35, 0.3], fov: 40 },
   },
   // 31. Barrier: Gojo inside the domain, Dismantle crescents hammer his shield
   {

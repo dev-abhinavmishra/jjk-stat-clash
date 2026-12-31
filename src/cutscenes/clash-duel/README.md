@@ -89,9 +89,11 @@ and Sukuna's prop-arm schedule.
 - Sukuna's four-arm silhouette: a procedural prop rig parented to the `Spine2` bone (dark crimson
   skin, marking bands, palm and claws, ink outlines) that swaps in during the close-up, opening
   slashes, lock, taunt, barrage, domain, final exchange and final lunge, and lies with him at the end.
-- Domain interior: rib-arch tunnel from behind the camera to the shrine steps, skull + long-bone
-  field, dark crimson water plane with animated ripples, red sun disc + halo, drifting red mist,
-  crimson cloud sky, and a Ken Burns-style dolly through the tunnel before the barrier beat.
+- Domain interior (20.62 - 23.2, hard cut back to the street at 23.2 and 26.3): rib-arch tunnel
+  the camera dollies through, skull + long-bone field in blood water, crimson haze wall that hides
+  the night street, red sun disc + halo behind the shrine, drifting red mist, crimson cloud sky.
+  Shot 30 is a hero frame of four-armed Sukuna on the shrine steps with the horned skull facade
+  and red sun behind him. Water and mist animate from `T` (seek-safe), not wall-clock time.
 - Red-black and blue cursed-energy trails, orb sprites and shader beams, debris chunks and car tosses.
 - Chromatic aberration edge layers and film grain on impacts; letterbox bars.
 - DOM kanji typography: `渋谷事変`, `五条 悟`, `両面宿儺`, `術式順転`, `蒼`, `解`, `撃`, `反撃`, `激突`,
@@ -148,7 +150,12 @@ that failed to link (empty array when all shaders compile).
   was observed switching to `lite` there as designed.
 - The four-arm prop rig is rigid (no finger animation) and follows the spine bone; its shoulder
   pivots are approximate so extreme torso twists can pinch a shoulder into the jacket.
-- The lock pose is a strong guard/brace rather than a literal forearm-on-forearm grapple (the
-  source rig's arms are short and the cameras are tight).
+- The lock pose reads as a braced guard pressed into the opponent rather than a literal
+  forearm-on-forearm grapple (the source rig's arms are short and the cameras are tight).
+- Sukuna is re-staged onto the shrine steps during the 20.62 hard cut and moved back behind the
+  camera during the tight close-up at 25.37; both jumps are hidden by the cut, not animated.
+- `arena.ts` is still a single large module and a few event times (barrier hits, domain rise/sink)
+  are repeated in arena, camera and fxEvents; extracting texture builders, the domain interior and
+  a shared timing table is planned cleanup for round 3.
 - Next round ideas: extra custom poses for the exchange and the aftermath, a dedicated four-arm
   flurry clip, per-impact colour grading, optional music/SFX through the existing audio system.

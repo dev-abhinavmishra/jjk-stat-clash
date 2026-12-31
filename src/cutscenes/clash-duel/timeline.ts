@@ -227,7 +227,12 @@ export const SUKUNA_ROOT: RootKey[] = [
   { t: 18.32, x: -5.35, y: 0, z: -0.52, ease: 'in' },
   { t: 19.7, x: -5.35, z: -0.52 },
   { t: 19.8, x: -5.25, z: -0.5 },
-  // Domain: cast (19.8), stands before the shrine through the barrier beat
+  // Domain: cast (19.8) on the street, then cut into the domain at the shrine steps
+  // (the hard camera cut at 20.62 hides the jump; the tight close-up on Gojo hides the return)
+  { t: 20.62, x: -5.25, z: -0.5 },
+  { t: 20.63, x: -8.6, z: 2.0 },
+  { t: 25.36, x: -8.6, z: 2.0 },
+  { t: 25.38, x: -5.25, z: -0.5 },
   { t: 26.3, x: -5.25, z: -0.5 },
   // Final exchange: stalks in to face Gojo under the tight profile shot
   { t: 26.95, x: -1.32, z: 0.02, ease: 'inout' },
@@ -447,9 +452,9 @@ export const SUKUNA_POSES: PoseSeg[] = [
   { t0: 19.86, t1: 21.1, bone: 'LeftForeArm', e: [0, 1.15, 0.35], in: 0.2, out: 0.18 },
   { t0: 19.86, t1: 21.1, bone: 'Head', e: [0.12, 0, 0], in: 0.25, out: 0.18 },
   // Domain dominance: arms spread wide, head back
-  { t0: 21.1, t1: 23.0, bone: 'RightArm', e: [0, 0.25, 0.55], in: 0.18, out: 0.2 },
-  { t0: 21.1, t1: 23.0, bone: 'LeftArm', e: [0, -0.25, 0.55], in: 0.18, out: 0.2 },
-  { t0: 21.1, t1: 23.0, bone: 'Head', e: [-0.08, 0, 0], in: 0.2, out: 0.2 },
+  { t0: 21.1, t1: 23.0, bone: 'RightArm', e: [0, 0.2, 0.42], in: 0.18, out: 0.2 },
+  { t0: 21.1, t1: 23.0, bone: 'LeftArm', e: [0, -0.2, 0.42], in: 0.18, out: 0.2 },
+  { t0: 21.1, t1: 23.0, bone: 'Head', e: [-0.1, 0, 0.05], in: 0.2, out: 0.2 },
   // Domain slashes: gestures from the shrine steps while the barrier breaks
   { t0: 23.18, t1: 23.4, bone: 'RightArm', e: [0, 0.9, 1.45], in: 0.06, out: 0.08 },
   { t0: 23.58, t1: 23.8, bone: 'RightArm', e: [0, 1.35, -0.25], in: 0.06, out: 0.08 },
@@ -469,7 +474,8 @@ export const SUKUNA_ARMS: ArmsKey[] = [
   { t0: 10.88, t1: 12.08, raise: 0.5, spread: 0.4, swing: 0.15, in: 0.2, out: 0.14 },
   { t0: 12.55, t1: 14.02, raise: 0.95, spread: 0.95, swing: 0.25, in: 0.2, out: 0.12 },
   { t0: 14.02, t1: 16.42, raise: 0.9, spread: 0.75, swing: 1.0, in: 0.14, out: 0.2 },
-  { t0: 20.4, t1: 26.3, raise: 0.86, spread: 0.72, swing: 0.0, in: 0.3, out: 0.16 },
+  { t0: 20.4, t1: 23.22, raise: 0.96, spread: 0.96, swing: 0.12, in: 0.3, out: 0.22 },
+  { t0: 23.16, t1: 26.3, raise: 0.86, spread: 0.72, swing: 0.0, in: 0.2, out: 0.16 },
   { t0: 26.72, t1: 29.3, raise: 0.8, spread: 0.62, swing: 0.3, in: 0.2, out: 0.18 },
   { t0: 33.3, t1: 34.08, raise: 0.75, spread: 0.5, swing: 0.8, in: 0.14, out: 0.1 },
   { t0: 34.95, t1: DURATION + 0.2, raise: 0.16, spread: 0.22, swing: 0.0, in: 0.5, out: 0.2 },

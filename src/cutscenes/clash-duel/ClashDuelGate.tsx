@@ -30,6 +30,7 @@ export function ClashDuelGate({
   const handleRef = useRef<ClashDuelHandle | null>(null);
   const completedRef = useRef(false);
   const swappedRef = useRef(false);
+  const skippedRef = useRef(false);
   const phaseRef = useRef<GatePhase>('loading');
   const onCompleteRef = useRef(onComplete);
   const onPhaseSwapRef = useRef(onPhaseSwap);
@@ -72,7 +73,7 @@ export function ClashDuelGate({
     const boot = async () => {
       try {
         const mod = await import('./index');
-        if (cancelled || phaseRef.current !== 'loading') return;
+        if (cancelled || skippedRef.current || phaseRef.current !== 'loading') return;
         const el = containerRef.current;
         if (!el) throw new Error('no-duel-container');
         const handle = await mod.mountClashDuel(el, {
@@ -96,7 +97,7 @@ export function ClashDuelGate({
         });
         // The watchdog may have switched to the legacy fallback while the chunk or
         // models were still loading: never start an invisible duel on a detached node.
-        if (cancelled || phaseRef.current !== 'loading') {
+        if (cancelled || skippedRef.current || phaseRef.current !== 'loading') {
           try {
             handle.dispose();
           } catch {
@@ -135,20 +136,32 @@ export function ClashDuelGate({
     };
   }, [finishOnce]);
 
+  // Skip works while loading too: close the overlay at once and let any late mount dispose itself.
+  const requestSkip = useCallback(() => {
+    if (completedRef.current) return;
+    if (phaseRef.current === 'loading') {
+      skippedRef.current = true;
+      setPhase('done');
+      finishOnce('skip');
+      return;
+    }
+    if (phaseRef.current === 'playing') handleRef.current?.skip();
+  }, [finishOnce]);
+
   // Esc / Space / Enter skips the duel at any point
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' && phase !== 'loading') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
         if (e.repeat) return;
         e.preventDefault();
         e.stopPropagation();
-        handleRef.current?.skip();
+        requestSkip();
       }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [phase]);
+  }, [phase, requestSkip]);
 
   if (phase === 'fallback') {
     // Route the legacy animation's own completion through finishOnce as well.
@@ -170,12 +183,12 @@ export function ClashDuelGate({
       data-clash-duel-gate={phase}
     >
       <div ref={containerRef} className="absolute inset-0" />
-      {phase === 'playing' && (
+      {(phase === 'playing' || phase === 'loading') && (
         <div className="absolute top-0 right-0 z-10 p-3 sm:p-5">
           <button
             type="button"
             className="cd-skip-btn"
-            onClick={() => handleRef.current?.skip()}
+            onClick={requestSkip}
             aria-label="Skip clash animation"
           >
             Skip <kbd>ESC</kbd>

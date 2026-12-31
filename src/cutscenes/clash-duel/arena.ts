@@ -1090,6 +1090,11 @@ export function createArena(): Arena {
     group.add(c);
   });
 
+  // Group every street prop built so far so the Domain interior shots can hide the city.
+  const streetRoot = new THREE.Group();
+  while (group.children.length) streetRoot.add(group.children[0]);
+  group.add(streetRoot);
+
   // ---- Malevolent Shrine
   const shrine = makeShrine();
   shrine.group.position.set(-9.6, -14, -3.4);
@@ -1158,7 +1163,7 @@ export function createArena(): Arena {
   group.add(interior);
   const boneMat = new THREE.MeshBasicMaterial({ color: 0x94796c });
   const boneDark = new THREE.MeshBasicMaterial({ color: 0x5e4a44 });
-  const skullMat = new THREE.MeshBasicMaterial({ color: 0xc2ad9a });
+  const skullMat = new THREE.MeshBasicMaterial({ color: 0xb39c88 });
   const ribSeed = (() => {
     let s = 987654321;
     return () => {
@@ -1167,9 +1172,9 @@ export function createArena(): Arena {
     };
   })();
   {
-    // rib tunnel: P0 (behind the starting camera) → P1 (the shrine steps)
-    const p0 = new THREE.Vector3(3.6, 0, 6.8);
-    const p1 = new THREE.Vector3(-5.6, 0, -1.6);
+    // rib tunnel: P0 (behind the dolly start) → P1 (overlooking the bone field and shrine)
+    const p0 = new THREE.Vector3(1.8, 0, 9.0);
+    const p1 = new THREE.Vector3(-2.6, 0, 4.4);
     const dir = p1.clone().sub(p0);
     const len = dir.length();
     dir.normalize();
@@ -1177,7 +1182,7 @@ export function createArena(): Arena {
     tunnel.position.copy(p0);
     tunnel.rotation.y = Math.atan2(dir.x, dir.z);
     const archSegs = 9;
-    const archCount = 6;
+    const archCount = 5;
     const ribsMesh = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.16, 0.2, 1, 6),
       boneMat,
@@ -1193,7 +1198,7 @@ export function createArena(): Arena {
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
-    const archZ = (a: number) => 0.7 + (a * (len - 1.6)) / (archCount - 1);
+    const archZ = (a: number) => 0.9 + (a * 3.4) / (archCount - 1);
     const archH = (a: number) => 4.25 + (a % 2) * 0.4;
     let idx = 0;
     for (let a = 0; a < archCount; a++) {
@@ -1227,15 +1232,15 @@ export function createArena(): Arena {
   }
   {
     // skull field: craniums + jaws scattered across the ground and water edge
-    const N = 44;
+    const N = 34;
     const cran = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), skullMat, N);
     const jaw = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.11, 0.15), boneDark, N);
     cran.frustumCulled = jaw.frustumCulled = false;
     const d = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
-      const x = -8.6 + ribSeed() * 11.2;
-      const z = -2.8 + ribSeed() * 8.6;
-      const sc = 0.8 + ribSeed() * 0.75;
+      const x = -10.2 + ribSeed() * 10.8;
+      const z = 1.7 + ribSeed() * 2.4;
+      const sc = 0.62 + ribSeed() * 0.62;
       const rot = ribSeed() * Math.PI * 2;
       const tilt = (ribSeed() - 0.5) * 0.5;
       const y = 0.11 * sc + ribSeed() * 0.06;
@@ -1263,8 +1268,8 @@ export function createArena(): Arena {
     );
     bonesMesh.frustumCulled = false;
     for (let i = 0; i < NB; i++) {
-      const x = -8.8 + ribSeed() * 12.0;
-      const z = -3.0 + ribSeed() * 9.2;
+      const x = -10.4 + ribSeed() * 11.2;
+      const z = 1.55 + ribSeed() * 2.8;
       const sc = 0.8 + ribSeed() * 0.9;
       d.position.set(x, 0.05 + ribSeed() * 0.05, z);
       d.rotation.set(
@@ -1316,9 +1321,9 @@ export function createArena(): Arena {
     opacity: 0,
     depthWrite: false,
   });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 6.8), waterMat);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 7.6), waterMat);
   water.rotation.x = -Math.PI / 2;
-  water.position.set(-4.2, 0.045, 0.4);
+  water.position.set(-4.6, 0.045, 2.6);
   interior.add(water);
   // red sun disc + halo low behind the shrine
   const sunMat = new THREE.MeshBasicMaterial({
@@ -1328,8 +1333,8 @@ export function createArena(): Arena {
     opacity: 0,
   });
   const sun = new THREE.Mesh(new THREE.CircleGeometry(3.6, 30), sunMat);
-  sun.position.set(-16.5, 7.4, -9.5);
-  sun.lookAt(0, 1.8, 3);
+  sun.position.set(-14.5, 7.0, -4.2);
+  sun.lookAt(-4.4, 1.6, 4.4);
   interior.add(sun);
   const sunHaloMat = new THREE.SpriteMaterial({
     map: makeGlowTexture('rgba(255,120,80,0.85)', 'rgba(190,24,30,0.4)'),
@@ -1341,7 +1346,7 @@ export function createArena(): Arena {
     fog: false,
   });
   const sunHalo = new THREE.Sprite(sunHaloMat);
-  sunHalo.position.set(-16.5, 7.4, -9.6);
+  sunHalo.position.set(-14.5, 7.0, -4.3);
   sunHalo.scale.set(30, 26, 1);
   interior.add(sunHalo);
   // drifting red mist banks over the water
@@ -1356,8 +1361,8 @@ export function createArena(): Arena {
   const mists: THREE.Sprite[] = [];
   for (let i = 0; i < 8; i++) {
     const sp = new THREE.Sprite(mistMat);
-    const bx = -7.5 + hash(i * 3.1) * 9.5;
-    sp.position.set(bx, 0.35 + hash(i * 4.7) * 0.9, -2.2 + hash(i * 6.3 + 1) * 7.6);
+    const bx = -11 + hash(i * 3.1) * 8.5;
+    sp.position.set(bx, 0.5 + hash(i * 4.7) * 1.1, 0.2 + hash(i * 6.3 + 1) * 4.8);
     const sc = 4.5 + hash(i * 2.2) * 4.5;
     sp.scale.set(sc * 1.6, sc * 0.6, 1);
     sp.userData.baseX = bx;
@@ -1365,6 +1370,45 @@ export function createArena(): Arena {
     mists.push(sp);
     interior.add(sp);
   }
+  // crimson haze wall that hides the night street while the camera is inside the domain
+  const backdropTex = canvasTex(512, 320, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#3a060d');
+    g.addColorStop(0.28, '#7c1019');
+    g.addColorStop(0.52, '#c0281d');
+    g.addColorStop(0.66, '#6a0b14');
+    g.addColorStop(1, '#1c0307');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) {
+      const y = hash(i * 2.9) * h * 0.72;
+      const bw = 60 + hash(i * 1.7) * 190;
+      const bx0 = hash(i * 4.3) * (w + 80) - 80;
+      const bh = 5 + hash(i * 3.7) * 16;
+      const grd = ctx.createLinearGradient(0, y - bh, 0, y + bh);
+      grd.addColorStop(0, 'rgba(20,2,6,0)');
+      grd.addColorStop(
+        0.5,
+        `rgba(${hash(i) > 0.5 ? '255,120,70' : '30,3,8'},${0.1 + hash(i + 2) * 0.16})`
+      );
+      grd.addColorStop(1, 'rgba(20,2,6,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.ellipse(bx0 + bw / 2, y, bw, bh, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  const backdropMat = new THREE.MeshBasicMaterial({
+    map: backdropTex,
+    fog: false,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(70, 40), backdropMat);
+  backdrop.position.set(-8, 12, -7.6);
+  backdrop.lookAt(-1.6, 1.6, 5.2);
+  interior.add(backdrop);
 
   // ---- dust particles floating in the air (ambient haze motes)
   const moteGeo = new THREE.BufferGeometry();
@@ -1413,6 +1457,8 @@ export function createArena(): Arena {
   function update(T: number, time: number) {
     // domain grade (0..1): rises 19.8 → 20.7, holds, falls 26.25 → 26.75
     const dk = Math.min(smooth(19.8, 20.7, T), 1 - smooth(26.25, 26.75, T));
+    // the night street is hidden while the camera is inside the Domain showcase (20.62 - 23.2)
+    streetRoot.visible = !(T > 20.61 && T < 23.2);
     skyMatDomain.opacity = dk;
     skyDomain.visible = dk > 0.002;
     skyNight.visible = dk < 0.998;
@@ -1461,7 +1507,8 @@ export function createArena(): Arena {
       }
     }
     // domain interior: rib tunnel, skull field, blood water, red sun, mist
-    const interiorVisible = T > 19.8 && T < 26.9;
+    // hard cut back to the street at 26.3: the interior never lingers in the street shots
+    const interiorVisible = T > 19.8 && T < 26.3;
     interior.visible = interiorVisible;
     if (interiorVisible) {
       const iRise = 1 - Math.pow(1 - smooth(20.45, 21.5, T), 3);
@@ -1470,15 +1517,15 @@ export function createArena(): Arena {
       const iIn = Math.min(1, smooth(20.55, 21.45, T));
       const iOut = 1 - iSink;
       waterMat.opacity = 0.94 * iIn * iOut;
-      waterTex.offset.set(time * 0.012, time * 0.018 + Math.sin(time * 0.4) * 0.01);
+      waterTex.offset.set(T * 0.05, T * 0.032 + Math.sin(T * 0.7) * 0.02);
       sunMat.opacity = 0.92 * iIn * iOut;
       sunHaloMat.opacity = 0.62 * iIn * iOut;
-      mistMat.opacity = 0.26 * iIn * iOut * (0.75 + 0.25 * Math.sin(time * 0.7));
+      mistMat.opacity = 0.3 * iIn * iOut * (0.75 + 0.25 * Math.sin(T * 0.9));
+      backdropMat.opacity = 0.96 * iIn * iOut;
       for (let i = 0; i < mists.length; i++) {
         const sp = mists[i];
         sp.position.x =
-          (sp.userData.baseX as number) +
-          Math.sin(time * 0.35 + (sp.userData.phase as number)) * 0.9;
+          (sp.userData.baseX as number) + Math.sin(T * 0.45 + (sp.userData.phase as number)) * 0.9;
       }
     }
     // pooled ground light: domain glow, Red blast, Purple burst, final Blue blow
