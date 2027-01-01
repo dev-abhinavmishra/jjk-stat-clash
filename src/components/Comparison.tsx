@@ -23,6 +23,7 @@ import { addMatchRecord } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
 import { markCutsceneSeen, peekCutsceneVariant } from '../cutscenes/settings';
+import { statRowHoldMs } from '../utils/statRowTiming';
 
 // Three.js is only downloaded when a cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
@@ -157,6 +158,7 @@ export function Comparison({
   const [shareCopied, setShareCopied] = useState(false);
   const [cutscene, setCutscene] = useState<ActiveCutscene | null>(null);
   const [cutsceneResume, setCutsceneResume] = useState(0);
+  const rowTimerRef = useRef<number | null>(null);
   const triggeredFlashRows = useRef<Set<number>>(new Set());
   const triggeredDomainRef = useRef<number | null>(null);
   const triggeredWinnerRef = useRef(false);
@@ -543,10 +545,19 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         return newScores;
       });
 
-      const timer = setTimeout(() => {
+      const round = clashRounds[currentStatIndex];
+      const holdMs = round
+        ? statRowHoldMs(round.margin, Math.max(...values), round.winners.length !== 1)
+        : statRowHoldMs(Infinity, Math.max(1, ...values));
+      const timer = window.setTimeout(() => {
+        if (rowTimerRef.current === timer) rowTimerRef.current = null;
         setCurrentStatIndex((prev) => prev + 1);
-      }, 2000);
-      return () => clearTimeout(timer);
+      }, holdMs);
+      rowTimerRef.current = timer;
+      return () => {
+        window.clearTimeout(timer);
+        if (rowTimerRef.current === timer) rowTimerRef.current = null;
+      };
     } else if (currentStatIndex === statsList.length) {
       // Winner reveal cutscene before the report drops in.
       if (!triggeredWinnerRef.current && canAutoPlayCutscenes()) {
@@ -584,6 +595,24 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     setCutsceneResume((n) => n + 1);
   };
 
+  // Tap anywhere on the clash (not on controls or dialogs) to advance the
+  // current stat row before its hold timer runs out.
+  const handleComparisonClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (cutscene || currentStatIndex < 0 || currentStatIndex >= statsList.length) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target?.closest(
+        'button, a, input, select, textarea, label, [role="dialog"], [role="button"], [data-no-row-advance]'
+      )
+    ) {
+      return;
+    }
+    if (rowTimerRef.current === null) return;
+    window.clearTimeout(rowTimerRef.current);
+    rowTimerRef.current = null;
+    setCurrentStatIndex((prev) => prev + 1);
+  };
+
   const startComparison = () => {
     triggeredFlashRows.current.clear();
     triggeredDomainRef.current = null;
@@ -605,7 +634,10 @@ Try it yourself: https://jjk-stat-clash.vercel.app
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto flex flex-col items-center gap-8 p-4 relative">
+    <div
+      className="w-full max-w-7xl mx-auto flex flex-col items-center gap-8 p-4 relative"
+      onClick={handleComparisonClick}
+    >
       {/* Achievement Toast */}
       <AnimatePresence>
         {newAchievement && (

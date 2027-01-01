@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import {
   motion,
   AnimatePresence,
@@ -32,7 +31,6 @@ export function ClashRow({
   maxVal,
 }: ClashRowProps) {
   const [showFlash, setShowFlash] = useState(false);
-  const [flashPos, setFlashPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     if (isActive) {
@@ -154,7 +152,7 @@ function StatColumn({
   useEffect(() => {
     if (showResult && !isNullified) {
       const controls = animate(count, total, {
-        duration: 0.8,
+        duration: 0.55,
         ease: [0.16, 1, 0.3, 1],
       });
       return controls.stop;
@@ -169,19 +167,6 @@ function StatColumn({
     >
       {isBlackFlash && showFlash && (
         <>
-          {/* Screen Inversion Flash (Temporary) */}
-          {isActive &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: [0, 1, 0, 1, 0] }}
-                transition={{ duration: 1.5, times: [0, 0.1, 0.2, 0.3, 1], ease: 'easeOut' }}
-                className="fixed inset-0 bg-white mix-blend-difference z-[9999] pointer-events-none"
-              />,
-              document.body
-            )}
-
           {/* Permanent Black Flash Text */}
           <motion.div
             initial={{ opacity: 0, scale: 0, rotate: -20, y: 50 }}
@@ -220,7 +205,7 @@ function StatColumn({
             animate={{
               width: `${Math.max(0, Math.min(100, (total / Math.max(1, maxVal)) * 100))}%`,
             }}
-            transition={{ duration: 1, ease: 'easeOut' }}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
             className={`absolute bottom-0 h-1 rounded-full ${isBlackFlash ? 'bg-red-500 shadow-[0_0_10px_rgba(220,38,38,0.8)]' : isWinner ? 'bg-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.5)]' : 'bg-zinc-700'}`}
           />
         )}
