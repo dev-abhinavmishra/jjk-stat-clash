@@ -4,6 +4,7 @@ import type {
   CutsceneOverlayState,
   ManagedCutsceneEngine,
 } from './engine';
+import { advanceCutsceneClock } from './engine';
 import { isLowEndDevice } from './quality';
 import './cutscene.css';
 
@@ -38,6 +39,8 @@ export interface CutsceneStageProps {
   canvasClassName?: (state: CutsceneOverlayState) => string;
   /** Optional extra class on the root (e.g. per-variant palette). */
   rootClassName?: (state: CutsceneOverlayState) => string;
+  /** Real-time timeline ticks (for swaps/cues driven by the same clock). */
+  onTime?: (elapsed: number) => void;
 }
 
 const DEFAULT_STATE: CutsceneOverlayState = {
@@ -64,12 +67,15 @@ export function CutsceneStage({
   renderOverlay,
   canvasClassName,
   rootClassName,
+  onTime,
 }: CutsceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const createRef = useRef(createEngine);
   createRef.current = createEngine;
   const resolveRef = useRef(resolveOverlay);
   resolveRef.current = resolveOverlay;
+  const onTimeRef = useRef(onTime);
+  onTimeRef.current = onTime;
   const elapsedRef = useRef(0);
 
   const [overlay, setOverlay] = useState<CutsceneOverlayState>(DEFAULT_STATE);
@@ -134,12 +140,15 @@ export function CutsceneStage({
     if (!container || closedRef.current) return;
     let engine: ManagedCutsceneEngine | null = null;
     let lightFrame = 0;
+    let stopLightClock: (() => void) | null = null;
 
     const startLightClock = () => {
       const resolve = resolveRef.current;
       if (!resolve) return;
       let lastKey = '';
       let lastTs = performance.now();
+      let stopped = false;
+      let paused = false;
       const emitLight = () => {
         const state = resolve(elapsedRef.current);
         const key = `${state.phase}|${state.shot}|${state.step}|${state.showTitle ? 1 : 0}`;
@@ -147,22 +156,44 @@ export function CutsceneStage({
         lastKey = key;
         setOverlay(state);
       };
+      const onVisibility = () => {
+        if (stopped) return;
+        if (document.hidden) {
+          paused = true;
+          cancelAnimationFrame(lightFrame);
+          return;
+        }
+        if (!paused) return;
+        paused = false;
+        lastTs = performance.now();
+        lightFrame = requestAnimationFrame(tick);
+      };
+      document.addEventListener('visibilitychange', onVisibility);
       emitLight();
       const tick = (now: number) => {
-        if (closedRef.current) return;
-        const dt = Math.min(0.2, Math.max(0, (now - lastTs) / 1000));
+        if (closedRef.current || stopped || paused) return;
+        if (document.hidden) {
+          onVisibility();
+          return;
+        }
+        const step = advanceCutsceneClock(elapsedRef.current, (now - lastTs) / 1000, duration);
         lastTs = now;
-        elapsedRef.current += dt;
-        if (elapsedRef.current >= duration) {
-          elapsedRef.current = duration;
-          emitLight();
+        elapsedRef.current = step.elapsed;
+        onTimeRef.current?.(step.elapsed);
+        emitLight();
+        if (step.finished) {
+          stopped = true;
+          document.removeEventListener('visibilitychange', onVisibility);
           finishRef.current();
           return;
         }
-        emitLight();
         lightFrame = requestAnimationFrame(tick);
       };
       lightFrame = requestAnimationFrame(tick);
+      return () => {
+        stopped = true;
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
     };
 
     try {
@@ -174,10 +205,11 @@ export function CutsceneStage({
           onFinish: () => finishRef.current(),
           onError: () => failRef.current(),
           onQuality: (q) => setLow(q),
+          onTime: (elapsed) => onTimeRef.current?.(elapsed),
         },
       });
       if (engine) engine.start();
-      else startLightClock();
+      else stopLightClock = startLightClock() ?? null;
     } catch (err) {
       console.warn('Cutscene unavailable:', err);
       failRef.current();
@@ -193,6 +225,7 @@ export function CutsceneStage({
 
     return () => {
       window.clearTimeout(watchdog);
+      stopLightClock?.();
       cancelAnimationFrame(lightFrame);
       engine?.dispose();
     };

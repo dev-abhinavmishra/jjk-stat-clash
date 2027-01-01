@@ -14,6 +14,35 @@ export interface CutsceneEngineCallbacks {
   /** Optional failure hook (WebGL loss or a frame error). */
   onError?: () => void;
   onQuality?: (low: boolean) => void;
+  /** Called with the real-time timeline position on every frame. */
+  onTime?: (elapsed: number) => void;
+}
+
+export interface CutsceneClockStep {
+  /** Real elapsed time on the timeline (seconds), clamped to duration. */
+  elapsed: number;
+  /** Frame delta for particles/effects, capped at 0.2s. */
+  effectDt: number;
+  finished: boolean;
+}
+
+/**
+ * Advances a cutscene timeline from real elapsed time. Only the effects delta
+ * is capped, so slow devices stay at real speed.
+ */
+export function advanceCutsceneClock(
+  elapsed: number,
+  rawDt: number,
+  duration: number
+): CutsceneClockStep {
+  const dt = Number.isFinite(rawDt) && rawDt > 0 ? rawDt : 0;
+  const limit = Math.max(0, duration);
+  const next = Math.min(limit, Math.max(0, elapsed + dt));
+  return {
+    elapsed: next,
+    effectDt: Math.min(0.2, dt),
+    finished: next >= limit,
+  };
 }
 
 export interface CutsceneSetupContext {
@@ -65,6 +94,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
 
   private raf = 0;
   private running = false;
+  private paused = false;
   private disposed = false;
   private failed = false;
   private elapsed = 0;
@@ -125,6 +155,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     if (this.running || this.disposed || this.failed) return;
     this.running = true;
     this.lastTs = performance.now();
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     if (this.lowQuality) {
       this.lowReported = true;
       this.callbacks.onQuality?.(true);
@@ -149,6 +180,21 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.fail();
   };
 
+  /** Pause the timeline while the tab is hidden; resume with no time jump. */
+  private onVisibilityChange = (): void => {
+    if (!this.running || this.disposed || this.failed) return;
+    if (document.hidden) {
+      if (this.paused) return;
+      this.paused = true;
+      cancelAnimationFrame(this.raf);
+      return;
+    }
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastTs = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  };
+
   private fail(): void {
     if (this.failed || this.disposed) return;
     this.failed = true;
@@ -162,7 +208,9 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.running = false;
+    this.paused = false;
     cancelAnimationFrame(this.raf);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost, false);
     this.resizeObserver?.disconnect();
 
@@ -258,22 +306,24 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   }
 
   private loop = (now: number): void => {
-    if (!this.running || this.disposed) return;
+    if (!this.running || this.disposed || this.failed || this.paused) return;
+    if (document.hidden) {
+      this.onVisibilityChange();
+      return;
+    }
     const rawDt = (now - this.lastTs) / 1000;
-    // Keep the timeline in real time even on slow devices (up to 5 fps).
-    // Capping at 50 ms made 10 fps devices run the scene at half speed, so the
-    // safety watchdog could close a cutscene before its final title beat.
-    const dt = Math.min(0.2, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
-    // Ignore giant gaps (background tab); count every other real frame.
     const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
-    this.elapsed += dt;
+    const step = advanceCutsceneClock(this.elapsed, rawDt, this.duration);
+    this.elapsed = step.elapsed;
+    const dt = step.effectDt;
 
     try {
       this.guardFrame(guardDt);
-      if (this.elapsed >= this.duration) {
-        this.elapsed = this.duration;
+      this.callbacks.onTime?.(this.elapsed);
+      if (step.finished) {
         this.running = false;
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
         this.hooks.update(this.elapsed, dt, this.lowQuality);
         if (!this.safeRender()) {
           this.fail();

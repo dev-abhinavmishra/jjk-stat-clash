@@ -19,6 +19,7 @@ import {
   type SharedAssets,
 } from './characters';
 import { buildStage, type StageRig } from './stage';
+import { advanceCutsceneClock } from '../core/engine';
 import { cutscenePixelRatio, isLowEndDevice } from '../core/quality';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 
@@ -486,6 +487,7 @@ export class BlackFlashEngine {
   private lowReported = false;
 
   private elapsed = 0;
+  private paused = false;
   private wallElapsed = 0;
   private lastTs = 0;
   private raf = 0;
@@ -585,6 +587,7 @@ export class BlackFlashEngine {
     if (this.running || this.disposed || this.failed) return;
     this.running = true;
     this.lastTs = performance.now();
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     if (this.lowQuality) {
       this.lowReported = true;
       this.onQuality?.(true);
@@ -622,7 +625,9 @@ export class BlackFlashEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.running = false;
+    this.paused = false;
     cancelAnimationFrame(this.raf);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost, false);
     this.resizeObserver?.disconnect();
 
@@ -695,21 +700,38 @@ export class BlackFlashEngine {
     }
   }
 
+  private onVisibilityChange = (): void => {
+    if (!this.running || this.disposed || this.failed) return;
+    if (document.hidden) {
+      if (this.paused) return;
+      this.paused = true;
+      cancelAnimationFrame(this.raf);
+      return;
+    }
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastTs = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  };
+
   private loop = (now: number): void => {
-    if (!this.running || this.disposed) return;
+    if (!this.running || this.disposed || this.failed || this.paused) return;
+    if (document.hidden) {
+      this.onVisibilityChange();
+      return;
+    }
     const rawDt = (now - this.lastTs) / 1000;
-    // Keep the timeline in real time on slow devices (up to 5 fps) so the
-    // watchdog never cuts off the final title beat early.
-    const dt = Math.min(0.2, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
     const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
-    this.elapsed += dt;
+    const step = advanceCutsceneClock(this.elapsed, rawDt, this.timeline.duration);
+    this.elapsed = step.elapsed;
+    const dt = step.effectDt;
 
     try {
       this.guardFrame(guardDt);
-      if (this.elapsed >= this.timeline.duration) {
-        this.elapsed = this.timeline.duration;
+      if (step.finished) {
         this.running = false;
+        document.removeEventListener('visibilitychange', this.onVisibilityChange);
         this.update(this.elapsed, dt);
         if (!this.safeRender()) {
           this.fail();
