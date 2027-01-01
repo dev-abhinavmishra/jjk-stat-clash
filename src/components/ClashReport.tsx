@@ -76,7 +76,7 @@ export function ClashReport({ players, scores, rounds, blackFlashes }: ClashRepo
       initial={{ opacity: 0, y: 40 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full max-w-5xl bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 md:p-10 relative overflow-hidden"
+      className="w-full max-w-5xl bg-[#0a0a0a] border border-zinc-800 rounded-xl p-6 md:p-10 relative overflow-hidden"
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.08)_0%,transparent_60%)] pointer-events-none"></div>
 

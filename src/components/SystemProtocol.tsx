@@ -32,7 +32,7 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 onClick={() => setShowConfirm(true)}
-                className="bg-red-600 hover:bg-red-700 text-white font-black font-display py-5 px-16 rounded-full text-2xl uppercase tracking-[0.2em] shadow-[0_0_30px_rgba(220,38,38,0.4)] transition-all hover:scale-105 flex items-center gap-4"
+                className="bg-red-600 hover:bg-red-700 text-white font-black font-display py-5 px-16 rounded-full text-2xl uppercase tracking-[0.2em] transition-all hover:scale-105 flex items-center gap-4"
               >
                 <Swords size={32} />
                 Clash!
@@ -41,7 +41,7 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center gap-4 bg-red-950/40 p-6 rounded-2xl border border-red-500/30 backdrop-blur-sm"
+                className="flex flex-col items-center gap-4 bg-red-950/40 p-6 rounded-xl border border-red-500/30"
               >
                 <p className="text-xl font-black font-display text-white uppercase tracking-widest text-center">
                   Are all sorcerers ready?
@@ -49,7 +49,7 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
                 <div className="flex gap-4">
                   <button
                     onClick={onClash}
-                    className="px-8 py-3 bg-red-600 text-white font-bold uppercase tracking-widest rounded-xl hover:bg-red-500 transition-colors shadow-[0_0_20px_rgba(220,38,38,0.3)]"
+                    className="px-8 py-3 bg-red-600 text-white font-bold uppercase tracking-widest rounded-xl hover:bg-red-500 transition-colors"
                   >
                     Yes, Clash!
                   </button>
@@ -190,7 +190,7 @@ export const SystemProtocol: React.FC<SystemProtocolProps> = ({ onClash, showCla
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed z-[9999] w-72 bg-[#1a1515]/95 border border-yellow-900/50 backdrop-blur-md p-4 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] pointer-events-none transition-opacity duration-200"
+            className="fixed z-[9999] w-72 bg-[#1a1515]/95 border border-yellow-900/50 p-4 rounded-xl pointer-events-none transition-opacity duration-200"
             style={{
               top: Math.min(tooltipPos.y, window.innerHeight - 220),
               left: Math.min(tooltipPos.x, window.innerWidth - 310),

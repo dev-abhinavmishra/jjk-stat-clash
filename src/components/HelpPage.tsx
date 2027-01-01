@@ -63,9 +63,9 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
   const getRarityColor = (grade: string = 'Common') => {
     switch (grade) {
       case 'Calamity':
-        return 'text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.6)]';
+        return 'text-indigo-400 ';
       case 'Mythic':
-        return 'text-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]';
+        return 'text-red-500 ';
       case 'Legendary':
         return 'text-yellow-500';
       case 'Epic':
@@ -92,7 +92,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/90 backdrop-blur-md"
+            className="absolute inset-0 bg-black/90"
           />
 
           {/* Modal Container */}
@@ -100,7 +100,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
             initial={{ scale: 0.9, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, y: 20, opacity: 0 }}
-            className="relative w-full max-w-5xl h-[85vh] bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col shadow-[0_0_50px_rgba(0,0,0,1)]"
+            className="relative w-full max-w-5xl h-[85vh] bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="p-6 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50">
@@ -145,7 +145,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                   {activeTab === tab.id && (
                     <motion.div
                       layoutId="activeTab"
-                      className="absolute bottom-0 left-0 right-0 h-1 bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.5)]"
+                      className="absolute bottom-0 left-0 right-0 h-1 bg-red-600"
                     />
                   )}
                 </button>
@@ -300,7 +300,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                       <Brain className="text-purple-500" /> Advanced Mechanics
                     </h3>
                     <div className="grid gap-4">
-                      <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
+                      <div className="group bg-zinc-900/30 rounded-xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
                         <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-red-500 transition-colors">
                           Domain Clashes & Refinement
                         </h4>
@@ -315,7 +315,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                         </p>
                       </div>
 
-                      <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
+                      <div className="group bg-zinc-900/30 rounded-xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
                         <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-yellow-500 transition-colors">
                           Black Flash Trait
                         </h4>
@@ -331,7 +331,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                         </p>
                       </div>
 
-                      <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
+                      <div className="group bg-zinc-900/30 rounded-xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
                         <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-blue-500 transition-colors">
                           Binding Vows
                         </h4>
@@ -343,7 +343,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                         </p>
                       </div>
 
-                      <div className="group bg-zinc-900/30 rounded-2xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
+                      <div className="group bg-zinc-900/30 rounded-xl p-6 border border-zinc-800 hover:bg-zinc-900/50 transition-all">
                         <h4 className="text-zinc-200 font-bold uppercase tracking-widest text-sm mb-3 group-hover:text-green-500 transition-colors">
                           Synergies
                         </h4>
@@ -358,7 +358,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     </div>
                   </section>
 
-                  <section className="bg-red-950/10 border border-red-900/20 rounded-2xl p-8 relative overflow-hidden">
+                  <section className="bg-red-950/10 border border-red-900/20 rounded-xl p-8 relative overflow-hidden">
                     <div className="absolute top-0 right-0 opacity-5 -mr-12 -mt-12 scale-150 rotate-12 pointer-events-none">
                       <Shield size={200} />
                     </div>
@@ -472,7 +472,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     {publicSynergies.map((p) => (
                       <div
                         key={p.id}
-                        className="bg-zinc-900/40 border border-zinc-800 p-6 rounded-2xl group hover:border-yellow-900/50 transition-all"
+                        className="bg-zinc-900/40 border border-zinc-800 p-6 rounded-xl group hover:border-yellow-900/50 transition-all"
                       >
                         <h4 className="text-white font-bold uppercase tracking-wider mb-2 font-display group-hover:text-yellow-500 transition-colors">
                           {p.name}
@@ -509,7 +509,7 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                     ))}
                   </div>
 
-                  <div className="mt-12 bg-zinc-900/20 border border-dashed border-zinc-800 p-8 rounded-2xl text-center">
+                  <div className="mt-12 bg-zinc-900/20 border border-dashed border-zinc-800 p-8 rounded-xl text-center">
                     <HelpCircle size={32} className="text-zinc-800 mx-auto mb-4" />
                     <h4 className="text-zinc-500 font-black uppercase text-xs tracking-widest">
                       Secret Synergies Exist
@@ -679,11 +679,8 @@ export function HelpPage({ isOpen, onClose }: HelpPageProps) {
                   ].map((r) => (
                     <div
                       key={r.grade}
-                      className="bg-zinc-900/50 p-6 rounded-2xl border border-zinc-800 relative overflow-hidden group"
+                      className="bg-zinc-900/50 p-6 rounded-xl border border-zinc-800 relative overflow-hidden group"
                     >
-                      <div
-                        className={`absolute top-0 right-0 w-24 h-24 ${r.color.split(' ')[0]} blur-[80px] opacity-10 group-hover:opacity-30 transition-opacity`}
-                      />
                       <span
                         className={`text-[10px] font-mono font-black uppercase tracking-[0.3em] px-3 py-1 border border-current rounded mb-4 inline-block ${r.color.split(' ')[1]}`}
                       >

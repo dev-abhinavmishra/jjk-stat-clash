@@ -168,10 +168,10 @@ export function HomeDomainOverlay() {
           transition={{ duration: 2.2, delay: 0.15, times: [0, 0.2, 0.7, 1] }}
           className="relative z-40 flex flex-col items-center select-none pointer-events-none"
         >
-          <span className="text-8xl md:text-[200px] font-black font-display text-white tracking-[0.15em] drop-shadow-[0_0_40px_rgba(255,255,255,0.8)]">
+          <span className="text-8xl md:text-[200px] font-black font-display text-white tracking-[0.15em]">
             領域
           </span>
-          <span className="text-8xl md:text-[200px] font-black font-display text-red-500 tracking-[0.15em] drop-shadow-[0_0_60px_rgba(220,38,38,0.9)] -mt-8 md:-mt-12">
+          <span className="text-8xl md:text-[200px] font-black font-display text-red-500 tracking-[0.15em] -mt-8 md:-mt-12">
             展開
           </span>
         </motion.div>

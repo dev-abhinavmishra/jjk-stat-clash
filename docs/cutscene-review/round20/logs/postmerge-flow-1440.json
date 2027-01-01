@@ -1,0 +1,41 @@
+{
+  "pre": {
+    "path": "/",
+    "cta": [
+      {
+        "w": 496,
+        "h": 90,
+        "vis": true
+      }
+    ]
+  },
+  "landing": {
+    "swapT": 264,
+    "menuT": 290,
+    "veilGoneT": 448,
+    "readyT": 448,
+    "spinnerSamples": 0,
+    "overlaySamples": 0,
+    "blankSamples": 1,
+    "lightBg": 133,
+    "maxGap": 48
+  },
+  "back": {
+    "path": "/",
+    "cta": true,
+    "landing": true
+  },
+  "second": {
+    "path": "/play",
+    "arrived": true,
+    "btns": 12,
+    "veil": true
+  },
+  "sealOk": true,
+  "clipGateOk": {
+    "cd": true,
+    "cc": true,
+    "shot": ""
+  },
+  "compOk": true
+}

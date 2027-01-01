@@ -19,6 +19,8 @@ interface GameFooterProps {
   onArchives: () => void;
   onStats?: () => void;
   onAchievements?: () => void;
+  /** Skip the delayed intro fade (page enters as one block after a page transition). */
+  instant?: boolean;
 }
 
 export const GameFooter: React.FC<GameFooterProps> = ({
@@ -28,13 +30,14 @@ export const GameFooter: React.FC<GameFooterProps> = ({
   onArchives,
   onStats,
   onAchievements,
+  instant = false,
 }) => {
   return (
     <motion.footer
-      initial={{ opacity: 0 }}
+      initial={instant ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ delay: 2.6, duration: 0.6 }}
-      className="w-full border-t border-zinc-900/80 bg-[#050505]/60 backdrop-blur-sm relative z-30"
+      transition={instant ? { duration: 0 } : { delay: 2.6, duration: 0.6 }}
+      className="w-full border-t border-zinc-900/80 bg-[#050505]/60 relative z-30"
     >
       <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="flex flex-col items-center md:items-start">

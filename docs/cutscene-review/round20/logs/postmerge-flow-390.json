@@ -1,0 +1,53 @@
+{
+  "pre": {
+    "path": "/",
+    "cta": [
+      {
+        "w": 352,
+        "h": 106
+      }
+    ]
+  },
+  "landing": {
+    "n": 139,
+    "swapT": 269,
+    "menuT": 286,
+    "veilShown": true,
+    "veilGoneT": 417,
+    "readyT": 417,
+    "spinnerSamples": 0,
+    "overlaySamples": 0,
+    "maxGap": 19,
+    "bgs": ["rgb(9, 9, 11)"]
+  },
+  "arrived": {
+    "path": "/play",
+    "arrived": true,
+    "veil": true,
+    "btns": 12
+  },
+  "back": {
+    "path": "/",
+    "cta": true,
+    "landing": true
+  },
+  "direct": {
+    "early": {
+      "path": "/play",
+      "arrived": false,
+      "veil": false,
+      "btns": 0,
+      "stdOpacity": null,
+      "stdCardTransform": null,
+      "spinner": true
+    },
+    "late": {
+      "arrived": false,
+      "veil": false,
+      "btns": 12,
+      "stdOpacity": 1,
+      "stdCardTransform": "none",
+      "spinner": false
+    }
+  }
+}

@@ -203,7 +203,7 @@ export const ChangelogModal: React.FC<ChangelogProps> = ({ isOpen, onClose }) =>
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/90 backdrop-blur-md"
+            className="absolute inset-0 bg-black/90"
           />
 
           <motion.div
@@ -241,7 +241,7 @@ export const ChangelogModal: React.FC<ChangelogProps> = ({ isOpen, onClose }) =>
                   className="bg-zinc-900/30 border border-zinc-800 p-6 rounded-md flex flex-col gap-5 hover:border-zinc-700 transition-colors relative group"
                 >
                   {idx === 0 && (
-                    <div className="absolute -top-3 -right-3 bg-red-600 text-white text-[9px] font-black font-mono uppercase tracking-widest px-3 py-1 rounded-full shadow-[0_0_15px_rgba(220,38,38,0.5)] animate-pulse">
+                    <div className="absolute -top-3 -right-3 bg-red-600 text-white text-[9px] font-black font-mono uppercase tracking-widest px-3 py-1 rounded-full animate-pulse">
                       NEW
                     </div>
                   )}

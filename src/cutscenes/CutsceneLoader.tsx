@@ -98,7 +98,7 @@ export function CutsceneLoader({
                 fallback();
               }}
             >
-              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-red-900/40 bg-zinc-950/90 px-6 py-5 shadow-[0_0_40px_rgba(220,38,38,0.2)]">
+              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-900/40 bg-zinc-950/90 px-6 py-5">
                 <div className="h-10 w-10 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
                 <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-300">
                   {label}...

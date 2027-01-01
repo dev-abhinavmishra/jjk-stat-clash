@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { Analytics } from '@vercel/analytics/react';
 
 const Home = lazy(() => import('./pages/Home'));
-const LocalDraft = lazy(() => import('./pages/LocalDraft'));
 const BotDraft = lazy(() => import('./pages/BotDraft'));
 const MultiplayerLobby = lazy(() => import('./pages/MultiplayerLobby'));
 const MultiplayerDraft = lazy(() => import('./pages/MultiplayerDraft'));
@@ -14,6 +13,15 @@ const ClashDuelPreview = lazy(() => import('./pages/ClashDuelPreview'));
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { ToastProvider } from './components/Toast';
+import { getLoadedLocalDraft, loadLocalDraft } from './utils/pageTransition';
+
+const LazyLocalDraft = lazy(loadLocalDraft);
+
+/** Uses the already loaded /play chunk when Home warmed it; otherwise suspends as before. */
+function LocalDraftPage() {
+  const Loaded = getLoadedLocalDraft();
+  return Loaded ? <Loaded /> : <LazyLocalDraft />;
+}
 
 function PageSuspense({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<LoadingSpinner fullScreen />}>{children}</Suspense>;
@@ -41,7 +49,7 @@ export default function App() {
               path="/play"
               element={
                 <PageSuspense>
-                  <LocalDraft />
+                  <LocalDraftPage />
                 </PageSuspense>
               }
             />
@@ -49,7 +57,7 @@ export default function App() {
               path="/play/local"
               element={
                 <PageSuspense>
-                  <LocalDraft />
+                  <LocalDraftPage />
                 </PageSuspense>
               }
             />

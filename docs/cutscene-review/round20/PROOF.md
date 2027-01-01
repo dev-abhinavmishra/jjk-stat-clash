@@ -95,11 +95,58 @@ Holds measured identically at 390 and 1440 (`logs/off-1440.json`, `logs/off-390-
 
 `round18-reshoot/1440x900/` and `round18-reshoot/390x844/`: all 13 stills, full frame, no bars. Shot 7 is the new clip 04 impact-flash (Gojo + 閃光 IMPACT FLASH), 1440 and 390.
 
+## After merge: `origin/ui/page-transition` (`702c125`)
+
+Merged `ui/page-transition` into `cutscenes/clip-cutscenes` on top of `2b10cc1`.
+Conflicts were resolved to keep both sides:
+
+- `ClashRow.tsx`: round 19 stat-bar transition (`duration: 0.7`) kept; the incoming branch's shadow-glow removal kept.
+- `CutsceneLoader.tsx`: the `silent` opaque-cover branch is kept; the non-silent spinner panel uses the incoming `rounded-xl` style without glow.
+- `LocalDraft.tsx`: import line only.
+
+Auto-merged with both sides: new landing page transition + veil (`Home.tsx`, `App.tsx`, `index.css`, `pageTransition.ts`, `GameFooter.tsx`) and all round 19/20 cutscene and stat-row code (`startClashGate` OFF bypass, draft-complete preload, phase overlays, cutscene settings, `.cutscene-wipe`).
+
+### Checks after merge
+
+- `npx tsc --noEmit` 0 errors; `npm run build` exit 0; `npx vitest run` 18 files / 103 tests pass.
+- Production chunks: `LocalDraft-*.js` 45.42 kB (gzip 11.67 kB), `CursedConvergenceTransition-*.js` 14.66 kB (gzip 4.92 kB), `PhaseTransitionCutscene-*.js` 8.33 kB (gzip 2.95 kB), `BlackFlashCutscene-*.js` 51.29 kB (gzip 17.60 kB), `CutsceneLoaderGate-*.js` 2.67 kB (gzip 1.27 kB), main `index-*.js` 377.65 kB (gzip 122.36 kB).
+
+### Landing move Home -> `/play` (dev Vite server, rAF sampler)
+
+Logs: `logs/postmerge-landing-1440.json`, `logs/postmerge-landing-390.json`.
+
+| step                                        | 1440x900   | 390x844    |
+| ------------------------------------------- | ---------- | ---------- |
+| click "Start Playing" -> URL `/play`        | 264 ms     | 269 ms     |
+| start menu painted (12 buttons, under veil) | 290 ms     | 286 ms     |
+| veil gone, game fully visible               | **448 ms** | **417 ms** |
+| spinner samples                             | 0          | 0          |
+| cutscene / phase overlay samples            | 0          | 0          |
+| longest frame gap                           | 48 ms      | 19 ms      |
+
+- Click to game ready is under 0.7 s at both sizes. The veil (`.page-reveal-veil`) covers the swap (`#050505` page, no white or blank frame) and fades out over the complete menu as one block. No spinner, no overlay.
+- Stills: `postmerge-play-arrived-1440x900.png`, `postmerge-play-arrived-390x844.png`.
+- **Back**: browser Back from `/play` returns to Home with "Start Playing" visible, at 1440 and 390.
+- **Start Playing again** (1440): second move lands with `.landing-arrived`, veil and 12 buttons.
+
+### Direct `/play` keeps the old intro
+
+Logs: `logs/postmerge-direct-play.json` (fresh URL load, rAF sampler, both sizes).
+
+- `.landing-arrived` and `.page-reveal-veil` never appear.
+- Title starts at scale 3 / opacity 0 and settles at scale 1 / opacity 1 by ~1.6 s.
+- `Standard Protocol` stays at opacity 0 / scale 0.9 (delay 1.8 s) and settles (opacity 1, scale 1) at 4899 ms (1440) / 4124 ms (390) from navigation. 12 buttons, no error.
+- Dev cold load shows the existing `LoadingSpinner` Suspense fallback while the `LocalDraft` chunk loads, then the intro plays (old behavior).
+
+### Normal play after merge (1440, dev)
+
+Log: `logs/postmerge-flow-1440.json`. After the landing move: Load Saved Draft -> Standard Protocol -> seal overlay -> draft overlay -> clip cutscene gate mounts (`.cd-root` / `.cc-root`) -> Skip -> comparison (`Initiate Expansion`). Round 20 flow is intact.
+
 ## Still open / limits
 
 - **Clip cutscene `white-flash` shot cuts** (`.cc-flash`, full-viewport white layer animated per shot in `clips.css` / `shotList.ts`) are unchanged: round 17's clip spec asked for the white-flash cut style. They are not in Black Flash or the 3D/phase overlays. If "no white full screen flash anywhere" includes clip cut transitions, that is still failing and needs a style decision.
 - At 1440 under software WebGL the BF `.bf-impact` DOM state is skipped between frames, so the 100 ms impact hold is only observable at 390 and in the unit timeline (1440 impact still comes from the 5-hit archive, first-impact time includes slow engine init).
-- Dev-server lazy chunk load shows the transparent, text-only `phase-loading` hint briefly at Finish Draft (~0.3–0.9 s in dev; no spinner, no black frame). Production build chunk sizes: see final note.
+- Dev-server lazy chunk load shows the transparent, text-only `phase-loading` hint briefly at Finish Draft (~0.3–0.9 s in dev; no spinner, no black frame). Production build chunk sizes: see "After merge" below.
 - The seal phase's ban screen mounts ~0.83 s after the impact swap beat (0.8 s start-screen exit, hidden under the overlay). Draft and lottery swaps land on the exact beat.
 - 390 face-off crops the fighters at the side edges (both still visible/split).
 - 1440 archive variant stills were taken on the low tier (particles reduced) for speed; cast, staging and overlays are the same components as the in-match runs.

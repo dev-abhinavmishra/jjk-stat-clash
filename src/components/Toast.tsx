@@ -111,7 +111,7 @@ const ToastMessage: React.FC<{ toast: Toast; onRemove: (id: string) => void }> =
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 400, scale: 0.9 }}
       transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-      className={`${config.bg} border ${config.border} rounded-lg p-4 mb-2 max-w-sm backdrop-blur-sm shadow-lg pointer-events-auto`}
+      className={`${config.bg} border ${config.border} rounded-lg p-4 mb-2 max-w-sm shadow-lg pointer-events-auto`}
     >
       <div className="flex items-start gap-3">
         {config.icon}

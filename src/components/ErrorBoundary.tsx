@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#050505] flex items-center justify-center p-8">
-          <div className="max-w-md w-full bg-zinc-900 border border-red-900/50 rounded-2xl p-10 text-center shadow-[0_0_40px_rgba(220,38,38,0.15)]">
+          <div className="max-w-md w-full bg-zinc-900 border border-red-900/50 rounded-xl p-10 text-center">
             <div className="text-6xl mb-6">呪</div>
             <h1 className="text-3xl font-black text-red-500 uppercase tracking-widest mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               Cursed Error
@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col gap-3">
               <button
                 onClick={this.handleReset}
-                className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold uppercase tracking-widest rounded-full transition-all hover:scale-105 shadow-[0_0_20px_rgba(220,38,38,0.4)]"
+                className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold uppercase tracking-widest rounded-full transition-all hover:scale-105"
                 style={{ fontFamily: "'Space Grotesk', sans-serif" }}
               >
                 Try Again

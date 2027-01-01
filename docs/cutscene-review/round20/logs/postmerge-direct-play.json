@@ -1,0 +1,176 @@
+{
+  "1440x900": {
+    "n": 391,
+    "spinnerSamplesBeforeTitle": 93,
+    "firstTitleAt": 2267,
+    "firstTitleState": {
+      "scale": 3,
+      "op": 0
+    },
+    "at200": {
+      "t": 2483,
+      "title": {
+        "scale": 2.03,
+        "op": 0.01
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at800": {
+      "t": 3067,
+      "title": {
+        "scale": 1.25,
+        "op": 0.15
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at1600": {
+      "t": 3884,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at2700": {
+      "t": 4983,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      }
+    },
+    "firstStdAt": {
+      "t": 2267,
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "settledAt": {
+      "t": 4899,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      }
+    },
+    "spinnerWithTitle": 0,
+    "arrivedEver": false,
+    "veilEver": false,
+    "errEver": false,
+    "last": {
+      "t": 6516,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      },
+      "btns": 12
+    }
+  },
+  "390x844": {
+    "n": 390,
+    "spinnerSamplesBeforeTitle": 44,
+    "firstTitleAt": 1510,
+    "firstTitleState": {
+      "scale": 3,
+      "op": 0
+    },
+    "at200": {
+      "t": 1724,
+      "title": {
+        "scale": 2,
+        "op": 0.01
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at800": {
+      "t": 2324,
+      "title": {
+        "scale": 1.23,
+        "op": 0.16
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at1600": {
+      "t": 3124,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "at2700": {
+      "t": 4224,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      }
+    },
+    "firstStdAt": {
+      "t": 1510,
+      "std": {
+        "op": 0,
+        "scale": 0.9
+      }
+    },
+    "settledAt": {
+      "t": 4124,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      }
+    },
+    "spinnerWithTitle": 0,
+    "arrivedEver": false,
+    "veilEver": false,
+    "errEver": false,
+    "last": {
+      "t": 6507,
+      "title": {
+        "scale": 1,
+        "op": 1
+      },
+      "std": {
+        "op": 1,
+        "scale": 1
+      },
+      "btns": 12
+    }
+  }
+}

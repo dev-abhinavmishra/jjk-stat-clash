@@ -20,56 +20,56 @@ const playerColors: Record<number, any> = {
     text: 'text-red-500',
     border: 'border-red-500',
     shadow: 'shadow-red-500/50',
-    glow: 'shadow-[0_0_15px_rgba(239,68,68,0.3)]',
+    glow: '',
     bg: 'bg-red-500/20',
   },
   2: {
     text: 'text-blue-500',
     border: 'border-blue-500',
     shadow: 'shadow-blue-500/50',
-    glow: 'shadow-[0_0_15px_rgba(59,130,246,0.3)]',
+    glow: '',
     bg: 'bg-blue-500/20',
   },
   3: {
     text: 'text-green-500',
     border: 'border-green-500',
     shadow: 'shadow-green-500/50',
-    glow: 'shadow-[0_0_15px_rgba(34,197,94,0.3)]',
+    glow: '',
     bg: 'bg-green-500/20',
   },
   4: {
     text: 'text-purple-500',
     border: 'border-purple-500',
     shadow: 'shadow-purple-500/50',
-    glow: 'shadow-[0_0_15px_rgba(168,85,247,0.3)]',
+    glow: '',
     bg: 'bg-purple-500/20',
   },
   5: {
     text: 'text-yellow-500',
     border: 'border-yellow-500',
     shadow: 'shadow-yellow-500/50',
-    glow: 'shadow-[0_0_15px_rgba(234,179,8,0.3)]',
+    glow: '',
     bg: 'bg-yellow-500/20',
   },
   6: {
     text: 'text-orange-500',
     border: 'border-orange-500',
     shadow: 'shadow-orange-500/50',
-    glow: 'shadow-[0_0_15px_rgba(249,115,22,0.3)]',
+    glow: '',
     bg: 'bg-orange-500/20',
   },
   7: {
     text: 'text-pink-500',
     border: 'border-pink-500',
     shadow: 'shadow-pink-500/50',
-    glow: 'shadow-[0_0_15px_rgba(236,72,153,0.3)]',
+    glow: '',
     bg: 'bg-pink-500/20',
   },
   8: {
     text: 'text-cyan-500',
     border: 'border-cyan-500',
     shadow: 'shadow-cyan-500/50',
-    glow: 'shadow-[0_0_15px_rgba(6,182,212,0.3)]',
+    glow: '',
     bg: 'bg-cyan-500/20',
   },
 };
@@ -109,11 +109,11 @@ export const getRarityConfig = (entity: any) => {
       tier: 'EX',
       color: 'text-indigo-400',
       badgeTheme:
-        'bg-black text-indigo-400 border border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.8)]',
+        'bg-black text-indigo-400 border border-indigo-500/50 ',
       border: 'border-indigo-500',
       bg: 'bg-indigo-950/40',
       effects:
-        'shadow-[0_0_40px_rgba(99,102,241,0.8)] animate-pulse border-2 ring-4 ring-indigo-500/50',
+        ' animate-pulse border-2 ring-4 ring-indigo-500/50',
     };
   }
 
@@ -126,7 +126,7 @@ export const getRarityConfig = (entity: any) => {
       border: 'border-red-600',
       bg: 'bg-red-950/40',
       effects:
-        'shadow-[0_0_30px_rgba(220,38,38,0.8)] animate-pulse border-2 ring-2 ring-red-500/50',
+        ' animate-pulse border-2 ring-2 ring-red-500/50',
     };
   }
 
@@ -135,10 +135,10 @@ export const getRarityConfig = (entity: any) => {
       label: 'LEGENDARY',
       tier: 'A',
       color: 'text-yellow-400',
-      badgeTheme: 'bg-yellow-500 text-black shadow-[0_0_10px_rgba(234,179,8,0.5)]',
+      badgeTheme: 'bg-yellow-500 text-black ',
       border: 'border-yellow-500',
       bg: 'bg-yellow-950/30',
-      effects: 'shadow-[0_0_20px_rgba(250,204,21,0.6)] border-2 ring-1 ring-yellow-400/30',
+      effects: ' border-2 ring-1 ring-yellow-400/30',
     };
   }
 
@@ -147,10 +147,10 @@ export const getRarityConfig = (entity: any) => {
       label: 'EPIC',
       tier: 'B',
       color: 'text-purple-500',
-      badgeTheme: 'bg-purple-600 text-white shadow-[0_0_10px_rgba(168,85,247,0.5)]',
+      badgeTheme: 'bg-purple-600 text-white ',
       border: 'border-purple-600',
       bg: 'bg-purple-950/30',
-      effects: 'shadow-[0_0_15px_rgba(168,85,247,0.5)] border-2',
+      effects: ' border-2',
     };
   }
 
@@ -162,7 +162,7 @@ export const getRarityConfig = (entity: any) => {
       badgeTheme: 'bg-blue-600 text-white',
       border: 'border-blue-600',
       bg: 'bg-blue-950/30',
-      effects: 'shadow-[0_0_10px_rgba(59,130,246,0.5)]',
+      effects: '',
     };
   }
 
@@ -243,7 +243,7 @@ function RollingScrambler({
         className={`absolute inset-0 bg-white/5 animate-[pulse_0.2s_ease-in-out_infinite] pointer-events-none`}
       />
       <span
-        className={`absolute left-3 font-black text-xl ${rarity.color} font-display drop-shadow-md`}
+        className={`absolute left-3 font-black text-xl ${rarity.color} font-display `}
       >
         {kanji}
       </span>
@@ -324,7 +324,7 @@ export function SearchableSelect({
     text: 'text-red-500',
     border: 'border-red-900/50',
     shadow: '',
-    glow: 'shadow-[0_0_15px_rgba(220,38,38,0.2)]',
+    glow: '',
     bg: '',
   };
   const theme = colorTheme || defaultTheme;
@@ -373,7 +373,7 @@ export function SearchableSelect({
           <motion.div
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`absolute -right-1 -top-1 ${colorTheme.text} drop-shadow-md`}
+            className={`absolute -right-1 -top-1 ${colorTheme.text} `}
           >
             <Zap size={16} fill="currentColor" />
           </motion.div>
@@ -387,7 +387,7 @@ export function SearchableSelect({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.15 }}
-            className="absolute z-50 w-full mt-1 bg-zinc-800/95 backdrop-blur-xl border border-zinc-700 rounded-md shadow-2xl max-h-60 flex flex-col overflow-hidden"
+            className="absolute z-50 w-full mt-1 bg-zinc-800/95 border border-zinc-700 rounded-md shadow-2xl max-h-60 flex flex-col overflow-hidden"
           >
             <div className="p-2 border-b border-zinc-800 flex items-center gap-2 bg-[#050505]">
               <Search size={14} className="text-zinc-500" />
@@ -448,7 +448,7 @@ export function SearchableSelect({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className={`fixed z-[9999] w-72 ${isBindingVow ? 'bg-[#2a1a1a]/95 border-[#5a2a2a]' : 'bg-[#1a1515]/95 border-[#3a2a2a]'} backdrop-blur-md p-4 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] pointer-events-none transition-opacity duration-200`}
+            className={`fixed z-[9999] w-72 ${isBindingVow ? 'bg-[#2a1a1a]/95 border-[#5a2a2a]' : 'bg-[#1a1515]/95 border-[#3a2a2a]'} p-4 rounded-xl pointer-events-none transition-opacity duration-200`}
             style={{ top: tooltipPos.y, left: tooltipPos.x }}
           >
             <div className="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] mix-blend-overlay"></div>
@@ -574,7 +574,7 @@ export function PlayerCard({
 
   return (
     <div
-      className={`bg-[#0a0a0a]/90 backdrop-blur-md border ${colorTheme.border} rounded-xl p-4 md:p-5 flex flex-col gap-4 relative w-full max-w-full md:max-w-sm shadow-2xl transition-all duration-500 hover:z-50 focus-within:z-50`}
+      className={`bg-[#0a0a0a]/90 border ${colorTheme.border} rounded-xl p-4 md:p-5 flex flex-col gap-4 relative w-full max-w-full md:max-w-sm shadow-2xl transition-all duration-500 hover:z-50 focus-within:z-50`}
     >
       {/* Card Background Grid */}
       <div className="absolute inset-0 rounded-xl overflow-hidden pointer-events-none">
@@ -705,7 +705,7 @@ export function PlayerCard({
                                 className={`absolute inset-0 rounded-md border-2 ${rarity.border} pointer-events-none`}
                               />
                               <span
-                                className={`absolute left-3 font-black text-xl ${rarity.color} font-display drop-shadow-md`}
+                                className={`absolute left-3 font-black text-xl ${rarity.color} font-display `}
                               >
                                 誓
                               </span>
@@ -745,7 +745,7 @@ export function PlayerCard({
                             (gambleState.statRolls['bindingVow'] || 0) >= gambleConfig.rollsPerStat
                           }
                           onClick={() => handleRollClick('bindingVow', false)}
-                          className={`flex-1 ${isTurn && (!activeRollingStat || activeRollingStat === 'bindingVow') ? 'bg-yellow-950/40 hover:bg-yellow-900/60 border-yellow-800/40' : 'bg-zinc-900/50 text-zinc-700 border-transparent'} border disabled:cursor-not-allowed text-yellow-500 font-black text-xs py-2 rounded uppercase tracking-[0.2em] transition-all shadow-[0_0_10px_rgba(234,179,8,0.1)] active:scale-95`}
+                          className={`flex-1 ${isTurn && (!activeRollingStat || activeRollingStat === 'bindingVow') ? 'bg-yellow-950/40 hover:bg-yellow-900/60 border-yellow-800/40' : 'bg-zinc-900/50 text-zinc-700 border-transparent'} border disabled:cursor-not-allowed text-yellow-500 font-black text-xs py-2 rounded uppercase tracking-[0.2em] transition-all  active:scale-95`}
                         >
                           Soul Roll
                         </button>
@@ -768,7 +768,7 @@ export function PlayerCard({
                         text: 'text-yellow-500',
                         border: 'border-yellow-600/50',
                         shadow: '',
-                        glow: 'shadow-[0_0_15px_rgba(234,179,8,0.2)]',
+                        glow: '',
                         bg: '',
                       }}
                       isSynergyActive={false}
@@ -874,7 +874,7 @@ export function PlayerCard({
                             className={`absolute inset-0 rounded-md border-2 ${rarity.border} pointer-events-none`}
                           />
                           <span
-                            className={`absolute left-3 font-black text-xl ${rarity.color} font-display drop-shadow-md`}
+                            className={`absolute left-3 font-black text-xl ${rarity.color} font-display `}
                           >
                             {statKanji[stat]}
                           </span>
@@ -1015,7 +1015,7 @@ export function PlayerCard({
             {activePairings.map((pairing) => (
               <div
                 key={pairing.id}
-                className={`p-3 rounded-lg border ${pairing.isSecret ? 'border-yellow-400 bg-yellow-500/20 shadow-[0_0_20px_rgba(250,204,21,0.4)]' : colorTheme.border + ' ' + colorTheme.bg} flex flex-col gap-1 relative overflow-hidden`}
+                className={`p-3 rounded-lg border ${pairing.isSecret ? 'border-yellow-400 bg-yellow-500/20 ' : colorTheme.border + ' ' + colorTheme.bg} flex flex-col gap-1 relative overflow-hidden`}
               >
                 <div className="absolute inset-0 opacity-20 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] mix-blend-overlay pointer-events-none"></div>
                 {pairing.isSecret && (
@@ -1028,7 +1028,7 @@ export function PlayerCard({
                     fill="currentColor"
                   />
                   <span
-                    className={`font-black uppercase tracking-wider text-sm ${pairing.isSecret ? 'text-yellow-400' : colorTheme.text} drop-shadow-md`}
+                    className={`font-black uppercase tracking-wider text-sm ${pairing.isSecret ? 'text-yellow-400' : colorTheme.text} `}
                   >
                     {pairing.isSecret ? `??? SECRET: ${pairing.name} ???` : pairing.name}
                   </span>

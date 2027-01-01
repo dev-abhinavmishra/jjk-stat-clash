@@ -52,7 +52,7 @@ export function ClashRow({
       animate={{ opacity: 1, y: 0 }}
       className={`flex flex-col xl:flex-row items-center p-4 rounded-xl border transition-all duration-500 gap-4 relative overflow-hidden ${
         isActive
-          ? 'bg-[#111] border-red-500 shadow-[0_0_20px_rgba(220,38,38,0.15)] z-20'
+          ? 'bg-[#111] border-red-500  z-20'
           : isPast
             ? 'bg-[#0a0a0a] border-zinc-800 z-10'
             : 'bg-transparent border-zinc-900 opacity-40 z-0'
@@ -178,7 +178,7 @@ function StatColumn({
               damping: 12,
               rotate: { duration: 0.8, ease: 'easeOut' },
             }}
-            className="absolute whitespace-nowrap text-lg font-black text-red-500 bg-black/90 px-3 py-1 rounded border-2 border-red-600 z-30 uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.8)]"
+            className="absolute whitespace-nowrap text-lg font-black text-red-500 bg-black/90 px-3 py-1 rounded border-2 border-red-600 z-30 uppercase tracking-widest"
             style={{ textShadow: '2px 2px 0px #000, -2px -2px 0px #000' }}
           >
             Black Flash!
@@ -192,7 +192,7 @@ function StatColumn({
       )}
 
       <span
-        className={`text-[10px] md:text-xs text-center mb-2 leading-tight h-8 flex items-end justify-center font-mono uppercase tracking-wider ${isWinner ? 'text-yellow-400 font-bold drop-shadow-[0_0_5px_rgba(250,204,21,0.5)]' : 'text-zinc-500'}`}
+        className={`text-[10px] md:text-xs text-center mb-2 leading-tight h-8 flex items-end justify-center font-mono uppercase tracking-wider ${isWinner ? 'text-yellow-400 font-bold' : 'text-zinc-500'}`}
       >
         {entity?.name || '-'}
       </span>
@@ -206,12 +206,12 @@ function StatColumn({
               width: `${Math.max(0, Math.min(100, (total / Math.max(1, maxVal)) * 100))}%`,
             }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className={`absolute bottom-0 h-1 rounded-full ${isBlackFlash ? 'bg-red-500 shadow-[0_0_10px_rgba(220,38,38,0.8)]' : isWinner ? 'bg-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.5)]' : 'bg-zinc-700'}`}
+            className={`absolute bottom-0 h-1 rounded-full ${isBlackFlash ? 'bg-red-500 ' : isWinner ? 'bg-yellow-500 ' : 'bg-zinc-700'}`}
           />
         )}
 
         <div
-          className={`flex items-center gap-1 bg-[#050505]/80 px-3 py-1 rounded-md border border-zinc-800/50 backdrop-blur-sm z-10 transition-colors duration-500 ${isWinner && isActive ? 'border-yellow-500/50 bg-[#1a1505]/80 shadow-[0_0_15px_rgba(234,179,8,0.3)]' : ''}`}
+          className={`flex items-center gap-1 bg-[#050505]/80 px-3 py-1 rounded-md border border-zinc-800/50 z-10 transition-colors duration-500 ${isWinner && isActive ? 'border-yellow-500/50 bg-[#1a1505]/80 ' : ''}`}
         >
           {showResult ? (
             <motion.span
@@ -221,23 +221,23 @@ function StatColumn({
                 isNullified
                   ? 'text-zinc-600 tracking-widest text-lg'
                   : isBlackFlash
-                    ? 'text-red-500 font-black tracking-widest drop-shadow-[0_0_15px_rgba(220,38,38,1)]'
+                    ? 'text-red-500 font-black tracking-widest'
                     : isWinner
-                      ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]'
+                      ? 'text-yellow-400'
                       : 'text-zinc-400'
               }`}
             >
               {isNullified ? 'NULL' : displayValue}
             </motion.span>
           ) : (
-            <span className="font-mono text-xl md:text-2xl font-bold text-transparent">?</span>
+            <span className="font-mono text-xl md:text-2xl font-bold">?</span>
           )}
           {bonus !== 0 && !isBlackFlash && showResult && (
             <motion.span
               initial={{ opacity: 0, scale: 0.5, x: -10 }}
               animate={{ opacity: 1, scale: 1, x: 0 }}
               transition={{ delay: 0.6, type: 'spring', stiffness: 300, damping: 20 }}
-              className={`text-[10px] font-bold flex items-center ${bonus > 0 ? 'text-green-500 drop-shadow-[0_0_5px_rgba(34,197,94,0.5)]' : 'text-red-500'}`}
+              className={`text-[10px] font-bold flex items-center ${bonus > 0 ? 'text-green-500' : 'text-red-500'}`}
               title={bonus > 0 ? `+${bonus} from Synergy` : `Nullified by Restriction`}
             >
               ({bonus > 0 ? '+' : ''}
