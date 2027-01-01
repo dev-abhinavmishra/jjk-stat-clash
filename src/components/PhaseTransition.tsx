@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneBoundary } from '../cutscenes/CutsceneBoundary';
+import { markCutsceneSeen, peekCutsceneVariant, type CutsceneVariant } from '../cutscenes/settings';
 
 const PhaseTransitionCutscene = lazy(
   () => import('../cutscenes/phaseTransition/PhaseTransitionCutscene')
@@ -139,6 +140,11 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   completeRef.current = onComplete;
 
   const variant = pickPhaseVariant(topKanji, topEnglish, bottomTitle);
+  const cutsceneId = `phase-${variant}`;
+  const variantRef = useRef<CutsceneVariant | null>(null);
+  if (variantRef.current === null) variantRef.current = peekCutsceneVariant(cutsceneId);
+  const cutsceneVariant = variantRef.current;
+  const cutsceneOff = enabled && cutsceneVariant === 'off';
 
   const callSwap = useCallback(() => {
     if (swappedRef.current) return;
@@ -154,6 +160,19 @@ export function PhaseTransition(props: PhaseTransitionProps) {
   };
   const finishRef = useRef(finish);
   finishRef.current = finish;
+
+  // Off skips the transition at once (no legacy wait); otherwise remember it played once.
+  useEffect(() => {
+    if (!enabled) return;
+    if (!cutsceneOff) {
+      markCutsceneSeen(cutsceneId);
+      return;
+    }
+    if (firedRef.current) return;
+    firedRef.current = true;
+    callSwap();
+    completeRef.current();
+  }, [enabled, cutsceneOff, cutsceneId, callSwap]);
 
   const markLoaded = useCallback(() => setLoaded(true), []);
   const markLegacyLoaded = useCallback(() => setLegacyLoaded(true), []);
@@ -190,6 +209,8 @@ export function PhaseTransition(props: PhaseTransitionProps) {
     return () => window.clearTimeout(timer);
   }, [enabled, fallback, loaded]);
 
+  if (cutsceneOff) return null;
+
   if (fallback) {
     return (
       <Suspense
@@ -208,6 +229,7 @@ export function PhaseTransition(props: PhaseTransitionProps) {
         <PhaseTransitionCutscene
           onSwapBeat={callSwap}
           variant={variant}
+          short={cutsceneVariant === 'short'}
           kanji={topKanji}
           eyebrow={`${topEnglish} // ${bottomPhase}`}
           title={bottomTitle}

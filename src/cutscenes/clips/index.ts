@@ -9,6 +9,10 @@ import type { ClashClipHandle, ClashClipOptions } from './player';
 export {
   CLASH_CLIP_CUES,
   CLASH_CLIP_DURATION,
+  CLASH_CLIP_SHORT_CUES,
+  CLASH_CLIP_SHORT_DURATION,
+  CLASH_CLIP_SHORT_SHOTS,
+  CLASH_CLIP_SHORT_TIMELINE,
   CLASH_CLIP_SHOTS,
   CLASH_CLIP_TIMELINE,
 } from './shotList';

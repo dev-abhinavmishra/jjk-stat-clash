@@ -6,6 +6,7 @@ import {
   prefersReducedMotion,
 } from './guards';
 import type { ClashDuelHandle } from './index';
+import { markCutsceneSeen, peekCutsceneVariant, type CutsceneVariant } from '../settings';
 
 type GatePhase = 'loading' | 'playing' | 'fallback' | 'done';
 type Renderer = 'clips' | '3d' | 'legacy' | null;
@@ -54,6 +55,8 @@ export function ClashDuelGate({
   const swappedRef = useRef(false);
   const skippedRef = useRef(false);
   const phaseRef = useRef<GatePhase>('loading');
+  const variantRef = useRef<CutsceneVariant | null>(null);
+  if (variantRef.current === null) variantRef.current = peekCutsceneVariant('clash-clip');
   const runRef = useRef(0);
   const watchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCompleteRef = useRef(onComplete);
@@ -82,6 +85,14 @@ export function ClashDuelGate({
       setPhase('fallback');
       return;
     }
+
+    const clipVariant = variantRef.current ?? 'full';
+    if (clipVariant === 'off') {
+      setPhase('done');
+      finishOnce('skip');
+      return;
+    }
+    markCutsceneSeen('clash-clip');
 
     let cancelled = false;
     const clearWatchdog = () => {
@@ -182,6 +193,7 @@ export function ClashDuelGate({
         if (!el) throw new Error('no-clip-container');
         const handle = await mod.mountClashClips(el, {
           quality: 'auto',
+          short: clipVariant === 'short',
           onDone: (reason) => {
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();

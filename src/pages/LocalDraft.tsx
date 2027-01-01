@@ -17,6 +17,7 @@ import { DraftTimer } from '../components/DraftTimer';
 import { AchievementsModal } from '../components/Achievements';
 import { StatsModal } from '../components/StatsModal';
 import { GameSettings, defaultSettings } from '../utils/gameSettings';
+import { getCutsceneMode, setCutsceneMode, type CutsceneMode } from '../cutscenes/settings';
 import { Comparison } from '../components/Comparison';
 import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
 
@@ -126,6 +127,7 @@ export default function LocalDraft() {
   const [isSaveConfirmOpen, setIsSaveConfirmOpen] = useState(false);
   const [gameSettings, setGameSettings] = useState<GameSettings>(defaultSettings);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [cutsceneMode, setCutsceneModeState] = useState<CutsceneMode>(() => getCutsceneMode());
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
   // Load saved drafts from localStorage on mount
@@ -884,6 +886,40 @@ export default function LocalDraft() {
                               ))}
                             </div>
                           </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <label className="text-xs font-mono text-zinc-400 uppercase tracking-wider">
+                              Cutscenes
+                            </label>
+                            <div className="flex flex-wrap justify-end gap-2">
+                              {(
+                                [
+                                  { label: 'AUTO', value: 'auto' },
+                                  { label: 'FULL', value: 'full' },
+                                  { label: 'SHORT', value: 'short' },
+                                  { label: 'OFF', value: 'off' },
+                                ] as const
+                              ).map((opt) => (
+                                <button
+                                  key={opt.value}
+                                  onClick={() => {
+                                    setCutsceneMode(opt.value);
+                                    setCutsceneModeState(opt.value);
+                                  }}
+                                  className={`px-3 h-8 rounded-lg text-xs font-mono font-bold transition-colors ${
+                                    cutsceneMode === opt.value
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <p className="-mt-2 text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                            Auto plays the full cutscene once, then the short version.
+                          </p>
 
                           <div className="flex items-center justify-between">
                             <label className="text-xs font-mono text-zinc-400 uppercase tracking-wider">

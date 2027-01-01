@@ -9,7 +9,16 @@
 // Every clip is muted: the game's cue table supplies all sound.
 import { playCutsceneCue, type CutsceneCueId } from '../core/audio';
 import { isLowEndDevice } from '../core/quality';
-import { CLASH_CLIP_CUES, CLASH_CLIP_DURATION, CLASH_CLIP_TIMELINE, clipUrl } from './shotList';
+import {
+  CLASH_CLIP_CUES,
+  CLASH_CLIP_DURATION,
+  CLASH_CLIP_SHORT_CUES,
+  CLASH_CLIP_SHORT_DURATION,
+  CLASH_CLIP_SHORT_TIMELINE,
+  CLASH_CLIP_TIMELINE,
+  clipUrl,
+  type ClipCueEvent,
+} from './shotList';
 import type { TimedShot } from './shotList';
 import type { BlurPatch, ClipShot, ShotEffect, TitleCard } from './types';
 
@@ -21,6 +30,8 @@ export interface ClashClipOptions {
   quality?: 'auto' | 'high' | 'low';
   /** Max time to hold a frame at a cut while the next clip finishes preparing. */
   preloadTimeoutMs?: number;
+  /** Repeat-viewing cut: play the shorter subset of shots. */
+  short?: boolean;
 }
 
 export interface ClashClipHandle {
@@ -106,8 +117,10 @@ const DEFAULT_EFFECT_DURATION: Record<ShotEffect['kind'], number> = {
 };
 
 export class ClashClipPlayer implements ClashClipHandle {
-  readonly duration = CLASH_CLIP_DURATION;
+  readonly duration: number;
 
+  private readonly shots: TimedShot[];
+  private readonly cues: ClipCueEvent[];
   private readonly options: ClashClipOptions;
   private readonly low: boolean;
   private readonly preloadTimeoutMs: number;
@@ -166,6 +179,9 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   constructor(container: HTMLElement, options: ClashClipOptions = {}) {
     this.options = options;
+    this.shots = options.short ? CLASH_CLIP_SHORT_TIMELINE : CLASH_CLIP_TIMELINE;
+    this.cues = options.short ? CLASH_CLIP_SHORT_CUES : CLASH_CLIP_CUES;
+    this.duration = options.short ? CLASH_CLIP_SHORT_DURATION : CLASH_CLIP_DURATION;
     this.low = options.quality === 'low' || (options.quality !== 'high' && isLowEndDevice());
     this.preloadTimeoutMs = Math.max(1000, options.preloadTimeoutMs ?? 5000);
 
@@ -222,7 +238,7 @@ export class ClashClipPlayer implements ClashClipHandle {
     container.appendChild(this.root);
 
     let seed = 1;
-    for (const shot of CLASH_CLIP_TIMELINE) {
+    for (const shot of this.shots) {
       for (const fx of shot.effects ?? []) {
         const duration = fx.duration ?? DEFAULT_EFFECT_DURATION[fx.kind];
         this.effects.push({
@@ -249,13 +265,13 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   /** Load the first clip and park it on its in-point frame. */
   async prepare(): Promise<void> {
-    await this.prepareShot(0, CLASH_CLIP_TIMELINE[0], 8000);
+    await this.prepareShot(0, this.shots[0], 8000);
     this.layers[0].layer.classList.add('is-active');
     this.currentLayer = 0;
     this.shotIndex = 0;
     this.root.dataset.clashClips = 'ready';
-    this.root.dataset.clashClipShot = CLASH_CLIP_TIMELINE[0].id;
-    this.root.dataset.clashClipBeat = CLASH_CLIP_TIMELINE[0].beat;
+    this.root.dataset.clashClipShot = this.shots[0].id;
+    this.root.dataset.clashClipBeat = this.shots[0].beat;
   }
 
   play(): void {
@@ -273,7 +289,7 @@ export class ClashClipPlayer implements ClashClipHandle {
     this.lastLumaAt = -1;
     this.frameLuma = 0.5;
 
-    const first = CLASH_CLIP_TIMELINE[0];
+    const first = this.shots[0];
     this.layers[0].layer.classList.add('is-active');
     this.layers[1].layer.classList.remove('is-active');
     this.root.dataset.clashClips = 'playing';
@@ -331,7 +347,7 @@ export class ClashClipPlayer implements ClashClipHandle {
     return {
       time: this.timeline,
       shot: this.shotIndex,
-      shotId: CLASH_CLIP_TIMELINE[this.shotIndex]?.id ?? '',
+      shotId: this.shots[this.shotIndex]?.id ?? '',
       playing: this.playing,
       done: this.done,
       low: this.low,
@@ -368,10 +384,10 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   private kickPreload(index: number): void {
     this.nextPrepared = false;
-    if (this.disposed || index >= CLASH_CLIP_TIMELINE.length) return;
+    if (this.disposed || index >= this.shots.length) return;
     const layerIndex = 1 - this.currentLayer;
     const token = ++this.preloadToken;
-    void this.prepareShot(layerIndex, CLASH_CLIP_TIMELINE[index], this.preloadTimeoutMs)
+    void this.prepareShot(layerIndex, this.shots[index], this.preloadTimeoutMs)
       .then(() => {
         if (this.disposed || token !== this.preloadToken) return;
         if (layerIndex === 1 - this.currentLayer) this.nextPrepared = true;
@@ -452,23 +468,23 @@ export class ClashClipPlayer implements ClashClipHandle {
       this.lastNow = now;
 
       if (!this.boundaryWaiting) {
-        this.timeline = Math.min(CLASH_CLIP_DURATION, this.timeline + dt);
+        this.timeline = Math.min(this.duration, this.timeline + dt);
         while (
-          this.shotIndex < CLASH_CLIP_TIMELINE.length - 1 &&
-          this.timeline >= CLASH_CLIP_TIMELINE[this.shotIndex].end
+          this.shotIndex < this.shots.length - 1 &&
+          this.timeline >= this.shots[this.shotIndex].end
         ) {
           if (this.nextPrepared) {
             this.switchTo(this.shotIndex + 1);
           } else {
             // Hold the last frame across the cut until the next clip is ready.
-            this.timeline = CLASH_CLIP_TIMELINE[this.shotIndex].end;
+            this.timeline = this.shots[this.shotIndex].end;
             this.layers[this.currentLayer].video.pause();
             this.boundaryWaiting = true;
             this.boundaryWaitStart = now;
             break;
           }
         }
-        if (this.timeline >= CLASH_CLIP_DURATION) this.timeline = CLASH_CLIP_DURATION;
+        if (this.timeline >= this.duration) this.timeline = this.duration;
       } else if (this.nextPrepared) {
         this.switchTo(this.shotIndex + 1);
       } else if (now - this.boundaryWaitStart > this.preloadTimeoutMs) {
@@ -480,7 +496,7 @@ export class ClashClipPlayer implements ClashClipHandle {
       this.fireCues();
       this.updateDom();
 
-      if (this.timeline >= CLASH_CLIP_DURATION - 1e-6) {
+      if (this.timeline >= this.duration - 1e-6) {
         this.finish('complete');
         return;
       }
@@ -491,7 +507,7 @@ export class ClashClipPlayer implements ClashClipHandle {
   }
 
   private switchTo(index: number): void {
-    const shot = CLASH_CLIP_TIMELINE[index];
+    const shot = this.shots[index];
     const prev = this.layers[this.currentLayer];
     this.currentLayer = 1 - this.currentLayer;
     const cur = this.layers[this.currentLayer];
@@ -522,7 +538,7 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   private syncCurrentVideo(now: number): void {
     if (this.boundaryWaiting) return;
-    const shot = CLASH_CLIP_TIMELINE[this.shotIndex];
+    const shot = this.shots[this.shotIndex];
     const { video } = this.layers[this.currentLayer];
     const rate = shot.speed ?? 1;
     const expected = shot.in + Math.max(0, this.timeline - shot.start) * rate;
@@ -562,11 +578,8 @@ export class ClashClipPlayer implements ClashClipHandle {
   }
 
   private fireCues(): void {
-    while (
-      this.cuePtr < CLASH_CLIP_CUES.length &&
-      CLASH_CLIP_CUES[this.cuePtr].t <= this.timeline + 0.02
-    ) {
-      const ev = CLASH_CLIP_CUES[this.cuePtr++];
+    while (this.cuePtr < this.cues.length && this.cues[this.cuePtr].t <= this.timeline + 0.02) {
+      const ev = this.cues[this.cuePtr++];
       try {
         playCutsceneCue(ev.cue as CutsceneCueId);
       } catch {
@@ -691,7 +704,7 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   private updateDom(): void {
     const T = this.timeline;
-    const shot = CLASH_CLIP_TIMELINE[this.shotIndex];
+    const shot = this.shots[this.shotIndex];
     if (!shot) return;
 
     // Camera: slow push-in, pan, and decaying shakes on hits.
@@ -748,13 +761,13 @@ export class ClashClipPlayer implements ClashClipHandle {
 
     // Start/end fade to black.
     const fadeIn = 1 - smooth(0, 0.4, T);
-    const fadeOut = smooth(CLASH_CLIP_DURATION - 0.35, CLASH_CLIP_DURATION, T);
+    const fadeOut = smooth(this.duration - 0.35, this.duration, T);
     this.fade.style.opacity = Math.max(fadeIn, fadeOut).toFixed(3);
 
     // White-flash cut: starts just before the cut, peaks at the swap, decays.
     let flashA = 0;
-    for (let i = 1; i < CLASH_CLIP_TIMELINE.length; i++) {
-      const s = CLASH_CLIP_TIMELINE[i];
+    for (let i = 1; i < this.shots.length; i++) {
+      const s = this.shots[i];
       if (s.cut !== 'white-flash') continue;
       const dt = T - (s.start - 0.02);
       if (dt < 0 || dt > 0.32) continue;
@@ -765,8 +778,8 @@ export class ClashClipPlayer implements ClashClipHandle {
 
     // Black cut: brief dip that hides the swap, then lifts.
     let blackA = 0;
-    for (let i = 1; i < CLASH_CLIP_TIMELINE.length; i++) {
-      const s = CLASH_CLIP_TIMELINE[i];
+    for (let i = 1; i < this.shots.length; i++) {
+      const s = this.shots[i];
       if (s.cut !== 'black') continue;
       const dt = T - s.start;
       const hold = Math.max(0, s.cutHold ?? 0);

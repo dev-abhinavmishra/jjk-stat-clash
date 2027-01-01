@@ -22,6 +22,7 @@ import {
 import { addMatchRecord } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
+import { markCutsceneSeen, peekCutsceneVariant } from '../cutscenes/settings';
 
 // Three.js is only downloaded when a cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
@@ -42,10 +43,17 @@ const VictoryAmbient = lazy<React.ComponentType>(async () => {
 });
 
 type ActiveCutscene =
-  | { kind: 'black-flash'; hits: number }
-  | { kind: 'faceoff'; variant: string; names: string[] }
-  | { kind: 'domain'; variant: string; kanji: string; title: string; subtitle?: string }
-  | { kind: 'winner'; variant: string; winnerName: string; scoreline: string };
+  | { kind: 'black-flash'; hits: number; short: boolean }
+  | { kind: 'faceoff'; variant: string; names: string[]; short: boolean }
+  | {
+      kind: 'domain';
+      variant: string;
+      kanji: string;
+      title: string;
+      subtitle?: string;
+      short: boolean;
+    }
+  | { kind: 'winner'; variant: string; winnerName: string; scoreline: string; short: boolean };
 
 interface DomainPlan {
   statIndex: number;
@@ -454,12 +462,20 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         canAutoPlayCutscenes()
       ) {
         triggeredFlashRows.current.add(currentStatIndex);
-        const playerHits = blackFlashes.reduce(
-          (count, row) => count + (row[flashPlayerIndex] ? 1 : 0),
-          0
-        );
-        setCutscene({ kind: 'black-flash', hits: Math.max(1, playerHits) });
-        return;
+        const flashVariant = peekCutsceneVariant('black-flash');
+        if (flashVariant !== 'off') {
+          markCutsceneSeen('black-flash');
+          const playerHits = blackFlashes.reduce(
+            (count, row) => count + (row[flashPlayerIndex] ? 1 : 0),
+            0
+          );
+          setCutscene({
+            kind: 'black-flash',
+            hits: Math.max(1, playerHits),
+            short: flashVariant === 'short',
+          });
+          return;
+        }
       }
 
       // Domain Expansion cutscene: once, on the biggest stat win (chained after
@@ -472,14 +488,19 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         canAutoPlayCutscenes()
       ) {
         triggeredDomainRef.current = currentStatIndex;
-        setCutscene({
-          kind: 'domain',
-          variant: plan.variant,
-          kanji: plan.kanji,
-          title: plan.title,
-          subtitle: plan.subtitle,
-        });
-        return;
+        const domainVariant = peekCutsceneVariant('domain');
+        if (domainVariant !== 'off') {
+          markCutsceneSeen('domain');
+          setCutscene({
+            kind: 'domain',
+            variant: plan.variant,
+            kanji: plan.kanji,
+            title: plan.title,
+            subtitle: plan.subtitle,
+            short: domainVariant === 'short',
+          });
+          return;
+        }
       }
 
       const values = players.map(
@@ -518,13 +539,19 @@ Try it yourself: https://jjk-stat-clash.vercel.app
         const runnerUp = scores
           .filter((_, i) => !topIdxs.includes(i))
           .reduce((m, s) => Math.max(m, s), 0);
-        setCutscene({
-          kind: 'winner',
-          variant: winnerVariantFor(players, topIdxs[0]),
-          winnerName: (names.join(' & ') || 'PLAYER ONE').toUpperCase(),
-          scoreline: `${maxScore} — ${runnerUp} // ${topIdxs.length > 1 ? 'DRAW' : 'VICTORY'}`,
-        });
-        return;
+        const winnerVariant = peekCutsceneVariant('winner');
+        if (winnerVariant !== 'off') {
+          markCutsceneSeen('winner');
+          setCutscene({
+            kind: 'winner',
+            variant: winnerVariantFor(players, topIdxs[0]),
+            winnerName: (names.join(' & ') || 'PLAYER ONE').toUpperCase(),
+            scoreline: `${maxScore} — ${runnerUp} // ${topIdxs.length > 1 ? 'DRAW' : 'VICTORY'}`,
+            short: winnerVariant === 'short',
+          });
+          return;
+        }
+        triggeredWinnerRef.current = true;
       }
       setIsFinished(true);
     }
@@ -803,7 +830,11 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                             <button
                               onClick={() => {
                                 setShowExpansionConfirm(false);
-                                if (canAutoPlayCutscenes()) {
+                                const faceoffVariant = canAutoPlayCutscenes()
+                                  ? peekCutsceneVariant('faceoff')
+                                  : 'off';
+                                if (faceoffVariant !== 'off') {
+                                  markCutsceneSeen('faceoff');
                                   setCutscene({
                                     kind: 'faceoff',
                                     variant: faceoffVariantFor(players),
@@ -814,6 +845,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                                       if (all.length <= 2) return all;
                                       return [all[0], `${all.length - 1} RIVALS`];
                                     })(),
+                                    short: faceoffVariant === 'short',
                                   });
                                 } else {
                                   startComparison();
@@ -1152,12 +1184,17 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           label="Loading cutscene"
         >
           {cutscene.kind === 'black-flash' && (
-            <BlackFlashCutscene hits={cutscene.hits} onClose={handleCutsceneClose} />
+            <BlackFlashCutscene
+              hits={cutscene.hits}
+              short={cutscene.short}
+              onClose={handleCutsceneClose}
+            />
           )}
           {cutscene.kind === 'faceoff' && (
             <FaceoffCutscene
               variant={cutscene.variant}
               names={cutscene.names}
+              short={cutscene.short}
               onClose={handleFaceoffClose}
             />
           )}
@@ -1167,6 +1204,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               kanji={cutscene.kanji}
               title={cutscene.title}
               subtitle={cutscene.subtitle}
+              short={cutscene.short}
               onClose={handleCutsceneClose}
             />
           )}
@@ -1175,6 +1213,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
               variant={cutscene.variant}
               names={[cutscene.winnerName]}
               subtitle={cutscene.scoreline}
+              short={cutscene.short}
               onClose={handleCutsceneClose}
             />
           )}

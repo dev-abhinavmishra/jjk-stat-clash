@@ -725,17 +725,38 @@ export function clipShotDuration(shot: ClipShot): number {
   return (shot.out - shot.in) / (shot.speed ?? 1);
 }
 
-export const CLASH_CLIP_TIMELINE: TimedShot[] = (() => {
+export function buildClipTimeline(shots: ClipShot[]): TimedShot[] {
   let cursor = 0;
-  return CLASH_CLIP_SHOTS.map((shot, index) => {
+  return shots.map((shot, index) => {
     const duration = clipShotDuration(shot);
     const timed: TimedShot = { ...shot, index, start: cursor, end: cursor + duration, duration };
     cursor += duration;
     return timed;
   });
-})();
+}
+
+export const CLASH_CLIP_TIMELINE: TimedShot[] = buildClipTimeline(CLASH_CLIP_SHOTS);
 
 export const CLASH_CLIP_DURATION = CLASH_CLIP_TIMELINE.reduce(
+  (sum, shot) => sum + shot.duration,
+  0
+);
+
+/** Repeat-viewing cut: the key beats only, roughly half the runtime. */
+export const CLASH_CLIP_SHORT_SHOTS: ClipShot[] = CLASH_CLIP_SHOTS.filter((shot) =>
+  [
+    'clash-start-faceoff',
+    'red-slash-2',
+    'street-2',
+    'impact-flash',
+    'purple-domain-2',
+    'domain-clash-shrine',
+    'domain-clash-end',
+  ].includes(shot.id)
+);
+
+export const CLASH_CLIP_SHORT_TIMELINE: TimedShot[] = buildClipTimeline(CLASH_CLIP_SHORT_SHOTS);
+export const CLASH_CLIP_SHORT_DURATION = CLASH_CLIP_SHORT_TIMELINE.reduce(
   (sum, shot) => sum + shot.duration,
   0
 );
@@ -746,10 +767,18 @@ export interface ClipCueEvent {
   shot: string;
 }
 
+export function buildClipCues(timeline: TimedShot[]): ClipCueEvent[] {
+  return timeline
+    .flatMap((shot) => {
+      const list: ClipCueEvent[] = [];
+      if (shot.cue) list.push({ t: shot.start, cue: shot.cue, shot: shot.id });
+      for (const c of shot.cues ?? [])
+        list.push({ t: shot.start + c.at, cue: c.cue, shot: shot.id });
+      return list;
+    })
+    .sort((a, b) => a.t - b.t);
+}
+
 /** Every audio cue on the global timeline, sorted by time. */
-export const CLASH_CLIP_CUES: ClipCueEvent[] = CLASH_CLIP_TIMELINE.flatMap((shot) => {
-  const list: ClipCueEvent[] = [];
-  if (shot.cue) list.push({ t: shot.start, cue: shot.cue, shot: shot.id });
-  for (const c of shot.cues ?? []) list.push({ t: shot.start + c.at, cue: c.cue, shot: shot.id });
-  return list;
-}).sort((a, b) => a.t - b.t);
+export const CLASH_CLIP_CUES: ClipCueEvent[] = buildClipCues(CLASH_CLIP_TIMELINE);
+export const CLASH_CLIP_SHORT_CUES: ClipCueEvent[] = buildClipCues(CLASH_CLIP_SHORT_TIMELINE);
