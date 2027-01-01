@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useRef } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
 import {
   characters,
   statsList,
@@ -74,6 +74,7 @@ import {
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
 import { SystemProtocol } from '../components/SystemProtocol';
+import { clearLandingArrival, isLandingArrivalPending } from '../utils/pageTransition';
 import {
   saveDraft,
   saveFullGameState,
@@ -106,6 +107,12 @@ interface GambleState {
 
 export default function LocalDraft() {
   const navigate = useNavigate();
+  // Arrived straight from the landing page transition: show the start menu
+  // already laid out instead of replaying the long staggered intro.
+  const [landingArrival] = useState(() => isLandingArrivalPending());
+  useEffect(() => {
+    clearLandingArrival();
+  }, []);
   const [players, setPlayers] = useState<DraftSelection[]>([emptyDraft(), emptyDraft()]);
   const [draftPhase, setDraftPhase] = useState<
     'start' | 'gambleConfig' | 'banning' | 'drafting' | 'comparing' | 'transitioning'
@@ -581,7 +588,9 @@ export default function LocalDraft() {
   const allSelected = players.every((_, index) => isPlayerDone(index));
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-x-hidden flex flex-col">
+    <div
+      className={`min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-x-hidden flex flex-col${landingArrival ? ' landing-arrived' : ''}`}
+    >
       <>
         <title>Local Draft | JJK Stat Clash</title>
       </>
@@ -682,13 +691,13 @@ export default function LocalDraft() {
             <motion.div
               key="start"
               className="flex flex-col items-center justify-center flex-1 w-full relative"
-              initial={{ opacity: 0 }}
+              initial={landingArrival ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, scale: 1.1 }}
               transition={{ duration: 0.8 }}
             >
               <motion.div
-                initial={{ scale: 3, opacity: 0 }}
+                initial={landingArrival ? false : { scale: 3, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 1.5, ease: 'circOut', bounce: 0 }}
                 className="text-7xl md:text-[180px] font-black font-display uppercase tracking-[-0.05em] text-center leading-[0.85] z-10"
@@ -701,7 +710,7 @@ export default function LocalDraft() {
               </motion.div>
 
               <motion.p
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={landingArrival ? false : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.8, duration: 0.8, ease: 'easeOut' }}
                 className="mt-8 text-zinc-400 font-mono tracking-[0.3em] uppercase text-sm md:text-lg text-center mb-8"
@@ -711,7 +720,7 @@ export default function LocalDraft() {
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={landingArrival ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.5, duration: 0.6 }}
                 className="flex flex-col gap-5 mt-4 z-20 w-full max-w-4xl"
@@ -719,7 +728,7 @@ export default function LocalDraft() {
                 {/* 2×2 Mode Selection Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
                   <motion.button
-                    initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                    initial={landingArrival ? false : { opacity: 0, scale: 0.9, y: 30 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 1.8, duration: 0.6 }}
                     onClick={() => {
@@ -748,7 +757,7 @@ export default function LocalDraft() {
                   </motion.button>
 
                   <motion.button
-                    initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                    initial={landingArrival ? false : { opacity: 0, scale: 0.9, y: 30 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 1.9, duration: 0.6 }}
                     onClick={() => {
@@ -776,7 +785,7 @@ export default function LocalDraft() {
                   </motion.button>
 
                   <motion.button
-                    initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                    initial={landingArrival ? false : { opacity: 0, scale: 0.9, y: 30 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 2.0, duration: 0.6 }}
                     onClick={() => navigate('/play/bot')}
@@ -801,7 +810,7 @@ export default function LocalDraft() {
                   </motion.button>
 
                   <motion.button
-                    initial={{ opacity: 0, scale: 0.9, y: 30 }}
+                    initial={landingArrival ? false : { opacity: 0, scale: 0.9, y: 30 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ delay: 2.1, duration: 0.6 }}
                     onClick={() => navigate('/play/multiplayer')}
@@ -829,7 +838,7 @@ export default function LocalDraft() {
                 {/* Secondary Actions Row */}
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <motion.button
-                    initial={{ opacity: 0 }}
+                    initial={landingArrival ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 2.3, duration: 0.4 }}
                     onClick={() => setIsSettingsOpen(!isSettingsOpen)}
@@ -839,7 +848,7 @@ export default function LocalDraft() {
                     {isSettingsOpen ? 'Hide Custom Rules' : 'Custom Rules'}
                   </motion.button>
                   <motion.button
-                    initial={{ opacity: 0 }}
+                    initial={landingArrival ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 2.4, duration: 0.4 }}
                     onClick={() => setIsSavedDraftsOpen(true)}
@@ -928,7 +937,7 @@ export default function LocalDraft() {
 
               {/* Decorative background element for start screen */}
               <motion.div
-                initial={{ scale: 0, rotate: -45, opacity: 0 }}
+                initial={landingArrival ? false : { scale: 0, rotate: -45, opacity: 0 }}
                 animate={{ scale: 1, rotate: 0, opacity: 0.05 }}
                 transition={{ duration: 3, delay: 0.5, ease: 'easeOut' }}
                 className="absolute inset-0 flex items-center justify-center pointer-events-none -z-10 overflow-hidden"
@@ -1399,6 +1408,7 @@ export default function LocalDraft() {
 
       {draftPhase === 'start' && (
         <GameFooter
+          instant={landingArrival}
           onChangelog={() => setIsChangelogOpen(true)}
           onHowToPlay={() => setIsHowToPlayOpen(true)}
           onFeedback={() => setIsFeedbackOpen(true)}

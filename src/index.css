@@ -38,6 +38,59 @@ body {
   background: rgba(82, 82, 91, 1);
 }
 
+/* Landing page → game start page transition (Home → /play). */
+
+.landing-root > .landing-bg,
+.landing-root > main,
+.landing-root > footer {
+  transition:
+    opacity 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.landing-root.landing-leaving {
+  pointer-events: none;
+}
+
+.landing-root.landing-leaving > .landing-bg {
+  opacity: 0;
+}
+
+.landing-root.landing-leaving > main,
+.landing-root.landing-leaving > footer {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* Game start page settles as one block after the landing page has left. */
+.landing-arrived main,
+.landing-arrived > footer {
+  animation: page-content-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes page-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-root > .landing-bg,
+  .landing-root > main,
+  .landing-root > footer {
+    transition: none;
+  }
+  .landing-arrived main,
+  .landing-arrived > footer {
+    animation: none;
+  }
+}
+
 /* Subtle Background Pattern */
 .bg-pattern {
   background-image: radial-gradient(rgba(220, 38, 38, 0.04) 1px, transparent 1px);

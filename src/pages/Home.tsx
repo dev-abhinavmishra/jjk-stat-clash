@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import {
   Swords,
@@ -18,53 +18,55 @@ import {
 import { ChangelogModal } from '../components/Changelog';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
 import { APP_VERSION } from '../utils/gameSettings';
-import { canAutoPlayCutscenes } from '../cutscenes/utils';
-import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
-
-const SiteIntroCutscene = lazy(() => import('../cutscenes/siteIntro/SiteIntroCutscene'));
-const HomeDomainOverlay = lazy<React.ComponentType>(async () => {
-  try {
-    const m = await import('../components/HomeDomainOverlay');
-    return { default: m.HomeDomainOverlay };
-  } catch {
-    return {
-      default: function EmptyHomeOverlay() {
-        return null;
-      },
-    };
-  }
-});
+import { prefersReducedMotion } from '../cutscenes/utils';
+import {
+  LANDING_EXIT_MS,
+  loadLocalDraft,
+  markLandingArrival,
+  preloadLocalDraft,
+  scheduleLocalDraftPreload,
+} from '../utils/pageTransition';
 
 export default function Home() {
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [siteIntro, setSiteIntro] = useState(false);
-  const transitionTimerRef = useRef<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(false);
+  const aliveRef = useRef(true);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
+    aliveRef.current = true;
     return () => {
-      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+      aliveRef.current = false;
     };
   }, []);
 
+  // Warm the /play page while the visitor reads the landing page.
+  useEffect(() => scheduleLocalDraftPreload(), []);
+
   const handleStart = () => {
-    if (isTransitioning || siteIntro) return;
-    // 3D opening cinematic when WebGL + motion are available; otherwise keep
-    // the original compressed-video TransitionFX sequence.
-    if (canAutoPlayCutscenes()) {
-      setSiteIntro(true);
-      return;
-    }
-    setIsTransitioning(true);
-    transitionTimerRef.current = window.setTimeout(() => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    // Let the landing content leave and make sure /play is ready before the swap.
+    // No spinner: if the chunk is slow, the screen just stays on the dark backdrop.
+    const ready = loadLocalDraft().catch(() => null);
+    const exitMs = prefersReducedMotion() ? 0 : LANDING_EXIT_MS;
+    void Promise.all([
+      ready,
+      new Promise<void>((resolve) => window.setTimeout(resolve, exitMs)),
+    ]).then(() => {
+      if (!aliveRef.current) return;
+      markLandingArrival();
       navigate('/play');
-    }, 2500);
+    });
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-hidden flex flex-col">
+    <div
+      className={`landing-root min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-hidden flex flex-col${leaving ? ' landing-leaving' : ''}`}
+    >
       <>
         <title>
           JJK Stat Clash | Build Your Ultimate Sorcerer - Free Jujutsu Kaisen Draft Game
@@ -131,7 +133,7 @@ export default function Home() {
       </>
 
       {/* Animated Background (compressed video) */}
-      <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+      <div className="landing-bg fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <video
           autoPlay
           muted
@@ -181,6 +183,8 @@ export default function Home() {
           transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
           className="text-6xl md:text-[160px] font-black font-display uppercase tracking-[-0.06em] text-center leading-[0.85] mb-12 relative cursor-pointer"
           onClick={handleStart}
+          onPointerEnter={preloadLocalDraft}
+          onTouchStart={preloadLocalDraft}
         >
           <span className="relative z-10 block text-white">
             JJK STAT
@@ -200,7 +204,12 @@ export default function Home() {
             領域展開 • 伏魔御廚子 • 無下限呪術
           </p>
 
-          <button onClick={handleStart} className="group relative">
+          <button
+            onClick={handleStart}
+            onPointerEnter={preloadLocalDraft}
+            onTouchStart={preloadLocalDraft}
+            className="group relative"
+          >
             <div className="absolute -inset-4 bg-red-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
             <div className="px-12 md:px-20 py-6 md:py-7 bg-zinc-950/80 border border-white/10 group-hover:border-red-500/50 text-white font-black text-xl md:text-2xl uppercase tracking-[0.3em] relative overflow-hidden transition-all hover: flex items-center justify-center gap-4 md:gap-6 group-active:scale-95">
               <div className="absolute inset-0 bg-gradient-to-r from-red-600/0 via-red-600/10 to-red-600/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
@@ -374,30 +383,6 @@ export default function Home() {
 
       <ChangelogModal isOpen={isChangelogOpen} onClose={() => setIsChangelogOpen(false)} />
       <HowToPlayTutorial isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
-
-      {/* Domain Expansion Transition Overlay */}
-      <Suspense fallback={null}>
-        <AnimatePresence>{isTransitioning && <HomeDomainOverlay />}</AnimatePresence>
-      </Suspense>
-
-      {/* Site-to-game 3D intro (falls back to the legacy overlay above) */}
-      {siteIntro && (
-        <CutsceneLoaderGate
-          onFallback={() => {
-            setSiteIntro(false);
-            navigate('/play');
-          }}
-          label="Loading opening cutscene"
-        >
-          <SiteIntroCutscene
-            variant="enter"
-            onClose={() => {
-              setSiteIntro(false);
-              navigate('/play');
-            }}
-          />
-        </CutsceneLoaderGate>
-      )}
     </div>
   );
 }
