@@ -594,6 +594,8 @@ export default function LocalDraft() {
       <>
         <title>Local Draft | JJK Stat Clash</title>
       </>
+      {/* Landing-page arrival: reveal the already painted menu in one fade */}
+      {landingArrival && <div className="page-reveal-veil" aria-hidden="true" />}
       {/* Atmospheric Background */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(220,38,38,0.08)_0%,transparent_50%)]"></div>

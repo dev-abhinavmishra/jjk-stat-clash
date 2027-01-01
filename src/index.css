@@ -62,20 +62,23 @@ body {
   transform: translateY(-10px);
 }
 
-/* Game start page settles as one block after the landing page has left. */
-.landing-arrived main,
-.landing-arrived > footer {
-  animation: page-content-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* Game start page: a same-colour veil fades out over the painted page as one block.
+   It does not touch the page's layout or stacking, so the menu looks the same as always. */
+.page-reveal-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: #050505;
+  animation: page-veil-out 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-@keyframes page-content-in {
+@keyframes page-veil-out {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    opacity: 0;
   }
 }
 
@@ -85,9 +88,8 @@ body {
   .landing-root > footer {
     transition: none;
   }
-  .landing-arrived main,
-  .landing-arrived > footer {
-    animation: none;
+  .page-reveal-veil {
+    display: none;
   }
 }
 
