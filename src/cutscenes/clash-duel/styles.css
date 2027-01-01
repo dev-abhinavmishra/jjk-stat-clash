@@ -31,14 +31,14 @@
   height: 100% !important;
 }
 
-/* Inverted black-and-white impact frames */
+/* Impact frames: a hard grade punch, never a frame invert. */
 .cd-stage.cd-inverted {
-  filter: invert(1) grayscale(1) contrast(1.9) brightness(1.18);
+  filter: contrast(1.32) saturate(1.45);
 }
 
-/* Bleached white-hot impact frames */
+/* Hot impact frames stay in the red/gold palette instead of bleaching white. */
 .cd-stage.cd-impact-white {
-  filter: grayscale(1) brightness(2.05) contrast(1.45);
+  filter: contrast(1.26) saturate(1.55) drop-shadow(0 0 26px rgba(255, 120, 70, 0.5));
 }
 
 /* Crushed black impact frames (ink-brush flash) */

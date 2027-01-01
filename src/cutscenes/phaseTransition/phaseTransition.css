@@ -315,35 +315,6 @@
   animation-duration: 0.07s;
 }
 
-.ph-invert-frame {
-  position: absolute;
-  inset: 0;
-  z-index: 33;
-  pointer-events: none;
-  background: #ffffff;
-  mix-blend-mode: difference;
-  animation: ph-invert-pop 0.26s steps(1, end) both;
-}
-
-@keyframes ph-invert-pop {
-  0%,
-  42% {
-    opacity: 1;
-  }
-  43%,
-  66% {
-    opacity: 0;
-  }
-  67%,
-  82% {
-    opacity: 0.82;
-  }
-  83%,
-  100% {
-    opacity: 0;
-  }
-}
-
 .ph-impact-mark {
   position: absolute;
   left: 50%;
@@ -1074,7 +1045,6 @@
   }
   .ph-final-bar,
   .ph-final-bloom-glow,
-  .ph-invert-frame,
   .ph-impact-mark,
   .ph-name-col,
   .ph-draft-slot.is-locking,

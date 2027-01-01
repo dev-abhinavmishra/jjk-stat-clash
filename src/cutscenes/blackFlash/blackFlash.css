@@ -30,32 +30,23 @@
   display: block;
 }
 
-/* Impact freeze: inverted colors in two hard flashes */
+/* Impact freeze: a short contrast/saturation punch, never a frame invert. */
 .bf-canvas-wrap.bf-impact-canvas {
-  animation: bf-canvas-invert 0.24s linear both;
+  animation: bf-canvas-punch 0.24s ease-out both;
 }
 
-@keyframes bf-canvas-invert {
-  0% {
-    filter: invert(1) saturate(1.45) contrast(1.2) drop-shadow(5px 0 0 rgba(255, 40, 50, 0.65))
-      drop-shadow(-5px 0 0 rgba(0, 220, 255, 0.55));
-  }
+@keyframes bf-canvas-punch {
+  0%,
   15% {
-    filter: invert(1) saturate(1.45) contrast(1.2) drop-shadow(5px 0 0 rgba(255, 40, 50, 0.65))
-      drop-shadow(-5px 0 0 rgba(0, 220, 255, 0.55));
+    filter: contrast(1.16) saturate(1.35);
   }
   15.01%,
-  31% {
-    filter: invert(0) contrast(1.1) saturate(1.2);
-  }
-  31.01%,
   45% {
-    filter: invert(1) saturate(1.55) contrast(1.28) drop-shadow(-5px 0 0 rgba(255, 40, 50, 0.65))
-      drop-shadow(5px 0 0 rgba(0, 220, 255, 0.55));
+    filter: contrast(1.08) saturate(1.2);
   }
   45.01%,
   100% {
-    filter: invert(0) contrast(1.06) saturate(1.15);
+    filter: contrast(1.03) saturate(1.08);
   }
 }
 
@@ -100,23 +91,15 @@
 }
 
 .bf-quality-low .bf-impact-canvas {
-  animation-name: bf-canvas-invert-lite;
+  animation-name: bf-canvas-punch-lite;
 }
 
-@keyframes bf-canvas-invert-lite {
+@keyframes bf-canvas-punch-lite {
   0%,
-  15% {
-    filter: invert(1) contrast(1.35);
+  30% {
+    filter: contrast(1.1) saturate(1.15);
   }
-  15.01%,
-  31% {
-    filter: none;
-  }
-  31.01%,
-  45% {
-    filter: invert(1) contrast(1.45);
-  }
-  45.01%,
+  30.01%,
   100% {
     filter: none;
   }
@@ -570,37 +553,39 @@
   overflow: hidden;
 }
 
+/* Local burst at the punch point: never a full-screen white/inverted flash. */
 .bf-impact-flash {
   position: absolute;
-  inset: 0;
+  left: 52%;
+  top: 50%;
+  width: min(54vmin, 460px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
   background: radial-gradient(
-    circle at 52% 48%,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 70, 60, 0.9) 22%,
-    rgba(18, 0, 4, 0.96) 62%
+    circle,
+    rgba(255, 236, 190, 0.6) 0%,
+    rgba(255, 110, 80, 0.4) 26%,
+    rgba(239, 51, 64, 0.18) 48%,
+    transparent 70%
   );
-  mix-blend-mode: difference;
-  animation: bf-impact-flash 0.24s linear both;
+  filter: blur(6px);
+  mix-blend-mode: screen;
+  animation: bf-impact-burst 0.24s ease-out both;
 }
 
-@keyframes bf-impact-flash {
+@keyframes bf-impact-burst {
   0% {
-    opacity: 1;
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.72);
   }
-  16% {
-    opacity: 0.85;
-  }
-  17% {
-    opacity: 0.2;
-  }
-  32% {
-    opacity: 0.75;
-  }
-  45% {
-    opacity: 0;
+  35% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1.04);
   }
   100% {
     opacity: 0;
+    transform: translate(-50%, -50%) scale(1.28);
   }
 }
 

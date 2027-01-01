@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FACEOFF_PRESETS } from '../src/cutscenes/faceoff/FaceoffCutscene';
 import { DOMAIN_PRESETS } from '../src/cutscenes/domain/DomainExpansionCutscene';
 import { WINNER_PRESETS } from '../src/cutscenes/winner/WinnerRevealCutscene';
+import { CUTSCENES } from '../src/cutscenes/registry';
 
 const AVAILABLE = ['yuji', 'todo', 'hanami', 'gojo', 'sukuna'];
 
@@ -46,6 +47,29 @@ describe('cutscene cast', () => {
     for (const [variant, cast] of Object.entries(expected)) {
       expect(WINNER_PRESETS[variant].glb).toBe(cast);
       expect(WINNER_PRESETS[variant].glb).not.toBe('hanami');
+    }
+  });
+
+  it('archive winner options name the character whose model they show', () => {
+    const owner: Record<string, string> = {
+      yuji: 'YUJI',
+      gojo: 'GOJO',
+      todo: 'TODO',
+      sukuna: 'SUKUNA',
+    };
+    const entry = CUTSCENES.find((c) => c.id === 'winner-reveal');
+    expect(entry).toBeTruthy();
+    const optionIds = entry!.options.map((o) => String(o.props.variant));
+    for (const variant of Object.keys(WINNER_PRESETS)) {
+      expect(optionIds).toContain(variant);
+    }
+    for (const option of entry!.options) {
+      const preset = WINNER_PRESETS[String(option.props.variant)];
+      const names = (option.props.names as string[] | undefined) ?? [];
+      expect(names.length).toBeGreaterThan(0);
+      if (preset.glb) {
+        expect(names[0]).toContain(owner[preset.glb]);
+      }
     }
   });
 });

@@ -1,0 +1,326 @@
+{
+  "marks": [
+    {
+      "t": 15,
+      "name": "begin-rest",
+      "data": ""
+    },
+    {
+      "t": 178,
+      "name": "click-expand",
+      "data": ""
+    },
+    {
+      "t": 1937,
+      "name": "faceoff-mounted",
+      "data": ""
+    },
+    {
+      "t": 5273,
+      "name": "bf-mounted",
+      "data": ""
+    },
+    {
+      "t": 11370,
+      "name": "domain-mounted",
+      "data": ""
+    },
+    {
+      "t": 17442,
+      "name": "winner-mounted",
+      "data": ""
+    }
+  ],
+  "log": [
+    {
+      "t": 49,
+      "k": "ui",
+      "v": "confirm"
+    },
+    {
+      "t": 218,
+      "k": "loader",
+      "v": "yes"
+    },
+    {
+      "t": 218,
+      "k": "ui",
+      "v": "comp"
+    },
+    {
+      "t": 916,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|intro|wide|0|cs-root fo-root   cs-quality-low"
+    },
+    {
+      "t": 916,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 1936,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|p1|p1|1|cs-root fo-root   cs-quality-low"
+    },
+    {
+      "t": 2166,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|p2|p2|2|cs-root fo-root   cs-quality-low"
+    },
+    {
+      "t": 2584,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|duel|wide|3|cs-root fo-root   cs-quality-low"
+    },
+    {
+      "t": 2931,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|clash|impact|4|cs-root fo-root   cs-quality-low"
+    },
+    {
+      "t": 3768,
+      "k": "cs",
+      "v": "Clash face-off cutscene: SATORU versus RYOMEN|clash|impact|4|cs-root fo-root cs-closing  cs-quality-low"
+    },
+    {
+      "t": 3782,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 3782,
+      "k": "row",
+      "v": "Strength"
+    },
+    {
+      "t": 3782,
+      "k": "ui",
+      "v": ""
+    },
+    {
+      "t": 3811,
+      "k": "loader",
+      "v": "yes"
+    },
+    {
+      "t": 4117,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=0|cnt=0/1"
+    },
+    {
+      "t": 4117,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 5519,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=0|cnt=1/1"
+    },
+    {
+      "t": 5945,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 6597,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root bf-closing bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 6607,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 7639,
+      "k": "row",
+      "v": "Speed"
+    },
+    {
+      "t": 7650,
+      "k": "loader",
+      "v": "yes"
+    },
+    {
+      "t": 7658,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=0|cnt=0/1"
+    },
+    {
+      "t": 7658,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 9015,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 9326,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root bf-closing bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 9387,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 9420,
+      "k": "loader",
+      "v": "yes"
+    },
+    {
+      "t": 9729,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|intro|wide|0|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 9729,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 10336,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|intro|seal|0|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 10427,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|charge|seal|0|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 10880,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|impact|release|1|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 11209,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|domain|slam|2|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 12009,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|settle|hero|3|cs-root dm-root   cs-quality-low"
+    },
+    {
+      "t": 12855,
+      "k": "cs",
+      "v": "Domain Expansion cutscene: MALEVOLENT SHRINE|settle|hero|3|cs-root dm-root cs-closing  cs-quality-low"
+    },
+    {
+      "t": 12976,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 13051,
+      "k": "row",
+      "v": "Durability"
+    },
+    {
+      "t": 13317,
+      "k": "row",
+      "v": "Cursed Energy"
+    },
+    {
+      "t": 13585,
+      "k": "row",
+      "v": "Cursed Technique"
+    },
+    {
+      "t": 13855,
+      "k": "row",
+      "v": "Body"
+    },
+    {
+      "t": 14130,
+      "k": "row",
+      "v": "Cursed Tool"
+    },
+    {
+      "t": 14398,
+      "k": "row",
+      "v": "Special Power 1"
+    },
+    {
+      "t": 14662,
+      "k": "row",
+      "v": "Special Power 2"
+    },
+    {
+      "t": 14928,
+      "k": "row",
+      "v": "Shikigami"
+    },
+    {
+      "t": 15194,
+      "k": "row",
+      "v": "Domain Expansion"
+    },
+    {
+      "t": 15460,
+      "k": "row",
+      "v": "Battle IQ"
+    },
+    {
+      "t": 15725,
+      "k": "row",
+      "v": "Vow Pact"
+    },
+    {
+      "t": 15988,
+      "k": "row",
+      "v": ""
+    },
+    {
+      "t": 15997,
+      "k": "loader",
+      "v": "yes"
+    },
+    {
+      "t": 16304,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|intro|wide|0|cs-root wr-root   cs-quality-low"
+    },
+    {
+      "t": 16304,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 17089,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|intro|low|0|cs-root wr-root   cs-quality-low"
+    },
+    {
+      "t": 17441,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|burst|hero|1|cs-root wr-root   cs-quality-low"
+    },
+    {
+      "t": 18128,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|reveal|wide|2|cs-root wr-root   cs-quality-low"
+    },
+    {
+      "t": 18921,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|hold|hero|3|cs-root wr-root   cs-quality-low"
+    },
+    {
+      "t": 20153,
+      "k": "cs",
+      "v": "Winner reveal cutscene: SATORU|hold|hero|3|cs-root wr-root cs-closing  cs-quality-low"
+    },
+    {
+      "t": 20164,
+      "k": "cs",
+      "v": ""
+    }
+  ]
+}

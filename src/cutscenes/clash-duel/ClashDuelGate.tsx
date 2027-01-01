@@ -77,6 +77,7 @@ export function ClashDuelGate({
   }, []);
 
   // Exit with the same 180 ms wipe as the other in-game cutscenes, then complete.
+  // The handle stays mounted under the wipe until the cover is complete.
   const beginExit = useCallback(
     (reason: 'complete' | 'skip' | 'fallback' | 'error') => {
       if (completedRef.current || exitingRef.current) return;
@@ -84,6 +85,12 @@ export function ClashDuelGate({
       setExiting(true);
       exitTimerRef.current = setTimeout(() => {
         exitTimerRef.current = null;
+        try {
+          handleRef.current?.dispose();
+        } catch {
+          /* ignore */
+        }
+        handleRef.current = null;
         setPhase('done');
         finishOnce(reason);
       }, 180);
@@ -163,7 +170,6 @@ export function ClashDuelGate({
           onDone: (reason) => {
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();
-            disposeHandle();
             beginExit(reason);
           },
           onError: () => {
@@ -214,7 +220,6 @@ export function ClashDuelGate({
           onDone: (reason) => {
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();
-            disposeHandle();
             beginExit(reason);
           },
           onError: () => {
@@ -321,7 +326,7 @@ export function ClashDuelGate({
 
   return (
     <div
-      className={`cd-root fixed inset-0 z-[100] bg-black overflow-hidden ${exiting ? 'is-out' : ''} ${className ?? ''}`}
+      className={`cd-root fixed inset-0 z-[100] overflow-hidden ${exiting ? 'is-out' : ''} ${className ?? ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Gojo vs Sukuna clash duel"
@@ -329,6 +334,13 @@ export function ClashDuelGate({
       data-clash-renderer={renderer ?? undefined}
     >
       <div ref={containerRef} className="absolute inset-0" />
+      {/* Opaque cover only while loading: no spinner, no flash of the page behind. */}
+      {phase === 'loading' && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[5] bg-[#020104]"
+          aria-hidden="true"
+        />
+      )}
       {!exiting && (phase === 'playing' || phase === 'loading') && (
         <div className="absolute top-0 right-0 z-10 p-3 sm:p-5">
           <button
@@ -341,7 +353,8 @@ export function ClashDuelGate({
           </button>
         </div>
       )}
-      <div className="cutscene-wipe" aria-hidden="true" />
+      {/* Wipe in once the clips are ready; the same layer wipes out over the last frame. */}
+      {(phase === 'playing' || exiting) && <div className="cutscene-wipe" aria-hidden="true" />}
     </div>
   );
 }

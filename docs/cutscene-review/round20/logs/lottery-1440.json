@@ -1,0 +1,133 @@
+{
+  "out": {
+    "offSkip": {
+      "compMs": 266,
+      "offLog": []
+    },
+    "shortSeal": [
+      [841, "seal|0|intro|charge"],
+      [846, "seal|0|charge|charge"],
+      [1130, "seal|1|curtain|whoosh"],
+      [1415, "seal|2|impact|impact"],
+      [1686, "seal|3|burn|title"],
+      [1892, "seal|4|hold|resolve"],
+      [2349, ""]
+    ],
+    "autoState": {
+      "mode": null,
+      "sel": ["AUTO"],
+      "open": true
+    }
+  },
+  "lotDump": {
+    "marks": [
+      {
+        "t": 4831,
+        "name": "begin-lottery",
+        "data": ""
+      }
+    ],
+    "log": [
+      {
+        "t": 4857,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|intro|wide|0|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 4857,
+        "k": "ph",
+        "v": "lottery|0|intro|charge"
+      },
+      {
+        "t": 4864,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|summon|orbit|0|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 4864,
+        "k": "ph",
+        "v": "lottery|0|summon|charge"
+      },
+      {
+        "t": 5384,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|spin|spin|1|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 5384,
+        "k": "ph",
+        "v": "lottery|1|spin|whoosh"
+      },
+      {
+        "t": 5930,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|drop|ball|2|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 5930,
+        "k": "ph",
+        "v": "lottery|2|drop|tick"
+      },
+      {
+        "t": 6396,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|impact|slam|3|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 6396,
+        "k": "ph",
+        "v": "lottery|3|impact|impact"
+      },
+      {
+        "t": 6396,
+        "k": "ui",
+        "v": "ban+draft"
+      },
+      {
+        "t": 6629,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|result|reveal|4|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 6629,
+        "k": "ph",
+        "v": "lottery|4|result|title"
+      },
+      {
+        "t": 6911,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|hold|title|5|cs-root ph-root ph-root-lottery   "
+      },
+      {
+        "t": 6911,
+        "k": "ph",
+        "v": "lottery|5|hold|resolve"
+      },
+      {
+        "t": 6911,
+        "k": "row",
+        "v": "Strength0/5 Rolls"
+      },
+      {
+        "t": 6911,
+        "k": "ui",
+        "v": "draft"
+      },
+      {
+        "t": 10192,
+        "k": "cs",
+        "v": "CURSED LOTTERY transition cutscene|hold|title|5|cs-root ph-root ph-root-lottery cs-closing  "
+      },
+      {
+        "t": 10382,
+        "k": "cs",
+        "v": ""
+      },
+      {
+        "t": 10382,
+        "k": "ph",
+        "v": ""
+      }
+    ]
+  }
+}

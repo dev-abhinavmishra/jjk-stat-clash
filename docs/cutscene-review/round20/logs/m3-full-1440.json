@@ -1,0 +1,151 @@
+{
+  "frames": 764,
+  "t0bDelta": 13,
+  "pageNow": 9097,
+  "dump": {
+    "marks": [
+      {
+        "t": 9097,
+        "name": "finish",
+        "data": ""
+      }
+    ],
+    "log": [
+      {
+        "t": 9129,
+        "k": "phaseLoad",
+        "v": "phase-loading"
+      },
+      {
+        "t": 9428,
+        "k": "cd",
+        "v": "loading||cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 9428,
+        "k": "phaseLoad",
+        "v": ""
+      },
+      {
+        "t": 9433,
+        "k": "cd",
+        "v": "loading|clips|cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 9433,
+        "k": "ui",
+        "v": ""
+      },
+      {
+        "t": 9438,
+        "k": "cc",
+        "v": "idle|||cc-root"
+      },
+      {
+        "t": 9721,
+        "k": "cc",
+        "v": "ready|clash-start-open|clash start|cc-root"
+      },
+      {
+        "t": 9749,
+        "k": "cc",
+        "v": "playing|clash-start-open|clash start|cc-root"
+      },
+      {
+        "t": 9792,
+        "k": "cd",
+        "v": "playing|clips|cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 10042,
+        "k": "row",
+        "v": ""
+      },
+      {
+        "t": 10042,
+        "k": "ui",
+        "v": "comp"
+      },
+      {
+        "t": 12248,
+        "k": "cc",
+        "v": "playing|clash-start-faceoff|clash start|cc-root"
+      },
+      {
+        "t": 15381,
+        "k": "cc",
+        "v": "playing|red-slash-1|red slash counter|cc-root"
+      },
+      {
+        "t": 16697,
+        "k": "cc",
+        "v": "playing|red-slash-2|red slash counter|cc-root"
+      },
+      {
+        "t": 18722,
+        "k": "cc",
+        "v": "playing|street-1|street fight|cc-root"
+      },
+      {
+        "t": 23829,
+        "k": "cc",
+        "v": "playing|street-2|street fight|cc-root"
+      },
+      {
+        "t": 27299,
+        "k": "cc",
+        "v": "playing|impact-flash|impact flash|cc-root"
+      },
+      {
+        "t": 31061,
+        "k": "cc",
+        "v": "playing|purple-domain-1|purple domain|cc-root"
+      },
+      {
+        "t": 35412,
+        "k": "cc",
+        "v": "playing|purple-domain-2|purple domain|cc-root"
+      },
+      {
+        "t": 40859,
+        "k": "cc",
+        "v": "playing|domain-clash-shrine|domain clash|cc-root"
+      },
+      {
+        "t": 43618,
+        "k": "cc",
+        "v": "playing|domain-clash-hollow|domain clash|cc-root"
+      },
+      {
+        "t": 45350,
+        "k": "cc",
+        "v": "playing|domain-clash-seals|domain clash|cc-root"
+      },
+      {
+        "t": 47529,
+        "k": "cc",
+        "v": "playing|domain-clash-end|domain clash|cc-root"
+      },
+      {
+        "t": 48995,
+        "k": "cc",
+        "v": "complete|domain-clash-end|domain clash|cc-root"
+      },
+      {
+        "t": 49010,
+        "k": "cd",
+        "v": "playing|clips|cd-root fixed inset-0 z-[100] overflow-hidden is-out "
+      },
+      {
+        "t": 49177,
+        "k": "cc",
+        "v": ""
+      },
+      {
+        "t": 49191,
+        "k": "cd",
+        "v": ""
+      }
+    ]
+  }
+}

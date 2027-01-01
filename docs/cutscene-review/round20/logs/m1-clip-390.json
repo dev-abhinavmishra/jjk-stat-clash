@@ -1,0 +1,158 @@
+{
+  "wipeStart": ["inset(0px 0px 0px 100%)"],
+  "dump": {
+    "marks": [
+      {
+        "t": 39,
+        "name": "click-finish",
+        "data": ""
+      }
+    ],
+    "log": [
+      {
+        "t": 78,
+        "k": "phaseLoad",
+        "v": "phase-loading"
+      },
+      {
+        "t": 640,
+        "k": "cd",
+        "v": "loading||cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 640,
+        "k": "phaseLoad",
+        "v": ""
+      },
+      {
+        "t": 646,
+        "k": "cd",
+        "v": "loading|clips|cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 646,
+        "k": "ui",
+        "v": ""
+      },
+      {
+        "t": 1191,
+        "k": "row",
+        "v": ""
+      },
+      {
+        "t": 1191,
+        "k": "ui",
+        "v": "comp"
+      },
+      {
+        "t": 1237,
+        "k": "cc",
+        "v": "idle|||cc-root"
+      },
+      {
+        "t": 1566,
+        "k": "cc",
+        "v": "ready|clash-start-open|clash start|cc-root"
+      },
+      {
+        "t": 1598,
+        "k": "cc",
+        "v": "playing|clash-start-open|clash start|cc-root"
+      },
+      {
+        "t": 1637,
+        "k": "cd",
+        "v": "playing|clips|cd-root fixed inset-0 z-[100] overflow-hidden  "
+      },
+      {
+        "t": 3881,
+        "k": "cc",
+        "v": "playing|clash-start-faceoff|clash start|cc-root"
+      },
+      {
+        "t": 6965,
+        "k": "cc",
+        "v": "playing|red-slash-1|red slash counter|cc-root"
+      },
+      {
+        "t": 8064,
+        "k": "cc",
+        "v": "playing|red-slash-2|red slash counter|cc-root"
+      },
+      {
+        "t": 9681,
+        "k": "cc",
+        "v": "playing|street-1|street fight|cc-root"
+      },
+      {
+        "t": 14237,
+        "k": "cc",
+        "v": "playing|street-2|street fight|cc-root"
+      },
+      {
+        "t": 17531,
+        "k": "cc",
+        "v": "playing|impact-flash|impact flash|cc-root"
+      },
+      {
+        "t": 21334,
+        "k": "cc",
+        "v": "playing|purple-domain-1|purple domain|cc-root"
+      },
+      {
+        "t": 25213,
+        "k": "cc",
+        "v": "playing|purple-domain-2|purple domain|cc-root"
+      },
+      {
+        "t": 30212,
+        "k": "cc",
+        "v": "playing|domain-clash-shrine|domain clash|cc-root"
+      },
+      {
+        "t": 32566,
+        "k": "cc",
+        "v": "playing|domain-clash-hollow|domain clash|cc-root"
+      },
+      {
+        "t": 34196,
+        "k": "cc",
+        "v": "playing|domain-clash-seals|domain clash|cc-root"
+      },
+      {
+        "t": 36199,
+        "k": "cc",
+        "v": "playing|domain-clash-end|domain clash|cc-root"
+      },
+      {
+        "t": 37679,
+        "k": "cc",
+        "v": "complete|domain-clash-end|domain clash|cc-root"
+      },
+      {
+        "t": 37683,
+        "k": "cd",
+        "v": "playing|clips|cd-root fixed inset-0 z-[100] overflow-hidden is-out "
+      },
+      {
+        "t": 37861,
+        "k": "cc",
+        "v": ""
+      },
+      {
+        "t": 37874,
+        "k": "cd",
+        "v": ""
+      }
+    ]
+  },
+  "info": {
+    "vw": 390,
+    "vh": 844,
+    "cs": false,
+    "cd": false,
+    "comp": false,
+    "url": "/play"
+  },
+  "frames": 4730
+}

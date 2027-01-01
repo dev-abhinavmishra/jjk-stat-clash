@@ -1,0 +1,121 @@
+{
+  "log5": [
+    {
+      "t": 101301,
+      "k": "loader",
+      "v": "Loading Black Flash...Click · Space · Es"
+    },
+    {
+      "t": 101941,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=0|cnt=0/1"
+    },
+    {
+      "t": 101941,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 102335,
+      "k": "bfCanvas",
+      "v": "canvas"
+    },
+    {
+      "t": 103387,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=0|cnt=1/1"
+    },
+    {
+      "t": 103840,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root  bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 104502,
+      "k": "bf",
+      "v": "Black Flash cutscene, 1 hit|bf-root bf-closing bf-quality-low|imp=0|title=1|cnt=1/1"
+    },
+    {
+      "t": 104569,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 104569,
+      "k": "bfCanvas",
+      "v": ""
+    }
+  ],
+  "log1": [
+    {
+      "t": 104855,
+      "k": "loader",
+      "v": "Loading Black Flash...Click · Space · Es"
+    },
+    {
+      "t": 104858,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=0/5"
+    },
+    {
+      "t": 104858,
+      "k": "loader",
+      "v": ""
+    },
+    {
+      "t": 105229,
+      "k": "bfCanvas",
+      "v": "canvas"
+    },
+    {
+      "t": 106354,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=1/5"
+    },
+    {
+      "t": 106854,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=2/5"
+    },
+    {
+      "t": 107090,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=3/5"
+    },
+    {
+      "t": 107294,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=4/5"
+    },
+    {
+      "t": 107514,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=1|title=0|cnt=5/5"
+    },
+    {
+      "t": 107720,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=0|cnt=5/5"
+    },
+    {
+      "t": 108205,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root  bf-quality-low|imp=0|title=1|cnt=5/5"
+    },
+    {
+      "t": 110066,
+      "k": "bf",
+      "v": "Black Flash cutscene, 5 hits|bf-root bf-closing bf-quality-low|imp=0|title=1|cnt=5/5"
+    },
+    {
+      "t": 110100,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 110100,
+      "k": "bfCanvas",
+      "v": ""
+    }
+  ]
+}

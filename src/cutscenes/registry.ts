@@ -135,7 +135,22 @@ export const CUTSCENES: CutsceneDefinition[] = [
       {
         id: 'gold',
         label: 'Gold Victory',
-        props: { variant: 'gold', names: ['KINJI HAKARI'], subtitle: '4 — 3 // JACKPOT' },
+        props: { variant: 'gold', names: ['AOI TODO'], subtitle: '4 — 3 // BOOGIE WOOGIE' },
+      },
+      {
+        id: 'shrine',
+        label: 'Shrine Victory',
+        props: { variant: 'shrine', names: ['RYOMEN SUKUNA'], subtitle: '4 — 1 // SHRINE' },
+      },
+      {
+        id: 'shadow',
+        label: 'Shadow Victory',
+        props: { variant: 'shadow', names: ['MEGUMI FUSHIGURO'], subtitle: '3 — 2 // TEN SHADOWS' },
+      },
+      {
+        id: 'gamble',
+        label: 'Jackpot Victory',
+        props: { variant: 'gamble', names: ['KINJI HAKARI'], subtitle: '4 — 3 // JACKPOT' },
       },
     ],
   },

@@ -1,0 +1,104 @@
+{
+  "flags": {
+    "sealSeen": false,
+    "draftSeen": false,
+    "gateSeen": false
+  },
+  "skipLog": [
+    ["phaseLoad", "phase-loading"],
+    ["cd", "loading||cd-root fixed inset-0 z-[100] overflow-hidden  "],
+    ["phaseLoad", ""],
+    ["cd", ""]
+  ],
+  "dump": {
+    "marks": [
+      {
+        "t": 5174,
+        "name": "expand",
+        "data": ""
+      },
+      {
+        "t": 9498,
+        "name": "tap",
+        "data": ""
+      }
+    ],
+    "log": [
+      {
+        "t": 5209,
+        "k": "row",
+        "v": "Strength"
+      },
+      {
+        "t": 5209,
+        "k": "ui",
+        "v": ""
+      },
+      {
+        "t": 6216,
+        "k": "row",
+        "v": "Speed"
+      },
+      {
+        "t": 7230,
+        "k": "row",
+        "v": "Durability"
+      },
+      {
+        "t": 8962,
+        "k": "row",
+        "v": "Cursed Energy"
+      },
+      {
+        "t": 9561,
+        "k": "row",
+        "v": "Cursed Technique"
+      },
+      {
+        "t": 11371,
+        "k": "row",
+        "v": "Body"
+      },
+      {
+        "t": 12705,
+        "k": "row",
+        "v": "Cursed Tool"
+      },
+      {
+        "t": 14041,
+        "k": "row",
+        "v": "Special Power 1"
+      },
+      {
+        "t": 15772,
+        "k": "row",
+        "v": "Special Power 2"
+      },
+      {
+        "t": 17503,
+        "k": "row",
+        "v": "Shikigami"
+      },
+      {
+        "t": 19159,
+        "k": "row",
+        "v": "Domain Expansion"
+      },
+      {
+        "t": 20960,
+        "k": "row",
+        "v": "Battle IQ"
+      },
+      {
+        "t": 22570,
+        "k": "row",
+        "v": "Vow Pact"
+      },
+      {
+        "t": 24387,
+        "k": "row",
+        "v": ""
+      }
+    ]
+  }
+}

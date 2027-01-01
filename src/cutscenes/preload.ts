@@ -7,6 +7,9 @@ let started: Promise<void> | null = null;
 export function preloadClashCutscenes(): Promise<void> {
   if (started) return started;
   started = Promise.allSettled([
+    // The clip cutscene is the default clash renderer, so its chunk and CSS
+    // must be warm before Finish Draft opens the gate.
+    import('./clips'),
     import('./blackFlash/BlackFlashCutscene'),
     import('./faceoff/FaceoffCutscene'),
     import('./domain/DomainExpansionCutscene'),

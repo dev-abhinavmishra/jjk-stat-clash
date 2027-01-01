@@ -1,0 +1,206 @@
+{
+  "marks": [
+    {
+      "t": 1316,
+      "name": "click-seal",
+      "data": ""
+    },
+    {
+      "t": 4958,
+      "name": "click-begin-draft",
+      "data": ""
+    }
+  ],
+  "log": [
+    {
+      "t": 1350,
+      "k": "phaseLoad",
+      "v": "phase-loading"
+    },
+    {
+      "t": 2064,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|intro|wide|0|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 2064,
+      "k": "ph",
+      "v": "seal|0|intro|charge"
+    },
+    {
+      "t": 2064,
+      "k": "phaseLoad",
+      "v": ""
+    },
+    {
+      "t": 2075,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|charge|wide|0|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 2075,
+      "k": "ph",
+      "v": "seal|0|charge|charge"
+    },
+    {
+      "t": 2587,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|curtain|push|1|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 2587,
+      "k": "ph",
+      "v": "seal|1|curtain|whoosh"
+    },
+    {
+      "t": 3037,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|impact|slam|2|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 3037,
+      "k": "ph",
+      "v": "seal|2|impact|impact"
+    },
+    {
+      "t": 3356,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|burn|seal|3|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 3356,
+      "k": "ph",
+      "v": "seal|3|burn|title"
+    },
+    {
+      "t": 3643,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|hold|title|4|cs-root ph-root ph-root-seal   "
+    },
+    {
+      "t": 3643,
+      "k": "ph",
+      "v": "seal|4|hold|resolve"
+    },
+    {
+      "t": 3867,
+      "k": "ui",
+      "v": "ban"
+    },
+    {
+      "t": 4490,
+      "k": "cs",
+      "v": "COMMENCE SEALING transition cutscene|hold|title|4|cs-root ph-root ph-root-seal cs-closing  "
+    },
+    {
+      "t": 4676,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 4676,
+      "k": "ph",
+      "v": ""
+    },
+    {
+      "t": 4987,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|intro|wide|0|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 4987,
+      "k": "ph",
+      "v": "draft|0|intro|charge"
+    },
+    {
+      "t": 4992,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|shuffle|orbit|0|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 4992,
+      "k": "ph",
+      "v": "draft|0|shuffle|charge"
+    },
+    {
+      "t": 5536,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|lock1|slot1|1|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 5536,
+      "k": "ph",
+      "v": "draft|1|lock1|lock"
+    },
+    {
+      "t": 5890,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|lock2|slot2|2|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 5890,
+      "k": "ph",
+      "v": "draft|2|lock2|lock"
+    },
+    {
+      "t": 5890,
+      "k": "ui",
+      "v": "ban+draft"
+    },
+    {
+      "t": 6240,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|lock3|slot3|3|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 6240,
+      "k": "ph",
+      "v": "draft|3|lock3|lock"
+    },
+    {
+      "t": 6323,
+      "k": "row",
+      "v": "Strength"
+    },
+    {
+      "t": 6323,
+      "k": "ui",
+      "v": "draft"
+    },
+    {
+      "t": 6606,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|walk|hero|4|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 6606,
+      "k": "ph",
+      "v": "draft|4|walk|hit"
+    },
+    {
+      "t": 6952,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|hold|title|5|cs-root ph-root ph-root-draft   "
+    },
+    {
+      "t": 6952,
+      "k": "ph",
+      "v": "draft|5|hold|resolve"
+    },
+    {
+      "t": 7598,
+      "k": "cs",
+      "v": "COMMENCE DRAFTING transition cutscene|hold|title|5|cs-root ph-root ph-root-draft cs-closing  "
+    },
+    {
+      "t": 7798,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 7798,
+      "k": "ph",
+      "v": ""
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import {
   characters,
   statsList,
@@ -17,7 +17,13 @@ import { DraftTimer } from '../components/DraftTimer';
 import { AchievementsModal } from '../components/Achievements';
 import { StatsModal } from '../components/StatsModal';
 import { GameSettings, defaultSettings } from '../utils/gameSettings';
-import { getCutsceneMode, setCutsceneMode, type CutsceneMode } from '../cutscenes/settings';
+import {
+  getCutsceneMode,
+  setCutsceneMode,
+  peekCutsceneVariant,
+  type CutsceneMode,
+} from '../cutscenes/settings';
+import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { Comparison } from '../components/Comparison';
 import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
 
@@ -582,6 +588,23 @@ export default function LocalDraft() {
 
   const allSelected = players.every((_, index) => isPlayerDone(index));
 
+  // Cutscenes OFF must skip the clash gate chunk and its loading cover entirely.
+  const startClashGate = () => {
+    if (canAutoPlayCutscenes() && peekCutsceneVariant('clash-clip') === 'off') {
+      setDraftPhase('comparing');
+      return;
+    }
+    setActiveOverlay('clash');
+  };
+
+  // Once the draft is complete the clash gate is the next step: warm its chunk
+  // and the clip player so Finish Draft opens straight onto the gate.
+  useEffect(() => {
+    if (draftPhase !== 'drafting' || !allSelected) return;
+    void import('../components/CursedConvergenceTransition').catch(() => {});
+    void import('../cutscenes/clips').catch(() => {});
+  }, [draftPhase, allSelected]);
+
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-x-hidden flex flex-col">
       <>
@@ -619,7 +642,7 @@ export default function LocalDraft() {
                   Save Draft
                 </button>
                 <button
-                  onClick={() => allSelected && setActiveOverlay('clash')}
+                  onClick={() => allSelected && startClashGate()}
                   disabled={!allSelected}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold font-display uppercase tracking-wider transition-all ${
                     allSelected
@@ -1344,10 +1367,7 @@ export default function LocalDraft() {
                 </button>
               </div>
 
-              <SystemProtocol
-                onClash={() => setActiveOverlay('clash')}
-                showClashButton={allSelected}
-              />
+              <SystemProtocol onClash={startClashGate} showClashButton={allSelected} />
             </motion.div>
           )}
 

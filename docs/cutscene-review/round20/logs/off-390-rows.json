@@ -1,0 +1,93 @@
+{
+  "dump": {
+    "marks": [
+      {
+        "t": 132,
+        "name": "expand",
+        "data": ""
+      },
+      {
+        "t": 4484,
+        "name": "tap",
+        "data": ""
+      }
+    ],
+    "log": [
+      {
+        "t": 163,
+        "k": "row",
+        "v": "Strength"
+      },
+      {
+        "t": 163,
+        "k": "ui",
+        "v": ""
+      },
+      {
+        "t": 1171,
+        "k": "row",
+        "v": "Speed"
+      },
+      {
+        "t": 2179,
+        "k": "row",
+        "v": "Durability"
+      },
+      {
+        "t": 3913,
+        "k": "row",
+        "v": "Cursed Energy"
+      },
+      {
+        "t": 4515,
+        "k": "row",
+        "v": "Cursed Technique"
+      },
+      {
+        "t": 6324,
+        "k": "row",
+        "v": "Body"
+      },
+      {
+        "t": 7653,
+        "k": "row",
+        "v": "Cursed Tool"
+      },
+      {
+        "t": 8982,
+        "k": "row",
+        "v": "Special Power 1"
+      },
+      {
+        "t": 10716,
+        "k": "row",
+        "v": "Special Power 2"
+      },
+      {
+        "t": 12446,
+        "k": "row",
+        "v": "Shikigami"
+      },
+      {
+        "t": 14104,
+        "k": "row",
+        "v": "Domain Expansion"
+      },
+      {
+        "t": 15905,
+        "k": "row",
+        "v": "Battle IQ"
+      },
+      {
+        "t": 17517,
+        "k": "row",
+        "v": "Vow Pact"
+      },
+      {
+        "t": 19331,
+        "k": "row",
+        "v": ""
+      }
+    ]
+  }
+}

@@ -8,10 +8,11 @@ import { DOMAIN_TIMINGS } from '../src/cutscenes/domain/DomainExpansionCutscene'
 import { WINNER_TIMINGS } from '../src/cutscenes/winner/WinnerRevealCutscene';
 
 describe('Black Flash pacing', () => {
-  it('lands the first hit within 1s and finishes one hit under 2.5s', () => {
+  it('lands the first hit at 0.78s (0.46s short) and finishes one hit under 2.5s', () => {
     const tl = buildBlackFlashTimeline(1);
-    expect(tl.events[0].impactStart).toBeLessThan(1);
-    expect(tl.duration).toBeLessThan(2.5);
+    expect(tl.events[0].impactStart).toBeCloseTo(0.78, 5);
+    expect(tl.duration).toBeCloseTo(2.26, 5);
+    expect(buildBlackFlashTimeline(1, true).events[0].impactStart).toBeCloseTo(0.46, 5);
   });
 
   it('adds about 0.3s per extra hit in the full version', () => {

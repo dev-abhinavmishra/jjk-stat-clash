@@ -1,6 +1,6 @@
 import React from 'react';
 import { SpeedLines } from '../../core/SpeedLines';
-import { beatStep } from '../beats';
+import { beatStep, getSwapBeat } from '../beats';
 import type { PhasePreset } from '../presets';
 import type { PhaseVariant } from '../beats';
 
@@ -56,10 +56,11 @@ export function PhaseEffectOverlay({
   const B = (id: string) => beatStep(variant, id, short);
   const opening = variant === 'seal' ? 'charge' : variant === 'draft' ? 'shuffle' : 'summon';
   const first = variant === 'seal' ? B('curtain') : variant === 'draft' ? B('lock1') : B('spin');
-  const impact = B('impact');
+  // The impact flash lands on the shared swap beat (seal impact, draft lock2, lottery impact).
+  const impact = getSwapBeat(variant, short).step;
   const reveal = variant === 'seal' ? B('burn') : variant === 'draft' ? B('walk') : B('result');
   const hold = B('hold');
-  const speedEnd = variant === 'seal' ? B('burn') : variant === 'draft' ? B('lock3') : B('impact');
+  const speedEnd = variant === 'seal' ? B('burn') : variant === 'draft' ? B('lock3') : impact;
 
   return (
     <>

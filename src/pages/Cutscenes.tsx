@@ -108,8 +108,8 @@ export default function CutscenesPage() {
           <p className="mt-5 max-w-2xl text-sm md:text-[15px] leading-relaxed text-zinc-400">
             Six cel-shaded 3D anime cutscenes. Real GLB sorcerers (Yuji, Todo, Hanami) with 51
             shared motion clips perform in stages built with Three.js, joined by wobbling ink
-            outlines, inverted impact frames, manga speed lines, smear arcs and film-style camera
-            work. Models are bundled locally under /cutscene-assets.
+            outlines, local impact bursts, manga speed lines, smear arcs and film-style camera work.
+            Models are bundled locally under /cutscene-assets.
           </p>
           {(webgl === false || reducedMotion) && (
             <div className="mt-5 inline-flex flex-wrap items-center gap-x-4 gap-y-1 bg-zinc-900/70 border border-zinc-800 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400">
