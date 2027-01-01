@@ -1,0 +1,69 @@
+{
+  "kind": "full",
+  "cold": false,
+  "viewport": "1440x900",
+  "base": "http://127.0.0.1:4176",
+  "clickToUsableMs": 611.7,
+  "clickAtMs": 3414.5,
+  "usableInfo": {
+    "rect": [272, 462, 438, 153],
+    "hit": "Standard Protocol"
+  },
+  "mode": "slash",
+  "summary": {
+    "frames": 17,
+    "durationMs": 612,
+    "avgFps": 27.8,
+    "avgGapMs": 42.7,
+    "medianGapMs": 16.7,
+    "p95GapMs": 166.8,
+    "longestGapMs": 166.8,
+    "gapsOver50": 5,
+    "gapsOver100": 1,
+    "marks": [
+      {
+        "t": 3487.9,
+        "path": "/",
+        "phase": "cover",
+        "mode": "slash",
+        "game": false,
+        "dt": 73.4
+      },
+      {
+        "t": 3646.3,
+        "path": "/play",
+        "phase": "cover",
+        "mode": "slash",
+        "game": false,
+        "dt": 231.8
+      },
+      {
+        "t": 3723.8,
+        "path": "/play",
+        "phase": "cover",
+        "mode": "slash",
+        "game": true,
+        "dt": 309.3
+      },
+      {
+        "t": 3799.2,
+        "path": "/play",
+        "phase": "reveal",
+        "mode": "slash",
+        "game": true,
+        "dt": 384.7
+      },
+      {
+        "t": 4025.6,
+        "path": "/play",
+        "phase": "none",
+        "mode": "",
+        "game": true,
+        "dt": 611.1
+      }
+    ]
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

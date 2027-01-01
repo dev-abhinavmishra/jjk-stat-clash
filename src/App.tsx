@@ -11,6 +11,7 @@ const CutscenesPage = lazy(() => import('./pages/Cutscenes'));
 const ClashDuelPreview = lazy(() => import('./pages/ClashDuelPreview'));
 
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LandingTransition } from './components/LandingTransition';
 import { ToastProvider } from './components/Toast';
 import { getLoadedLocalDraft, loadLocalDraft } from './utils/pageTransition';
 
@@ -115,6 +116,7 @@ export default function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <LandingTransition />
           <Analytics />
         </Router>
       </ToastProvider>

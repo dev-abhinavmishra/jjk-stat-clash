@@ -57,6 +57,7 @@ import {
 import { Analytics } from '@vercel/analytics/react';
 import { SystemProtocol } from '../components/SystemProtocol';
 import { clearLandingArrival, isLandingArrivalPending } from '../utils/pageTransition';
+import { markLandingPainted } from '../utils/landingTransition';
 import {
   saveDraft,
   saveFullGameState,
@@ -94,7 +95,17 @@ export default function LocalDraft() {
   const [landingArrival] = useState(() => isLandingArrivalPending());
   useEffect(() => {
     clearLandingArrival();
-  }, []);
+    if (!landingArrival) return;
+    // Let the start menu paint under the transition cover, then start the reveal.
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => markLandingPainted());
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [landingArrival]);
   const [players, setPlayers] = useState<DraftSelection[]>([emptyDraft(), emptyDraft()]);
   const [draftPhase, setDraftPhase] = useState<
     'start' | 'gambleConfig' | 'banning' | 'drafting' | 'comparing' | 'transitioning'
@@ -589,12 +600,11 @@ export default function LocalDraft() {
   return (
     <div
       className={`min-h-screen bg-[#050505] text-white font-sans selection:bg-red-500/30 relative overflow-x-hidden flex flex-col${landingArrival ? ' landing-arrived' : ''}`}
+      data-landing-arrival={landingArrival ? '1' : undefined}
     >
       <>
         <title>Local Draft | JJK Stat Clash</title>
       </>
-      {/* Landing-page arrival: reveal the already painted menu in one fade */}
-      {landingArrival && <div className="page-reveal-veil" aria-hidden="true" />}
       {/* Atmospheric Background */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(220,38,38,0.08)_0%,transparent_50%)]"></div>

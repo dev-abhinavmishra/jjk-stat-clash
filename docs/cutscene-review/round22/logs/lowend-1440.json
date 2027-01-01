@@ -1,0 +1,61 @@
+{
+  "kind": "lowend",
+  "cold": false,
+  "viewport": "1440x900",
+  "base": "http://127.0.0.1:4176",
+  "clickToUsableMs": 421.4,
+  "clickAtMs": 3401.9,
+  "usableInfo": {
+    "rect": [272, 462, 438, 153],
+    "hit": "Standard Protocol"
+  },
+  "mode": "fade",
+  "summary": {
+    "frames": 12,
+    "durationMs": 421,
+    "avgFps": 28.5,
+    "avgGapMs": 42.4,
+    "medianGapMs": 16.7,
+    "p95GapMs": 150,
+    "longestGapMs": 150,
+    "gapsOver50": 3,
+    "gapsOver100": 1,
+    "marks": [
+      {
+        "t": 3426.9,
+        "path": "/",
+        "phase": "cover",
+        "mode": "fade",
+        "game": false,
+        "dt": 25
+      },
+      {
+        "t": 3524,
+        "path": "/play",
+        "phase": "cover",
+        "mode": "fade",
+        "game": true,
+        "dt": 122.1
+      },
+      {
+        "t": 3598.5,
+        "path": "/play",
+        "phase": "reveal",
+        "mode": "fade",
+        "game": true,
+        "dt": 196.6
+      },
+      {
+        "t": 3823,
+        "path": "/play",
+        "phase": "none",
+        "mode": "",
+        "game": true,
+        "dt": 421.1
+      }
+    ]
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

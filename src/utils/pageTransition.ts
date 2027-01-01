@@ -1,15 +1,14 @@
 import type { ComponentType } from 'react';
 
 /**
- * Landing page → game start page transition (Home → /play).
+ * Landing page → game start page transition (Home → /play): shared /play chunk
+ * loader plus the transient arrival flag.
  *
  * Shared lazy loader so Home can warm the /play chunk before navigation. The
  * router uses the same loader, so once the chunk is loaded the game page can
- * render on the first commit with no Suspense fallback.
+ * render on the first commit with no Suspense fallback. The animation timing
+ * lives in src/utils/landingTransition.ts.
  */
-
-/** Length of the Home exit fade in ms. Keep in sync with `.landing-root` in index.css. */
-export const LANDING_EXIT_MS = 260;
 
 type PageModule = { default: ComponentType };
 

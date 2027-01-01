@@ -49,58 +49,368 @@ body {
   background: rgba(82, 82, 91, 1);
 }
 
-/* Landing page → game start page transition (Home → /play). */
-
-.landing-root > .landing-bg,
-.landing-root > main,
-.landing-root > footer {
-  transition:
-    opacity 240ms cubic-bezier(0.4, 0, 0.2, 1),
-    transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
-}
+/* Landing page → game start page transition (Home → /play).
+   The overlay is mounted at app level so it survives the route change.
+   Durations are kept in sync with src/utils/landingTransition.ts.
+   Only transform and opacity animate. */
 
 .landing-root.landing-leaving {
   pointer-events: none;
 }
 
-.landing-root.landing-leaving > .landing-bg {
-  opacity: 0;
-}
-
-.landing-root.landing-leaving > main,
-.landing-root.landing-leaving > footer {
-  opacity: 0;
-  transform: translateY(-10px);
-}
-
-/* Game start page: a same-colour veil fades out over the painted page as one block.
-   It does not touch the page's layout or stacking, so the menu looks the same as always. */
-.page-reveal-veil {
+.lt-root {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background: #050505;
-  animation: page-veil-out 200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  z-index: 30000;
+  overflow: hidden;
+  pointer-events: auto;
+  contain: strict;
 }
 
-@keyframes page-veil-out {
+.lt-root.is-reveal {
+  pointer-events: none;
+}
+
+/* --- slash mode: red-edged black plate sweeps in from the right, title stamps
+       on it, then the plate slashes off to the left with a red trail. --- */
+
+.lt-sweep {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: -10%;
+  width: 120%;
+  transform: translate3d(108%, 0, 0) skewX(-10deg);
+  animation: lt-sweep-in 180ms cubic-bezier(0.72, 0, 0.22, 1) both;
+  will-change: transform;
+}
+
+@keyframes lt-sweep-in {
+  from {
+    transform: translate3d(108%, 0, 0) skewX(-10deg);
+  }
+  to {
+    transform: translate3d(0, 0, 0) skewX(-10deg);
+  }
+}
+
+.lt-root.is-reveal .lt-sweep {
+  animation: lt-sweep-out 230ms cubic-bezier(0.68, 0, 0.24, 1) both;
+}
+
+@keyframes lt-sweep-out {
+  from {
+    transform: translate3d(0, 0, 0) skewX(-10deg);
+  }
+  to {
+    transform: translate3d(-112%, 0, 0) skewX(-10deg);
+  }
+}
+
+.lt-slab {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 68% 32%, #1c0709 0%, #050505 58%, #050505 100%);
+}
+
+.lt-lead,
+.lt-trail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.lt-lead {
+  left: 0;
+  width: 24vw;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    rgba(239, 51, 64, 0) 0%,
+    #7c0f18 30%,
+    #ef3340 62%,
+    #ff5a3c 86%,
+    #ffb199 100%
+  );
+}
+
+.lt-trail {
+  right: 0;
+  width: 18vw;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    #050505 0%,
+    #7c0f18 26%,
+    #ef3340 58%,
+    #ff5a3c 84%,
+    rgba(255, 90, 60, 0) 100%
+  );
+  transition: opacity 70ms linear;
+}
+
+.lt-root.is-reveal .lt-trail {
+  opacity: 1;
+}
+
+/* Curse-energy streaks crossing the cover. */
+
+.lt-streaks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lt-root.is-reveal .lt-streaks {
+  opacity: 0;
+  transition: opacity 70ms linear;
+}
+
+.lt-streak {
+  position: absolute;
+  left: 0;
+  width: 68vw;
+  height: 6px;
+  opacity: 0;
+  transform: translate3d(108vw, 0, 0) skewY(-16deg);
+  animation: lt-streak-in 320ms cubic-bezier(0.38, 0.32, 0.66, 0.95) both;
+  will-change: transform, opacity;
+}
+
+.lt-streak.red {
+  background: linear-gradient(
+    90deg,
+    rgba(239, 51, 64, 0),
+    #ef3340 30%,
+    #ff5a3c 62%,
+    rgba(255, 90, 60, 0)
+  );
+}
+
+.lt-streak.gold {
+  height: 3px;
+  background: linear-gradient(90deg, rgba(245, 196, 81, 0), #f5c451 40%, rgba(245, 196, 81, 0));
+}
+
+@keyframes lt-streak-in {
+  0% {
+    transform: translate3d(108vw, 0, 0) skewY(-16deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-112vw, 0, 0) skewY(-16deg);
+    opacity: 0;
+  }
+}
+
+.lt-s1 {
+  top: 20%;
+  width: 74vw;
+  animation-delay: 10ms;
+}
+
+.lt-s2 {
+  top: 31%;
+  width: 52vw;
+  animation-delay: 55ms;
+}
+
+.lt-s3 {
+  top: 66%;
+  width: 80vw;
+  height: 8px;
+  animation-delay: 25ms;
+}
+
+.lt-s4 {
+  top: 79%;
+  width: 58vw;
+  height: 4px;
+  animation-delay: 70ms;
+}
+
+/* Inked title + sigil mark. */
+
+.lt-mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vh, 30px);
+  padding: 0 6vw;
+  opacity: 0;
+  animation: lt-mark-in 120ms cubic-bezier(0.2, 0.85, 0.25, 1) 85ms both;
+  will-change: transform, opacity;
+}
+
+@keyframes lt-mark-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(1.1);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.lt-root.is-reveal .lt-mark {
+  animation: lt-mark-out 90ms cubic-bezier(0.55, 0, 0.85, 0.45) both;
+}
+
+@keyframes lt-mark-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0) scale(0.98);
+  }
+}
+
+.lt-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transform: skewX(-8deg);
+}
+
+.lt-seal {
+  position: relative;
+  display: block;
+  width: clamp(38px, 6.2vw, 58px);
+  height: clamp(38px, 6.2vw, 58px);
+  background: #ef3340;
+  box-shadow: 5px 5px 0 #050505;
+  overflow: hidden;
+}
+
+.lt-seal::before,
+.lt-seal::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  width: 20%;
+  transform: skewX(-18deg);
+}
+
+.lt-seal::before {
+  left: 26%;
+  background: #050505;
+}
+
+.lt-seal::after {
+  right: 26%;
+  background: #f5c451;
+}
+
+.lt-kicker {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: clamp(9px, 1.1vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #f5c451;
+  white-space: nowrap;
+}
+
+.lt-kicker b {
+  color: #ef3340;
+}
+
+.lt-title {
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 0.8;
+  transform: skewX(-7deg);
+}
+
+.lt-line {
+  display: block;
+  font-size: clamp(3.6rem, 12.5vw, 11rem);
+  letter-spacing: -0.045em;
+}
+
+.lt-line-white {
+  color: #fff7ec;
+  text-shadow:
+    0.05em 0.05em 0 #050505,
+    0.1em 0.1em 0 #b3141f;
+}
+
+.lt-line-red {
+  color: #ef3340;
+  text-shadow:
+    0.05em 0.05em 0 #050505,
+    0.1em 0.1em 0 #f5c451;
+  margin-top: 0.04em;
+}
+
+.lt-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: skewX(-18deg);
+}
+
+.lt-rule span {
+  display: block;
+  height: 8px;
+  width: clamp(120px, 26vw, 340px);
+  background: #ef3340;
+  box-shadow: 5px 5px 0 #050505;
+}
+
+.lt-rule i {
+  display: block;
+  height: 8px;
+  width: clamp(22px, 4vw, 54px);
+  background: #f5c451;
+  box-shadow: 5px 5px 0 #050505;
+}
+
+/* --- fade mode: reduced motion / low-end device. Plain fast black fade. --- */
+
+.lt-veil {
+  position: absolute;
+  inset: 0;
+  background: #050505;
+  opacity: 0;
+  animation: lt-fade-in 90ms linear both;
+  will-change: opacity;
+}
+
+@keyframes lt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lt-root.lt-fade.is-reveal .lt-veil {
+  animation: lt-fade-out 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes lt-fade-out {
   from {
     opacity: 1;
   }
   to {
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-root > .landing-bg,
-  .landing-root > main,
-  .landing-root > footer {
-    transition: none;
-  }
-  .page-reveal-veil {
-    display: none;
   }
 }
 

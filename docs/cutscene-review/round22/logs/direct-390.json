@@ -1,0 +1,26 @@
+{
+  "kind": "direct",
+  "cold": false,
+  "viewport": "390x844",
+  "base": "http://127.0.0.1:4176",
+  "direct": {
+    "/play": {
+      "path": "/play",
+      "ltSeen": false,
+      "ltMountedNow": false,
+      "landingArrivalAttr": null,
+      "hasStandardButton": true,
+      "titleTransform": "none",
+      "titleOpacity": "1"
+    },
+    "/play/local": {
+      "path": "/play/local",
+      "ltSeen": false,
+      "ltMountedNow": false,
+      "landingArrivalAttr": null,
+      "hasStandardButton": true,
+      "titleTransform": "none",
+      "titleOpacity": "1"
+    }
+  }
+}

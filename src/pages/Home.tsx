@@ -18,14 +18,17 @@ import {
 import { ChangelogModal } from '../components/Changelog';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
 import { APP_VERSION } from '../utils/gameSettings';
-import { prefersReducedMotion } from '../cutscenes/utils';
 import {
-  LANDING_EXIT_MS,
   loadLocalDraft,
   markLandingArrival,
   preloadLocalDraft,
   scheduleLocalDraftPreload,
 } from '../utils/pageTransition';
+import {
+  landingCoverMs,
+  noteLandingNavigated,
+  startLandingTransition,
+} from '../utils/landingTransition';
 
 export default function Home() {
   const [leaving, setLeaving] = useState(false);
@@ -49,16 +52,18 @@ export default function Home() {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    // Let the landing content leave and make sure /play is ready before the swap.
-    // No spinner: if the chunk is slow, the screen just stays on the dark backdrop.
+    // Cover the landing page at once with the JJK transition and make sure /play
+    // is loaded and painted before the cover lifts. No spinner: if the chunk is
+    // slow, the covered title plate just holds until the game is ready.
+    const mode = startLandingTransition();
     const ready = loadLocalDraft().catch(() => null);
-    const exitMs = prefersReducedMotion() ? 0 : LANDING_EXIT_MS;
     void Promise.all([
       ready,
-      new Promise<void>((resolve) => window.setTimeout(resolve, exitMs)),
+      new Promise<void>((resolve) => window.setTimeout(resolve, landingCoverMs(mode))),
     ]).then(() => {
       if (!aliveRef.current) return;
       markLandingArrival();
+      noteLandingNavigated();
       navigate('/play');
     });
   };
@@ -186,12 +191,8 @@ export default function Home() {
           onPointerEnter={preloadLocalDraft}
           onTouchStart={preloadLocalDraft}
         >
-          <span className="relative z-10 block text-white">
-            JJK STAT
-          </span>
-          <span className="relative z-10 block mt-2 text-red-500">
-            CLASH
-          </span>
+          <span className="relative z-10 block text-white">JJK STAT</span>
+          <span className="relative z-10 block mt-2 text-red-500">CLASH</span>
         </motion.div>
 
         <motion.div

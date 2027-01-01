@@ -1,0 +1,14 @@
+{
+  "kind": "back",
+  "cold": false,
+  "viewport": "390x844",
+  "base": "http://127.0.0.1:4176",
+  "back": {
+    "firstUsableMs": 530,
+    "secondUsableMs": 505.2,
+    "path": "/play",
+    "secondOverlayGone": true,
+    "secondGameReady": true,
+    "backToHomeWorked": true
+  }
+}
