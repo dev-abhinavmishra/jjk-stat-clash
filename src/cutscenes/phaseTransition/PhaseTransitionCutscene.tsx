@@ -102,7 +102,7 @@ export default function PhaseTransitionCutscene({
       onTime={handleTime}
       resolveOverlay={resolveOverlay}
       createEngine={createEngine}
-      renderOverlay={(state, low) => {
+      renderOverlay={(state) => {
         const { step, phase } = state;
         const beat = beats.find((b) => b.id === phase) ?? beatForStep(key, step, short);
         return (
@@ -134,7 +134,6 @@ export default function PhaseTransitionCutscene({
               step={step}
               beatId={beat.id}
               short={short}
-              low={low}
               preset={preset}
               players={players}
               kanji={overlayKanji}

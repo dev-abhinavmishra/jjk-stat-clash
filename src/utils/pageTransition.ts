@@ -40,17 +40,11 @@ export function preloadLocalDraft(): void {
 }
 
 /**
- * Warm /play while the visitor is still on the landing page. Skips data saver
- * and 2G connections, and cleans up if Home unmounts first.
+ * Warm /play while the visitor is still on the landing page on every device
+ * and connection, and clean up if Home unmounts first.
  */
 export function scheduleLocalDraftPreload(): () => void {
   if (typeof window === 'undefined') return () => {};
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  };
-  if (nav.connection?.saveData || /(^|-)2g$/.test(nav.connection?.effectiveType || '')) {
-    return () => {};
-  }
   let cancelled = false;
   const run = () => {
     if (!cancelled) preloadLocalDraft();

@@ -14,7 +14,6 @@
 // or blend modes run, and no canvas is redrawn during playback.
 // Every clip is muted: the game's cue table supplies all sound.
 import { playCutsceneCue, type CutsceneCueId } from '../core/audio';
-import { isLowEndDevice } from '../core/quality';
 import {
   CLASH_CLIP_CUES,
   CLASH_CLIP_DURATION,
@@ -32,8 +31,6 @@ export interface ClashClipOptions {
   onDone?: (reason: 'complete' | 'skip') => void;
   onError?: (err: unknown) => void;
   onBeat?: (id: string, label: string) => void;
-  /** auto = step down on low-end devices; high = always full effects; low = phone profile. */
-  quality?: 'auto' | 'high' | 'low';
   /** Max time to hold a frame at a cut while the next shot is prepared. */
   preloadTimeoutMs?: number;
   /** Repeat-viewing cut: play the shorter subset of shots. */
@@ -52,7 +49,6 @@ export interface ClashClipHandle {
     shotId: string;
     playing: boolean;
     done: boolean;
-    low: boolean;
     videos: number;
   };
 }
@@ -144,7 +140,6 @@ const DEFAULT_EFFECT_DURATION: Record<ShotEffect['kind'], number> = {
 const PRELOAD_CONCURRENCY = 2;
 const DEFAULT_LOAD_TIMEOUT_MS = 12000;
 /** Resolution of the pre-baked effect images relative to the viewport. */
-const FX_BAKE_SCALE_LOW = 0.3;
 const FX_BAKE_SCALE_HIGH = 0.4;
 /** Environment value baked into the speed-line / streak images. */
 const BAKE_ENV_LINES = 0.85;
@@ -153,7 +148,6 @@ const BAKE_ENV_STREAKS = 0.8;
 const FRAME_LUMA = 0.5;
 const GRAIN_TILE_ALPHA = 30;
 const GRAIN_OPACITY_HIGH = 0.26;
-const GRAIN_OPACITY_LOW = 0.16;
 
 // ------------------------------------------------------------------ baking
 
@@ -184,14 +178,13 @@ function paintSpeedLines(
   w: number,
   h: number,
   fx: TimedEffect,
-  env: number,
-  low: boolean
+  env: number
 ): void {
   const color = fx.color ?? '255,255,255';
   const radial = (fx.style ?? 'radial') === 'radial';
   const boil = Math.floor((fx.t0 + (fx.t1 - fx.t0) * 0.35) * 24);
   const density = Math.max(0.35, Math.min(1, (fx.strength ?? 0.6) + 0.25));
-  const n = Math.floor((low ? 34 : 64) * density);
+  const n = Math.floor(64 * density);
   const seed = fx.seed;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -309,12 +302,11 @@ function paintStreaks(
   h: number,
   fx: TimedEffect,
   env: number,
-  red: boolean,
-  low: boolean
+  red: boolean
 ): void {
   const T = fx.t0 + (fx.t1 - fx.t0) * 0.35;
   const boil = Math.floor(T * 24);
-  const n = low ? 6 : 9;
+  const n = 9;
   ctx.save();
   ctx.globalCompositeOperation = red ? 'lighter' : 'source-over';
   for (let i = 0; i < n; i++) {
@@ -403,7 +395,6 @@ export class ClashClipPlayer implements ClashClipHandle {
   private readonly shots: TimedShot[];
   private readonly cues: ClipCueEvent[];
   private readonly options: ClashClipOptions;
-  private readonly low: boolean;
   private readonly preloadTimeoutMs: number;
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
@@ -462,7 +453,6 @@ export class ClashClipPlayer implements ClashClipHandle {
     this.shots = options.short ? CLASH_CLIP_SHORT_TIMELINE : CLASH_CLIP_TIMELINE;
     this.cues = options.short ? CLASH_CLIP_SHORT_CUES : CLASH_CLIP_CUES;
     this.duration = options.short ? CLASH_CLIP_SHORT_DURATION : CLASH_CLIP_DURATION;
-    this.low = options.quality === 'low' || (options.quality !== 'high' && isLowEndDevice());
     this.preloadTimeoutMs = Math.max(1000, options.preloadTimeoutMs ?? 5000);
 
     this.root = makeEl('div', 'cc-root');
@@ -621,7 +611,7 @@ export class ClashClipPlayer implements ClashClipHandle {
     if (blob) {
       for (const node of this.patchNodes) node.el.style.backgroundImage = `url(${blob})`;
     }
-    const scale = this.low ? FX_BAKE_SCALE_LOW : FX_BAKE_SCALE_HIGH;
+    const scale = FX_BAKE_SCALE_HIGH;
     const w = this.width;
     const h = this.height;
     const bw = Math.max(32, Math.round(w * scale));
@@ -639,9 +629,9 @@ export class ClashClipPlayer implements ClashClipHandle {
         if (!ctx) continue;
         ctx.setTransform(sx, 0, 0, sy, 0, 0);
         if (fx.kind === 'speed-lines') {
-          paintSpeedLines(ctx, w, h, fx, BAKE_ENV_LINES, this.low);
+          paintSpeedLines(ctx, w, h, fx, BAKE_ENV_LINES);
         } else {
-          paintStreaks(ctx, w, h, fx, BAKE_ENV_STREAKS, fx.kind === 'red-streaks', this.low);
+          paintStreaks(ctx, w, h, fx, BAKE_ENV_STREAKS, fx.kind === 'red-streaks');
         }
         fx.el.style.backgroundImage = `url(${canvas.toDataURL('image/png')})`;
       } catch {
@@ -769,7 +759,6 @@ export class ClashClipPlayer implements ClashClipHandle {
       shotId: this.shots[this.shotIndex]?.id ?? '',
       playing: this.playing,
       done: this.done,
-      low: this.low,
       videos: this.layers.length,
     };
   }
@@ -1171,11 +1160,7 @@ export class ClashClipPlayer implements ClashClipHandle {
       this.lastVignette = vignetteVal;
       this.vignette.style.opacity = vignetteVal;
     }
-    const grainOpacity = grainOn
-      ? this.low
-        ? String(GRAIN_OPACITY_LOW)
-        : String(GRAIN_OPACITY_HIGH)
-      : '0';
+    const grainOpacity = grainOn ? String(GRAIN_OPACITY_HIGH) : '0';
     if (grainOpacity !== this.grain.style.opacity) this.grain.style.opacity = grainOpacity;
     if (grainOn) {
       // 12 fps grain boil by shifting the oversized tiled layer (transform only).

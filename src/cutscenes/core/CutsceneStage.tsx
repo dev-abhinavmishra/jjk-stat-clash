@@ -5,7 +5,6 @@ import type {
   ManagedCutsceneEngine,
 } from './engine';
 import { advanceCutsceneClock } from './engine';
-import { isLowEndDevice, isSoftwareGL } from './quality';
 import './cutscene.css';
 
 export interface CutsceneStageProps {
@@ -34,7 +33,7 @@ export interface CutsceneStageProps {
   /** Changes when a deferred engine becomes ready; it attaches at the current time. */
   engineKey?: string | number;
   /** Renders the DOM overlay for the current beat. */
-  renderOverlay: (state: CutsceneOverlayState, low: boolean) => React.ReactNode;
+  renderOverlay: (state: CutsceneOverlayState) => React.ReactNode;
   /** Optional extra class on the canvas wrapper (e.g. inversion frames). */
   canvasClassName?: (state: CutsceneOverlayState) => string;
   /** Optional extra class on the root (e.g. per-variant palette). */
@@ -52,8 +51,8 @@ const DEFAULT_STATE: CutsceneOverlayState = {
 
 /**
  * Shared full-screen cutscene shell. Handles starting/stopping the engine,
- * skip input (click / Space / Esc), auto-continue on any failure, frame-guard
- * quality class, film grain, letterbox, top strip and progress line.
+ * skip input (click / Space / Esc), auto-continue on any failure, film grain,
+ * letterbox, top strip and progress line.
  */
 export function CutsceneStage({
   label,
@@ -78,7 +77,6 @@ export function CutsceneStage({
   const elapsedRef = useRef(0);
 
   const [overlay, setOverlay] = useState<CutsceneOverlayState>(DEFAULT_STATE);
-  const [low, setLow] = useState<boolean>(() => isLowEndDevice() || isSoftwareGL());
   const [closing, setClosing] = useState(false);
 
   const closedRef = useRef(false);
@@ -203,7 +201,6 @@ export function CutsceneStage({
           onState: (state) => setOverlay(state),
           onFinish: () => finishRef.current(),
           onError: () => failRef.current(),
-          onQuality: (q) => setLow(q),
           onTime: (elapsed) => onTimeRef.current?.(elapsed),
         },
       });
@@ -252,7 +249,7 @@ export function CutsceneStage({
 
   return (
     <div
-      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''} ${low ? 'cs-quality-low' : ''}`}
+      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''}`}
       data-phase={overlay.phase}
       data-shot={overlay.shot}
       data-step={overlay.step}
@@ -268,7 +265,7 @@ export function CutsceneStage({
       <div className="cs-letterbox cs-letterbox-top" aria-hidden="true" />
       <div className="cs-letterbox cs-letterbox-bottom" aria-hidden="true" />
 
-      {renderOverlay(overlay, low)}
+      {renderOverlay(overlay)}
 
       <div className="cs-progress" aria-hidden="true">
         <span style={{ animationDuration: `${duration}s` }} />

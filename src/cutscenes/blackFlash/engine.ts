@@ -20,7 +20,7 @@ import {
 } from './characters';
 import { buildStage, type StageRig } from './stage';
 import { advanceCutsceneClock } from '../core/engine';
-import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from '../core/quality';
+import { cutscenePixelRatio } from '../core/quality';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 
 type BfActor = CharacterRig & { glb: GlbActor | null };
@@ -461,8 +461,6 @@ export interface BlackFlashEngineOptions {
   onFinish: () => void;
   /** Optional failure hook (WebGL loss or a frame error). */
   onError?: () => void;
-  /** Called when the frame guard drops the cutscene to low quality. */
-  onQuality?: (low: boolean) => void;
 }
 
 export class BlackFlashEngine {
@@ -480,17 +478,10 @@ export class BlackFlashEngine {
   private readonly onState: (state: BlackFlashOverlayState) => void;
   private readonly onFinish: () => void;
   private readonly onError?: () => void;
-  private readonly onQuality?: (low: boolean) => void;
   private readonly resizeObserver: ResizeObserver | null = null;
-
-  private lowQuality: boolean;
-  private fpsTime = 0;
-  private fpsFrames = 0;
-  private lowReported = false;
 
   private elapsed = 0;
   private paused = false;
-  private wallElapsed = 0;
   private lastTs = 0;
   private raf = 0;
   private running = false;
@@ -505,19 +496,15 @@ export class BlackFlashEngine {
     this.onState = options.onState;
     this.onFinish = options.onFinish;
     this.onError = options.onError;
-    this.onQuality = options.onQuality;
     this.total = clampHits(options.hits);
     this.timeline = buildBlackFlashTimeline(this.total, options.short);
-    this.lowQuality = isLowEndDevice() || isSoftwareGL();
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.lowQuality,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(
-      this.lowQuality ? cutscenePixelRatio(true) : Math.min(window.devicePixelRatio || 1, 1.75)
-    );
+    this.renderer.setPixelRatio(cutscenePixelRatio());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.domElement.style.position = 'absolute';
@@ -592,10 +579,6 @@ export class BlackFlashEngine {
     this.running = true;
     this.lastTs = performance.now();
     document.addEventListener('visibilitychange', this.onVisibilityChange);
-    if (this.lowQuality) {
-      this.lowReported = true;
-      this.onQuality?.(true);
-    }
     try {
       this.update(0);
       if (!this.safeRender()) {
@@ -663,35 +646,10 @@ export class BlackFlashEngine {
   private resize(): void {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
-    this.renderer.setPixelRatio(cutscenePixelRatio(this.lowQuality));
+    this.renderer.setPixelRatio(cutscenePixelRatio());
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-  }
-
-  private dropQuality(): void {
-    if (this.lowQuality) return;
-    this.lowQuality = true;
-    this.resize();
-    if (!this.lowReported) {
-      this.lowReported = true;
-      this.onQuality?.(true);
-    }
-  }
-
-  /** Cheap frame guard: average FPS below ~40 drops effects + caps DPR at 1. */
-  private guardFrame(dt: number): void {
-    if (dt <= 0) return;
-    // Wall-clock window, not the capped timeline dt, so the guard reacts fast.
-    this.wallElapsed += dt;
-    if (this.wallElapsed < 0.45) return;
-    this.fpsTime += dt;
-    this.fpsFrames += 1;
-    if (this.fpsTime < 0.7) return;
-    const fps = this.fpsFrames / this.fpsTime;
-    this.fpsTime = 0;
-    this.fpsFrames = 0;
-    if (!this.lowQuality && fps < 40) this.dropQuality();
   }
 
   private safeRender(): boolean {
@@ -725,14 +683,12 @@ export class BlackFlashEngine {
       return;
     }
     const rawDt = (now - this.lastTs) / 1000;
-    const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
     const step = advanceCutsceneClock(this.elapsed, rawDt, this.timeline.duration);
     this.elapsed = step.elapsed;
     const dt = step.effectDt;
 
     try {
-      this.guardFrame(guardDt);
       if (step.finished) {
         this.running = false;
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
@@ -872,7 +828,7 @@ export class BlackFlashEngine {
   }
 
   private update(t: number, dt = 0): void {
-    updateSharedTime(this.shared, t, this.lowQuality);
+    updateSharedTime(this.shared, t);
     // Freeze the GLB skeletons during each impact hold (after a tiny window so
     // the hit reaction / punch clip can take its first pose).
     const frozen = this.timeline.events.some((e) => t >= e.impactStart + 0.02 && t < e.impactEnd);
@@ -888,7 +844,7 @@ export class BlackFlashEngine {
     const hanami = this.hanami;
 
     this.hideFx();
-    stage.updateAmbient(t, this.lowQuality);
+    stage.updateAmbient(t);
 
     const hitCount = tl.events.filter((e) => t >= e.impactStart).length;
     let phase: BlackFlashPhase = 'intro';

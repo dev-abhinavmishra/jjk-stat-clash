@@ -157,7 +157,6 @@ export function ClashDuelGate({ onPhaseSwap, onComplete, className }: ClashDuelG
         if (!el) throw new Error('no-duel-container');
         const handle: ClashDuelHandle = await mod.mountClashDuel(el, {
           keys: false,
-          quality: 'auto',
           debug: false,
           onDone: (reason) => {
             if (cancelled || run !== runRef.current) return;
@@ -210,7 +209,6 @@ export function ClashDuelGate({ onPhaseSwap, onComplete, className }: ClashDuelG
         const el = containerRef.current;
         if (!el) throw new Error('no-clip-container');
         const handle = await mod.mountClashClips(el, {
-          quality: 'auto',
           short: clipVariant === 'short',
           onDone: (reason) => {
             if (cancelled || run !== runRef.current) return;

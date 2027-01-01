@@ -79,32 +79,6 @@
   }
 }
 
-/* Frame guard / low-end tier: drop heavy overlays, cap pixel ratio in engine */
-.bf-quality-low .bf-grain,
-.bf-quality-low .fx-heavy,
-.bf-quality-low .bf-impact-speed {
-  display: none !important;
-}
-
-.bf-quality-low .bf-impact-bolts {
-  opacity: 0.45;
-}
-
-.bf-quality-low .bf-impact-canvas {
-  animation-name: bf-canvas-punch-lite;
-}
-
-@keyframes bf-canvas-punch-lite {
-  0%,
-  30% {
-    filter: contrast(1.1) saturate(1.15);
-  }
-  30.01%,
-  100% {
-    filter: none;
-  }
-}
-
 .bf-vignette {
   position: absolute;
   inset: 0;

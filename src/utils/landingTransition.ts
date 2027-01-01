@@ -1,5 +1,4 @@
 import { prefersReducedMotion } from '../cutscenes/utils';
-import { isLowEndDevice } from '../cutscenes/core/quality';
 
 /**
  * Landing page → game start page transition (Home → /play).
@@ -9,7 +8,8 @@ import { isLowEndDevice } from '../cutscenes/core/quality';
  *        → reveal (slash / fade lifts off the fully painted game page)
  *        → idle   (overlay unmounted, game interactive)
  *
- * Reduced motion and low-end devices use a plain fast fade instead of the slash.
+ * Reduced motion uses a plain fast fade instead of the slash. Every device
+ * gets the full slash transition.
  */
 
 export type LandingTransitionMode = 'slash' | 'fade';
@@ -31,7 +31,7 @@ export const LT_FADE_REVEAL_MS = 180;
 export const LT_PAINT_WATCHDOG_MS = 1200;
 
 function pickMode(): LandingTransitionMode {
-  return prefersReducedMotion() || isLowEndDevice() ? 'fade' : 'slash';
+  return prefersReducedMotion() ? 'fade' : 'slash';
 }
 
 /** How long the cover should hold before the route swap, so the move never flashes. */

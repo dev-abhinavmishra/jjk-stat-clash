@@ -28,7 +28,6 @@ import { Vfx } from './vfx';
 import { DuelOverlay } from './overlay';
 import { evalCamera } from './camera';
 import { INVERTS } from './fxEvents';
-import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from '../core/quality';
 import { loadDuelFonts } from './fonts';
 import { prefersReducedMotion, hasWebGL } from './guards';
 
@@ -45,8 +44,6 @@ const _sukunaRimPurple = new THREE.Color(0xb678ff);
 export interface ClashDuelOptions {
   /** Folder that holds gojo.glb, sukuna.glb and animations.glb. */
   assetBase?: string;
-  /** Quality: auto = frame guard may drop heavy effects; high = no drop; low = start lite. */
-  quality?: 'auto' | 'high' | 'low';
   /** Exposes window.__clashDuel for debugging and automated checks. */
   debug?: boolean;
   onDone?: (reason: DoneReason) => void;
@@ -77,7 +74,7 @@ export interface ClashDuelDebugApi {
   play(): void;
   pause(): void;
   skip(): void;
-  state(): { t: number; playing: boolean; done: boolean; lite: boolean; beat: string; fps: number };
+  state(): { t: number; playing: boolean; done: boolean; beat: string; fps: number };
   programs(): unknown[];
   raw?: { renderer: unknown; scene: unknown; camera: unknown; gojo: unknown; sukuna: unknown };
   ready: boolean;
@@ -106,14 +103,10 @@ export async function mountClashDuel(
   if (!hasWebGL()) throw new ClashDuelUnsupportedError('no-webgl');
 
   const assetBase = (options.assetBase ?? '/cutscene-assets/models').replace(/\/+$/, '');
-  const quality = options.quality ?? 'auto';
-  // Software WebGL and low-end devices start in the lite tier: no MSAA, capped
-  // pixel ratio, lighter overlays. quality 'high' keeps the full path.
-  const lowTier = quality === 'low' || (quality !== 'high' && (isLowEndDevice() || isSoftwareGL()));
 
   // ------------------------------------------------------------ renderer + DOM
   const renderer = new THREE.WebGLRenderer({
-    antialias: !lowTier,
+    antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
@@ -122,8 +115,7 @@ export async function mountClashDuel(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x05060c, 1);
-  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.6);
-  let pixelRatio = lowTier ? Math.min(maxDpr, cutscenePixelRatio(true)) : maxDpr;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.6);
 
   const root = document.createElement('div');
   root.className = 'clash-duel-root';
@@ -179,9 +171,6 @@ export async function mountClashDuel(
   let done = false;
   let lastFrame = 0;
   let clockTime = 0;
-  let lite = lowTier;
-  let frameEma = 1 / 60;
-  let slowFor = 0;
   let lastBeat = '';
   let lastInvert: '' | 'invert' | 'white' | 'black' = '';
   let fps = 60;
@@ -309,7 +298,6 @@ export async function mountClashDuel(
 
   const render = (T: number, time: number) => {
     applyRuntime(T, time);
-    overlay.setHeavy(!lite || quality === 'high');
     const invFx = INVERTS.find((v) => T >= v.t && T <= v.t + v.d);
     const invKind = invFx ? (invFx.kind ?? 'invert') : '';
     overlay.update(T, time, !!invFx);
@@ -380,24 +368,8 @@ export async function mountClashDuel(
       const dt = Math.min(0.06, Math.max(0.0001, dtRaw));
       clockTime += dt;
 
-      // ------------------------------------------------------- frame guard
       if (playing && !document.hidden) {
-        frameEma = frameEma * 0.92 + Math.min(0.25, dtRaw) * 0.08;
-        const cur = 1 / Math.max(0.001, frameEma);
         fps = fps * 0.9 + Math.min(240, 1 / Math.max(0.001, dtRaw)) * 0.1;
-        // One-way drop: after a slow window the duel stays lite for this run, so
-        // borderline devices (heavy ~45 fps) never oscillate between modes.
-        if (quality === 'auto' && !lite) {
-          if (cur < 40) slowFor += dtRaw;
-          else slowFor = Math.max(0, slowFor - dtRaw * 0.5);
-          if (slowFor > 1.1) {
-            // drop heavy effects + cap the duel canvas pixel ratio (never touches the game)
-            lite = true;
-            slowFor = 0;
-            pixelRatio = Math.min(pixelRatio, 1);
-            setSize();
-          }
-        }
         if (T < DURATION) {
           T = Math.min(DURATION, T + dt);
           if (T >= DURATION) {
@@ -574,7 +546,7 @@ export async function mountClashDuel(
         play,
         pause,
         skip,
-        state: () => ({ t: T, playing, done, lite, beat: beatAt(T).id, fps }),
+        state: () => ({ t: T, playing, done, beat: beatAt(T).id, fps }),
         programs: () => {
           const gl = renderer.getContext();
           const list = (renderer.info.programs ?? []) as unknown as Array<{

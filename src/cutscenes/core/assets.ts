@@ -49,9 +49,9 @@ export function createToonAssets(): ToonAssets {
   return { gradientMap, outline, glowTex };
 }
 
-export function updateToonTime(assets: ToonAssets, t: number, low: boolean): void {
+export function updateToonTime(assets: ToonAssets, t: number): void {
   assets.outline.uniforms.uTime.value = t;
-  assets.outline.uniforms.uWobble.value = low ? 0.45 : 1;
+  assets.outline.uniforms.uWobble.value = 1;
 }
 
 export function disposeToonAssets(assets: ToonAssets): void {

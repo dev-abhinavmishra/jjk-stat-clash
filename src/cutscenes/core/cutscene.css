@@ -61,29 +61,6 @@
   }
 }
 
-.cs-quality-low .cs-invert canvas {
-  animation-name: cs-canvas-invert-lite;
-}
-
-@keyframes cs-canvas-invert-lite {
-  0%,
-  13% {
-    filter: invert(1) contrast(1.4);
-  }
-  13.1%,
-  26% {
-    filter: none;
-  }
-  26.1%,
-  40% {
-    filter: invert(1) contrast(1.5);
-  }
-  40.1%,
-  100% {
-    filter: none;
-  }
-}
-
 .cs-grain {
   position: absolute;
   inset: -25%;
@@ -372,15 +349,6 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   cursor: pointer;
-}
-
-.cs-quality-low .cs-grain,
-.cs-quality-low .fx-heavy {
-  display: none !important;
-}
-
-.cs-quality-low .cs-speedlines {
-  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

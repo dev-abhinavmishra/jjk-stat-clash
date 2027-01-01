@@ -168,10 +168,10 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
 
 interface Landmark {
   group: THREE.Group;
-  update: (t: number, burst: number, low: boolean) => void;
+  update: (t: number, burst: number) => void;
 }
 
-function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
+function buildVoidLandmark(assets: ToonAssets): Landmark {
   const group = new THREE.Group();
   const cx = 0;
   const cy = 3.0;
@@ -228,7 +228,7 @@ function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
   });
 
   // Streams of "information" shards orbiting the void core.
-  const shardCount = lowAtStart ? 14 : 32;
+  const shardCount = 32;
   const shardSeeds: Array<{
     a: number;
     r: number;
@@ -269,8 +269,8 @@ function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
   group.add(shards);
 
   const dummy = new THREE.Object3D();
-  const update = (t: number, _burst: number, low: boolean) => {
-    shards.count = low ? Math.min(shardCount, 14) : shardCount;
+  const update = (t: number, _burst: number) => {
+    shards.count = shardCount;
     core.scale.setScalar(1 + Math.sin(t * 5.2) * 0.06);
     core.rotation.y = t * 0.5;
     const cg = 1 + Math.sin(t * 4.4) * 0.08;
@@ -297,7 +297,7 @@ function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
   return { group, update };
 }
 
-function buildShrineLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
+function buildShrineLandmark(assets: ToonAssets): Landmark {
   const group = new THREE.Group();
 
   // Blood moon behind the shrine
@@ -520,7 +520,7 @@ function buildShrineLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
 
   // Floating embers of cursed energy around the shrine
   const embers = buildEmbers(assets, {
-    count: lowAtStart ? 12 : 26,
+    count: 26,
     colors: [0xef3340, 0xf5c451, 0xffd9a0],
     volume: { x: 7, y: 4.4, z: 3.2, cx: 0, cy: 0.4, cz: -1.2 },
     size: 0.08,
@@ -528,16 +528,16 @@ function buildShrineLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   });
   group.add(embers.points);
 
-  const update = (t: number, _burst: number, low: boolean) => {
+  const update = (t: number, _burst: number) => {
     const pulse = 1 + Math.sin(t * 7.5) * 0.16;
     pupils.forEach((p) => p.scale.setScalar(pulse));
-    embers.points.visible = !low;
-    if (!low) updateEmbers(embers, t, 1.5);
+    embers.points.visible = true;
+    updateEmbers(embers, t, 1.5);
   };
   return { group, update };
 }
 
-function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
+function buildShadowLandmark(assets: ToonAssets): Landmark {
   const group = new THREE.Group();
   addMoon(group, assets, {
     x: 0.55,
@@ -548,7 +548,7 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
     glowColor: '#6366f1',
   });
   addStars(group, {
-    count: lowAtStart ? 30 : 70,
+    count: 70,
     seed: 66,
     spreadX: 32,
     spreadY: 14,
@@ -637,7 +637,7 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   }
 
   // Orbiting shadow chunks
-  const count = lowAtStart ? 12 : 24;
+  const count = 24;
   const rand = mulberry32(515);
   const seeds: Array<{ a: number; r: number; y: number; s: number; speed: number; phase: number }> =
     [];
@@ -665,7 +665,7 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(chunks);
 
   const embers = buildEmbers(assets, {
-    count: lowAtStart ? 12 : 26,
+    count: 26,
     colors: [0x818cf8, 0xc7d2fe, 0x4f46e5],
     volume: { x: 7, y: 4.2, z: 3, cx: 0, cy: 0.2, cz: -0.6 },
     size: 0.07,
@@ -674,13 +674,13 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(embers.points);
 
   const dummy = new THREE.Object3D();
-  const update = (t: number, _burst: number, low: boolean) => {
+  const update = (t: number, _burst: number) => {
     seal.group.rotation.z = t * 0.75;
     sealOuter.group.rotation.z = -t * 0.5;
     shadowCore.rotation.set(t * 0.4, t * 0.6, 0);
     const cg = 1 + Math.sin(t * 4.6) * 0.1;
     coreGlow.scale.set(cg, cg, 1);
-    coreGlow.visible = !low;
+    coreGlow.visible = true;
     for (let i = 0; i < count; i++) {
       const s = seeds[i];
       const a = s.a + t * s.speed;
@@ -695,13 +695,13 @@ function buildShadowLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
       chunks.setMatrixAt(i, dummy.matrix);
     }
     chunks.instanceMatrix.needsUpdate = true;
-    embers.points.visible = !low;
-    if (!low) updateEmbers(embers, t, 1.1);
+    embers.points.visible = true;
+    updateEmbers(embers, t, 1.1);
   };
   return { group, update };
 }
 
-function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
+function buildGambleLandmark(assets: ToonAssets): Landmark {
   const group = new THREE.Group();
   const gold = toon(assets, '#f5c451');
   const goldBasic = flat('#f5c451', { toneMapped: false, fog: false });
@@ -855,7 +855,7 @@ function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(pointer);
 
   // Floating chips
-  const count = lowAtStart ? 14 : 28;
+  const count = 28;
   const rand = mulberry32(909);
   const seeds: Array<{
     a: number;
@@ -891,7 +891,7 @@ function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(chips);
 
   const embers = buildEmbers(assets, {
-    count: lowAtStart ? 14 : 28,
+    count: 28,
     colors: [0xf5c451, 0x4ade80, 0xfff3d0],
     volume: { x: 7, y: 4.4, z: 3, cx: 0, cy: 0.2, cz: -0.6 },
     size: 0.075,
@@ -900,7 +900,7 @@ function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
   group.add(embers.points);
 
   const dummy = new THREE.Object3D();
-  const update = (t: number, _burst: number, low: boolean) => {
+  const update = (t: number, _burst: number) => {
     wheel.rotation.z = -t * 1.7;
     bulbs.forEach((b, i) => {
       const pulse = 0.7 + Math.abs(Math.sin(t * 6 + i * 0.7)) * 0.7;
@@ -921,17 +921,17 @@ function buildGambleLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark 
       chips.setMatrixAt(i, dummy.matrix);
     }
     chips.instanceMatrix.needsUpdate = true;
-    embers.points.visible = !low;
-    if (!low) updateEmbers(embers, t, 1.3);
+    embers.points.visible = true;
+    updateEmbers(embers, t, 1.3);
   };
   return { group, update };
 }
 
-function buildLandmark(variant: string, assets: ToonAssets, low: boolean): Landmark {
-  if (variant === 'shrine') return buildShrineLandmark(assets, low);
-  if (variant === 'shadow') return buildShadowLandmark(assets, low);
-  if (variant === 'gamble') return buildGambleLandmark(assets, low);
-  return buildVoidLandmark(assets, low);
+function buildLandmark(variant: string, assets: ToonAssets): Landmark {
+  if (variant === 'shrine') return buildShrineLandmark(assets);
+  if (variant === 'shadow') return buildShadowLandmark(assets);
+  if (variant === 'gamble') return buildGambleLandmark(assets);
+  return buildVoidLandmark(assets);
 }
 
 function setupDomain(
@@ -945,7 +945,6 @@ function setupDomain(
   const releaseDur = Math.max(0.05, T_DOMAIN - T_RELEASE);
   const domainDur = Math.max(0.05, T_SETTLE - T_DOMAIN);
   const settleDur = Math.max(0.05, DURATION - T_SETTLE);
-  const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
   scene.fog = new THREE.Fog(new THREE.Color(preset.bg), 10, 38);
@@ -959,7 +958,7 @@ function setupDomain(
   });
   if (preset.stars) {
     addStars(sceneRoot, {
-      count: lowAtStart ? 36 : 80,
+      count: 80,
       seed: 101,
       spreadX: 36,
       spreadY: 16,
@@ -1054,7 +1053,7 @@ function setupDomain(
   pool.rotation.x = -Math.PI / 2;
 
   // ---- Landmark ----
-  const landmark = buildLandmark(variant, assets, lowAtStart);
+  const landmark = buildLandmark(variant, assets);
   sceneRoot.add(landmark.group);
 
   // ---- Charge orb between the caster's hands ----
@@ -1093,7 +1092,7 @@ function setupDomain(
 
   // ---- Embers across the domain ----
   const embers = buildEmbers(assets, {
-    count: lowAtStart ? 16 : 36,
+    count: 36,
     colors: preset.emberColors,
     volume: { x: 8.5, y: 4.6, z: 4.2, cx: 0, cy: 0.15, cz: -0.4 },
     size: 0.075,
@@ -1106,8 +1105,8 @@ function setupDomain(
   const introTarget0 = v3(...preset.introTarget);
   const introTarget1 = v3(0, 1.44, 0.95);
 
-  const update = (t: number, dt: number, low: boolean) => {
-    updateToonTime(assets, t, low);
+  const update = (t: number, dt: number) => {
+    updateToonTime(assets, t);
     glbActor?.update(dt);
     if (silhouette) silhouette.position.y = Math.sin(t * 1.7) * 0.014;
     const glb = glbActor;
@@ -1118,8 +1117,8 @@ function setupDomain(
         glb.play('power_up', { loop: false, fade: 0.08, timeScale: 1.15 });
       else glb.play('spell_idle', { loop: true, fade: 0.16 });
     }
-    embers.points.visible = !low;
-    if (!low) updateEmbers(embers, t, t > T_RELEASE ? 1.7 : 1.0);
+    embers.points.visible = true;
+    updateEmbers(embers, t, t > T_RELEASE ? 1.7 : 1.0);
 
     const camPos = v3(0, 1.5, 5);
     const camTarget = v3(0, 1.44, 0.95);
@@ -1258,25 +1257,17 @@ function setupDomain(
       landmark.group.position.y = -(1 - burst) * 0.85;
       const ls = 0.7 + 0.3 * burst;
       landmark.group.scale.setScalar(ls);
-      landmark.update(t, burst, low);
-      if (low)
-        landmark.group.traverse((obj) => {
-          // Low quality: hide additive glow sprites and sprite-like planes to save fill rate.
-          const mesh = obj as THREE.Mesh;
-          if (mesh.isMesh && (mesh.material as THREE.MeshBasicMaterial)?.map) {
-            mesh.visible = false;
-          }
-        });
+      landmark.update(t, burst);
     }
 
     // Caster extras
     aura.material.opacity = auraO;
-    aura.visible = !low;
+    aura.visible = true;
     const as = 1 + Math.sin(t * 5.2) * 0.05;
     aura.scale.set(as, as, 1);
     if (orbOpacity > 0.01) {
       orb.visible = true;
-      orbGlow.visible = !low;
+      orbGlow.visible = true;
       orb.scale.setScalar(orbScale);
       orbMat.opacity = orbOpacity;
       orbGlow.scale.setScalar(Math.max(0.1, orbScale * 1.15));

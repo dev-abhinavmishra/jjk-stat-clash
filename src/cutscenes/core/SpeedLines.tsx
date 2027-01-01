@@ -15,7 +15,7 @@ interface SpeedLinesProps {
 
 /**
  * Hand-drawn manga speed-line burst as a single SVG. Pooled / cheap: one node,
- * no filters, no blur, hidden automatically in low-quality mode.
+ * no filters, no blur.
  */
 export function SpeedLines({
   seed = 7,

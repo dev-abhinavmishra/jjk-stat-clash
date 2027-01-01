@@ -121,7 +121,6 @@ function setupFaceoff(
   const p1Dur = Math.max(0.05, T_P2 - T_P1);
   const p2Dur = Math.max(0.05, T_DUEL - T_P2);
   const clashDur = Math.max(0.05, DURATION - T_CLASH);
-  const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
   scene.fog = new THREE.Fog(new THREE.Color(preset.bg), 9, 34);
@@ -136,7 +135,7 @@ function setupFaceoff(
     glowColor: preset.moon,
   });
   addStars(sceneRoot, {
-    count: lowAtStart ? 45 : 110,
+    count: 110,
     seed: 91,
     spreadX: 36,
     spreadY: 16,
@@ -374,7 +373,7 @@ function setupFaceoff(
   const shockB = addShockRing(sceneRoot, preset.accentA, 0.9);
 
   // ---- Embers ----
-  const emberCount = lowAtStart ? 16 : 36;
+  const emberCount = 36;
   const embersRed = buildEmbers(assets, {
     count: emberCount,
     colors: [0xef3340, 0xff7a66, 0xf5c451],
@@ -390,7 +389,7 @@ function setupFaceoff(
     seed: 43,
   });
   const embersDust = buildEmbers(assets, {
-    count: lowAtStart ? 14 : 30,
+    count: 30,
     colors: [0xffd9a0, 0xff8a70],
     volume: { x: 9, y: 3.4, z: 4.5, cx: 0, cy: 0.1, cz: -0.5 },
     size: 0.055,
@@ -398,8 +397,8 @@ function setupFaceoff(
   });
   sceneRoot.add(embersRed.points, embersBlue.points, embersDust.points);
 
-  const update = (t: number, dt: number, low: boolean) => {
-    updateToonTime(assets, t, low);
+  const update = (t: number, dt: number) => {
+    updateToonTime(assets, t);
     glbA?.update(dt);
     glbB?.update(dt);
     if (glbA) {
@@ -421,15 +420,12 @@ function setupFaceoff(
         glbB.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
       else glbB.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
     }
-    // Low quality (device tier or frame-guard drop): half the aura embers,
-    // no dust field and no additive glow planes.
-    const emberDraw = low ? Math.ceil(emberCount / 2) : emberCount;
-    embersRed.points.geometry.setDrawRange(0, emberDraw);
-    embersBlue.points.geometry.setDrawRange(0, emberDraw);
-    embersDust.points.visible = !low;
+    embersRed.points.geometry.setDrawRange(0, emberCount);
+    embersBlue.points.geometry.setDrawRange(0, emberCount);
+    embersDust.points.visible = true;
     updateEmbers(embersRed, t, 1.15);
     updateEmbers(embersBlue, t, 1.15);
-    if (!low) updateEmbers(embersDust, t, 0.8);
+    updateEmbers(embersDust, t, 0.8);
 
     const camPos = v3(0, 1.3, 8.2);
     const camTarget = v3(0, 1.42, 0);
@@ -446,10 +442,10 @@ function setupFaceoff(
     smear.group.visible = false;
     shockA.visible = false;
     shockB.visible = false;
-    auraA.visible = !low;
-    auraB.visible = !low;
-    poolA.visible = !low;
-    poolB.visible = !low;
+    auraA.visible = true;
+    auraB.visible = true;
+    poolA.visible = true;
+    poolB.visible = true;
 
     const idleA = clamped(POSE_IDLE, t, 0.9);
     const idleB = clamped(POSE_IDLE, t + 1.1, 0.9);

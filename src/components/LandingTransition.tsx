@@ -7,7 +7,7 @@ import { getLandingTransitionState, subscribeLandingTransition } from '../utils/
  * Slash mode: a red-edged black plate sweeps in from the right with cursed-energy
  * streaks, the game name and sigil stamp onto it, then the plate slashes off to
  * the left with a red trail, revealing the already painted game page.
- * Fade mode (reduced motion / low-end device): plain fast black fade.
+ * Fade mode (reduced motion only): plain fast black fade.
  * Effects, timing and type only. Animates transform/opacity only.
  */
 export function LandingTransition() {

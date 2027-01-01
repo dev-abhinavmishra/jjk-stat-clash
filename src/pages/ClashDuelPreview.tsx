@@ -74,11 +74,7 @@ export default function ClashDuelPreview() {
         if (run !== runRef.current) return;
         const el = containerRef.current;
         if (!el) throw new Error('Preview container missing');
-        const params = new URLSearchParams(window.location.search);
-        const qualityParam = params.get('quality');
-        const quality = qualityParam === 'high' || qualityParam === 'low' ? qualityParam : 'auto';
         const handle = await mod.mountClashDuel(el, {
-          quality,
           debug: true,
           keys: true,
           onBeat: (id) => {

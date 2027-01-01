@@ -155,7 +155,6 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
   const { burst: T_BURST, reveal: T_REVEAL, hold: T_HOLD, duration: DURATION } = timing;
   const burstDur = Math.max(0.05, T_REVEAL - T_BURST);
   const revealDur = Math.max(0.05, T_HOLD - T_REVEAL);
-  const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
   scene.fog = new THREE.Fog(new THREE.Color(preset.bg), 11, 36);
@@ -170,7 +169,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     glowColor: preset.accent,
   });
   addStars(sceneRoot, {
-    count: lowAtStart ? 40 : 100,
+    count: 100,
     seed: 31,
     spreadX: 36,
     spreadY: 16,
@@ -414,7 +413,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
 
   // ---- Embers + falling gold flakes ----
   const embers = buildEmbers(assets, {
-    count: lowAtStart ? 18 : 42,
+    count: 42,
     colors: preset.emberColors,
     volume: { x: 6.4, y: 5.0, z: 3.0, cx: 0, cy: 0.25, cz: 0.1 },
     size: 0.075,
@@ -422,7 +421,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
   });
   sceneRoot.add(embers.points);
 
-  const flakeCount = lowAtStart ? 12 : 26;
+  const flakeCount = 26;
   const rand = mulberry32(606);
   const flakeSeeds: Array<{
     x: number;
@@ -465,8 +464,8 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
   const heroBaseY = 0.24;
   const dummy = new THREE.Object3D();
 
-  const update = (t: number, dt: number, low: boolean) => {
-    updateToonTime(assets, t, low);
+  const update = (t: number, dt: number) => {
+    updateToonTime(assets, t);
     glbActor?.update(dt);
     // Clip direction for the GLB winner.
     const glb = glbActor;
@@ -476,10 +475,9 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
       else if (t < T_HOLD) glb.play('victory', { loop: false, fade: 0.08, timeScale: 1.18 });
       else glb.play('victory', { loop: false, fade: 0.12, timeScale: 0.62 });
     }
-    // Low quality (device tier or frame-guard drop): drop particles and glows.
-    embers.points.visible = !low;
-    flakes.visible = !low;
-    if (!low) updateEmbers(embers, t, t > T_BURST ? 1.85 : 1.0);
+    embers.points.visible = true;
+    flakes.visible = true;
+    updateEmbers(embers, t, t > T_BURST ? 1.85 : 1.0);
 
     const camPos = v3(1.2, 1.3, 4.4);
     const camTarget = v3(0, 1.62, 0.3);
@@ -601,8 +599,8 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     haloMatOuter.opacity = haloO;
     haloMatInner.opacity = haloO * 0.75;
     haloGlow.material.opacity = haloO * 0.42;
-    haloGlow.visible = !low;
-    if (rayO > 0.01 && !low) {
+    haloGlow.visible = true;
+    if (rayO > 0.01) {
       rays.visible = true;
       rays.rotation.z = -t * 0.16;
       rayMats.forEach((m, i) => {
@@ -612,14 +610,14 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     }
 
     aura.material.opacity = auraO;
-    aura.visible = !low;
+    aura.visible = true;
     const as = 1 + Math.sin(t * 4.8) * 0.05;
     aura.scale.set(as, as, 1);
 
     daisRingA.rotation.z = t * 0.3;
     daisRingB.rotation.z = -t * 0.45;
     daisGlow.material.opacity = 0.28 + (haloO - 0.1) * 0.34;
-    daisGlow.visible = !low;
+    daisGlow.visible = true;
 
     // Banners flutter
     banners.forEach(({ cloth, side }) => {
@@ -628,18 +626,16 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     });
 
     // Falling flakes
-    if (!low) {
-      for (let i = 0; i < flakeCount; i++) {
-        const s = flakeSeeds[i];
-        const fall = (s.phase + t * s.speed) % 5.4;
-        dummy.position.set(s.x + Math.sin(t * 1.2 + s.phase) * 0.45, 5.3 - fall, s.z);
-        dummy.rotation.set(t * s.spin + s.phase, t * s.spin * 0.6, s.phase);
-        dummy.scale.setScalar(s.s * (0.75 + Math.sin(t * 3 + s.phase) * 0.2));
-        dummy.updateMatrix();
-        flakes.setMatrixAt(i, dummy.matrix);
-      }
-      flakes.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < flakeCount; i++) {
+      const s = flakeSeeds[i];
+      const fall = (s.phase + t * s.speed) % 5.4;
+      dummy.position.set(s.x + Math.sin(t * 1.2 + s.phase) * 0.45, 5.3 - fall, s.z);
+      dummy.rotation.set(t * s.spin + s.phase, t * s.spin * 0.6, s.phase);
+      dummy.scale.setScalar(s.s * (0.75 + Math.sin(t * 3 + s.phase) * 0.2));
+      dummy.updateMatrix();
+      flakes.setMatrixAt(i, dummy.matrix);
     }
+    flakes.instanceMatrix.needsUpdate = true;
 
     // Camera
     const aspect = camera.aspect || 1;

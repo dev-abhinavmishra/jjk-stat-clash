@@ -190,7 +190,6 @@ export class DuelOverlay {
   private h = 720;
   private dpr = 1;
   private grainTile: HTMLCanvasElement;
-  private heavyOk = true;
 
   constructor() {
     this.root = document.createElement('div');
@@ -276,17 +275,12 @@ export class DuelOverlay {
     this.fxCanvas.style.height = `${h}px`;
   }
 
-  setHeavy(ok: boolean) {
-    this.heavyOk = ok;
-  }
-
   update(T: number, time: number, invertActive: boolean): OverlayFrame {
     const ctx = this.ctx;
     const w = this.w;
     const h = this.h;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const heavy = this.heavyOk;
 
     // ---------------------------------------------------------- speed lines
     for (let wi = 0; wi < SPEED.length; wi++) {
@@ -296,7 +290,7 @@ export class DuelOverlay {
       // intensity envelope: fast attack, slight flicker, out
       const env = smooth(0, 0.12, u) * (1 - smooth(0.72, 1, u)) * (sw.alpha ?? 0.7);
       const flick = 0.78 + 0.22 * Math.sin(T * 46 + wi);
-      this.drawSpeed(ctx, w, h, sw, env * flick, wi, heavy, T);
+      this.drawSpeed(ctx, w, h, sw, env * flick, wi, T);
     }
 
     // ------------------------------------------------------------- smears
@@ -330,7 +324,7 @@ export class DuelOverlay {
     }
 
     // --------------------------------------------------------------- grain
-    if (heavy) {
+    {
       const gi = Math.floor(T * 24);
       const ox = Math.floor(hash(gi * 1.7) * 160);
       const oy = Math.floor(hash(gi * 2.9 + 3) * 160);
@@ -420,7 +414,6 @@ export class DuelOverlay {
     sw: SpeedWindow,
     env: number,
     wi: number,
-    heavy: boolean,
     T: number
   ) {
     if (env <= 0.01) return;
@@ -433,7 +426,7 @@ export class DuelOverlay {
       const fx = (sw.focus?.[0] ?? 0.5) * w;
       const fy = (sw.focus?.[1] ?? 0.5) * h;
       const maxR = Math.hypot(w, h) * 0.64;
-      const n = Math.floor((heavy ? 86 : 54) * sw.density);
+      const n = Math.floor(86 * sw.density);
       for (let i = 0; i < n; i++) {
         const seed = sw.seed ?? 1;
         const s1 = hash(i * 7.3 + seed * 13.1);
@@ -461,7 +454,7 @@ export class DuelOverlay {
       const horizontal = sw.kind === 'horiz';
       const span = horizontal ? w : h;
       const cross = horizontal ? h : w;
-      const n = Math.floor((heavy ? 44 : 26) * sw.density);
+      const n = Math.floor(44 * sw.density);
       for (let i = 0; i < n; i++) {
         const c = hash(i * 5.1 + wi * 3.3 + Math.floor(T * 30) * 0.37) * cross;
         const len = span * (0.12 + hash(i * 2.3 + boil * 0.11 + wi) * 0.42);

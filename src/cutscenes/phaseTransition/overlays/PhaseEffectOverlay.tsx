@@ -9,7 +9,6 @@ export interface PhaseEffectOverlayProps {
   step: number;
   beatId: string;
   short: boolean;
-  low: boolean;
   preset: PhasePreset;
   players: [string, string];
   kanji: string;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from './quality';
+import { cutscenePixelRatio } from './quality';
 
 export interface CutsceneOverlayState {
   phase: string;
@@ -13,7 +13,6 @@ export interface CutsceneEngineCallbacks {
   onFinish: () => void;
   /** Optional failure hook (WebGL loss or a frame error). */
   onError?: () => void;
-  onQuality?: (low: boolean) => void;
   /** Called with the real-time timeline position on every frame. */
   onTime?: (elapsed: number) => void;
 }
@@ -49,14 +48,12 @@ export interface CutsceneSetupContext {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   sceneRoot: THREE.Group;
-  /** True when the device started in (or dropped to) low quality. */
-  isLow: () => boolean;
   /** Pushes the overlay beat; repeated identical states are ignored. */
   emit: (phase: string, shot: string, step: number, showTitle?: boolean) => void;
 }
 
 export interface CutsceneHooks {
-  update: (t: number, dt: number, low: boolean) => void;
+  update: (t: number, dt: number) => void;
   dispose?: () => void;
 }
 
@@ -78,8 +75,8 @@ export interface ManagedCutsceneEngine {
  * Managed renderer + loop for every cutscene:
  * - capped pixel ratio and forced context release on dispose
  * - stops requestAnimationFrame when the timeline ends
- * - cheap frame guard: if average frame rate falls below ~40fps, it asks the
- *   overlay/effects to drop to low quality and caps the cutscene pixel ratio at 1
+ * - full effects and pixel ratio on every device; the timeline runs on real
+ *   elapsed time, so a slow device stays at real speed
  */
 export class CutsceneEngine implements ManagedCutsceneEngine {
   private readonly container: HTMLElement;
@@ -102,21 +99,14 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   private lastTs = 0;
   private lastStateKey = '';
 
-  private lowQuality: boolean;
-  private fpsTime = 0;
-  private fpsFrames = 0;
-  private qualityChecked = 0;
-  private lowReported = false;
-
   constructor(options: CutsceneEngineOptions) {
     this.container = options.container;
     this.duration = Math.max(0.2, options.duration);
     this.callbacks = options.callbacks;
-    this.lowQuality = isLowEndDevice() || isSoftwareGL();
     this.elapsed = Math.min(this.duration, Math.max(0, options.startAt ?? 0));
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.lowQuality,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
     });
@@ -141,7 +131,6 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
       scene: this.scene,
       camera: this.camera,
       sceneRoot: this.sceneRoot,
-      isLow: () => this.lowQuality,
       emit: (phase, shot, step, showTitle = false) => this.emit(phase, shot, step, showTitle),
     });
 
@@ -156,12 +145,8 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.running = true;
     this.lastTs = performance.now();
     document.addEventListener('visibilitychange', this.onVisibilityChange);
-    if (this.lowQuality) {
-      this.lowReported = true;
-      this.callbacks.onQuality?.(true);
-    }
     try {
-      this.hooks.update(this.elapsed, 0, this.lowQuality);
+      this.hooks.update(this.elapsed, 0);
       if (!this.safeRender()) {
         this.fail();
         return;
@@ -248,7 +233,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
   private resize(): void {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
-    this.renderer.setPixelRatio(cutscenePixelRatio(this.lowQuality));
+    this.renderer.setPixelRatio(cutscenePixelRatio());
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
@@ -261,40 +246,6 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     } catch (error) {
       console.warn('Cutscene render failed:', error);
       return false;
-    }
-  }
-
-  private dropQuality(): void {
-    if (this.lowQuality) return;
-    this.lowQuality = true;
-    this.resize();
-    if (!this.lowReported) {
-      this.lowReported = true;
-      this.callbacks.onQuality?.(true);
-    }
-  }
-
-  /** Checks average FPS over short windows; drops effects below ~40fps. */
-  private guardFrame(dt: number): void {
-    if (dt <= 0) return;
-    // Measure wall-clock time (not the timeline's capped dt) so slow devices
-    // trip the guard within ~1s instead of several seconds.
-    this.wallElapsed += dt;
-    if (this.wallElapsed < 0.45) return;
-    this.fpsTime += dt;
-    this.fpsFrames += 1;
-    if (this.fpsTime < 0.7) return;
-    const fps = this.fpsFrames / this.fpsTime;
-    this.fpsTime = 0;
-    this.fpsFrames = 0;
-    this.qualityChecked += 1;
-    if (!this.lowQuality && fps < 40) {
-      this.dropQuality();
-    }
-    // Keep watching briefly in case quality drops to low-end later.
-    if (this.qualityChecked > 4) {
-      this.fpsTime = 0;
-      this.fpsFrames = 0;
     }
   }
 
@@ -312,19 +263,17 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
       return;
     }
     const rawDt = (now - this.lastTs) / 1000;
-    const guardDt = rawDt > 0 && rawDt < 0.5 ? rawDt : 0;
     this.lastTs = now;
     const step = advanceCutsceneClock(this.elapsed, rawDt, this.duration);
     this.elapsed = step.elapsed;
     const dt = step.effectDt;
 
     try {
-      this.guardFrame(guardDt);
       this.callbacks.onTime?.(this.elapsed);
       if (step.finished) {
         this.running = false;
         document.removeEventListener('visibilitychange', this.onVisibilityChange);
-        this.hooks.update(this.elapsed, dt, this.lowQuality);
+        this.hooks.update(this.elapsed, dt);
         if (!this.safeRender()) {
           this.fail();
           return;
@@ -332,7 +281,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
         this.callbacks.onFinish();
         return;
       }
-      this.hooks.update(this.elapsed, dt, this.lowQuality);
+      this.hooks.update(this.elapsed, dt);
       if (!this.safeRender()) {
         this.fail();
         return;

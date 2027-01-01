@@ -381,7 +381,7 @@ body {
   box-shadow: 5px 5px 0 #050505;
 }
 
-/* --- fade mode: reduced motion / low-end device. Plain fast black fade. --- */
+/* --- fade mode: reduced motion only. Plain fast black fade. --- */
 
 .lt-veil {
   position: absolute;

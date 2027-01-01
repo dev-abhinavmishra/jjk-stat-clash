@@ -65,9 +65,9 @@ export function createSharedAssets(): SharedAssets {
   return { gradientMap, outline };
 }
 
-export function updateSharedTime(shared: SharedAssets, t: number, low: boolean): void {
+export function updateSharedTime(shared: SharedAssets, t: number): void {
   shared.outline.uniforms.uTime.value = t;
-  shared.outline.uniforms.uWobble.value = low ? 0.4 : 1;
+  shared.outline.uniforms.uWobble.value = 1;
 }
 
 export function disposeSharedAssets(shared: SharedAssets): void {
