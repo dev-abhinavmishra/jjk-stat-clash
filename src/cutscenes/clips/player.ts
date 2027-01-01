@@ -379,7 +379,6 @@ export class ClashClipPlayer implements ClashClipHandle {
     if (this.disposed) throw new Error('disposed');
     video.pause();
     video.style.filter = this.videoFilter(shot);
-    video.style.transform = shot.zoom && shot.zoom !== 1 ? `scale(${shot.zoom})` : '';
   }
 
   private kickPreload(index: number): void {

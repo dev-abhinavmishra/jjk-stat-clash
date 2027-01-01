@@ -160,13 +160,11 @@ describe('clash clip shot list', () => {
     expect(patched).toEqual(['clash-start-open', 'street-1']);
   });
 
-  it('only uses centre zoom values that stay inside the frame', () => {
+  it('uses no player-side zoom because clip 04 bars are cropped at source', () => {
     for (const shot of CLASH_CLIP_SHOTS) {
-      if (shot.zoom === undefined) continue;
-      expect(shot.zoom, shot.id).toBeGreaterThanOrEqual(1);
-      expect(shot.zoom, shot.id).toBeLessThanOrEqual(1.3);
+      expect('zoom' in shot, shot.id).toBe(false);
     }
-    expect(CLASH_CLIP_SHOTS.find((s) => s.id === 'impact-flash')?.zoom).toBeCloseTo(1.135, 3);
+    expect(CLASH_CLIP_SHOTS.find((s) => s.id === 'impact-flash')).toBeDefined();
   });
 
   it('has contiguous timeline segments with no gaps', () => {

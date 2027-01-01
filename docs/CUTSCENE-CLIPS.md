@@ -22,11 +22,11 @@ Not used: Crunchyroll "Black Flash!" (`oX4TFLIxWNU`, has a TOHO logo watermark a
 | `01_duel_clash_start.mp4`  | 2,591,258 B (2.47 MiB) | A 1:41.5 to 1:57.0 | 15.5 s | Gojo blue cursed-energy fists, wide street stand-off, both dash in, red fist clash, aerial run, a glimpse of the void clash, Gojo's eye. |
 | `02_duel_red_slash.mp4`    | 3,340,049 B (3.19 MiB) | A 1:57.0 to 2:17.0 | 20.0 s | Red-tinted Sukuna counter slashes, rubble and debris, flip through the air, white slash burst, dark slash burst, Gojo looking up.        |
 | `03_duel_street.mp4`       | 3,901,611 B (3.72 MiB) | A 2:17.0 to 2:43.0 | 26.0 s | Street dash and chase, close clashes, Sukuna grin, blue hit, white and red bursts, fists meet, purple aura starts.                       |
-| `04_duel_impact_flash.mp4` | 2,259,033 B (2.15 MiB) | A 2:43.0 to 2:57.0 | 14.0 s | White impact frames and black silhouettes, blue eye close-up, blue-white flashes, blue domain shapes, Sukuna hand close-up.              |
+| `04_duel_impact_flash.mp4` | 2,673,026 B (2.55 MiB) | A 2:43.0 to 2:57.0 | 14.0 s | White impact frames and black silhouettes, blue eye close-up, blue-white flashes, blue domain shapes, Sukuna hand close-up.              |
 | `05_duel_purple.mp4`       | 2,729,870 B (2.60 MiB) | A 2:57.0 to 3:16.0 | 19.0 s | Purple cursed energy, glowing purple orb, Gojo with bright eyes, purple lightning. Good for the Domain Expansion beat.                   |
 | `06_domain_clash_mono.mp4` | 2,834,417 B (2.70 MiB) | B 0:00 to 0:13.2   | 13.2 s | Monochrome domain clash: ruined city, Malevolent Shrine, Gojo and Sukuna inside their domains. No subtitles or logos.                    |
 
-All six clips total 17,656,238 B (16.84 MiB). Clips 04 and 05 were re-cut in `e7c4a02` (2026-12-31) to remove the baked-in letterbox bars and both are smaller than before. Clip 05 is now clean full-bleed 960x540. Clip 04 is still full-bleed only from 0 to about 6.0 s; from about 6.0 s to the end it still has 32 px baked black bars top and bottom (top/bottom 16-row strip luma = 16 from t = 6 s onward), so shot 7 crops them in the player with `zoom: 1.135`.
+All six clips total 18,070,231 B (17.23 MiB). Clip 05 was re-cut in `e7c4a02` (2026-12-31) to remove baked-in letterbox bars, and clip 04's remaining 32 px top/bottom bars (from frame 140, t = 5.833 s, to the end) were cropped at source in Round 19: the picture area (960x476 at y = 32) is scaled back to 960x540. Every clip is now clean full-bleed 960x540, and the player applies no zoom.
 
 ## Notes for the player
 
@@ -105,6 +105,12 @@ Skipped source footage: clip 02 2.04-2.25 s (dark frames), clip 03 4.5-4.6 / 5.1
 - Some shots keep the source's own camera move under the added push/pan/shake, so the frame drifts more than the 3D duel did.
 - During the first ~0.7 s of gate loading the skip button is unstyled (clips.css not fetched yet); it picks up `.cc-skip-btn` as soon as the module lands.
 
+## Round 19 clip 04 source fix
+
+- Clip 04 (`04_duel_impact_flash.mp4`): frames 0-139 (0.00-5.79 s) stay 960x540. From frame 140 (t = 5.833 s) to the end, the 32 px baked black bars top and bottom were cropped (`crop=960:476:0:32`) and the 476-row picture was scaled back to 960x540 with lanczos. Re-encoded H.264 yuv420p, 24 fps, 336 frames, 14.0 s, silent, faststart, 2,673,026 B. `cropdetect` from 5.8 s to the end now reports `960:540:0:0` for every frame, and top/bottom rows carry picture luma instead of black.
+- Shot 7 (`impact-flash`) `zoom: 1.135` was removed from `src/cutscenes/clips/shotList.ts`; the unused `ClipShot.zoom` field and the player's `video.style.transform` scale were removed too. Shot framing is unchanged (6.30-10.10 s, timeline 15.95-19.75 s), now 1:1 instead of an upscaled crop.
+- Round 18 stills and recording in `docs/cutscene-review/round18/` were captured before this source re-cut and still reflect the old zoomed shot 7; they were not re-recorded.
+
 ## Round 18 clip cutscene fixes
 
 The Round 17 big-screen issues fixed in the player and shot list. Code: `src/cutscenes/clips/` and the always-loaded `.cc-skip-btn` block in `src/index.css`.
@@ -167,5 +173,6 @@ The Round 17 big-screen issues fixed in the player and shot list. Code: `src/cut
 - Clip 02's close-up grin (shots 4) is still off-model, and clip 06's Sukuna render still shifts between shots 12 and 13.
 - The blur patches are feathered ellipses placed by source time windows. They hide the FamilyMart text, but in a few frames the ellipse edge softens a character edge too (Sukuna's sleeve in shot 1, the kicking leg in shot 5). They read as depth of field/motion blur, though; if clips 01 or 03 are re-cut, the patch windows must be retimed.
 - Shot 11 has a ~0.4 s preload hold on the previous shot's last frame before the cut (visible as a brief stillness on the graded city). Pre-warming both layers with clip 05 earlier would remove it.
+- Resolved in Round 19: clip 04's bars are cropped at source and the shot 7 `zoom: 1.135` is dropped, so the 13.5% upscale sharpness loss on that shot no longer applies.
 - The recording itself captured at ~20 fps in the cloud VM (median 0.05 s between frames, max 0.30 s), so the 30 fps mp4 has some duplicated frames. The player itself ran at ~40 fps in-page (SVG unsharp mask is desktop-only; low-end profile skips it).
 - Source copyright/trademark risk stays with the source choice; the blur patches only hide the visible FamilyMart branding.

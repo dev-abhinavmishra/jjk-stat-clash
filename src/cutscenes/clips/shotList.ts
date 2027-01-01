@@ -360,9 +360,6 @@ export const CLASH_CLIP_SHOTS: ClipShot[] = [
     out: 10.1,
     speed: 1,
     cut: 'white-flash',
-    // Clip 04 in e7c4a02 still carries 32 px baked bars from ~6.0 s to the end;
-    // this shot (6.3-10.1 s) zooms 540/476 to crop them.
-    zoom: 1.135,
     camera: {
       push: 0.11,
       shake: [

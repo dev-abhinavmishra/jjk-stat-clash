@@ -98,8 +98,6 @@ export interface ClipShot {
   cut?: CutStyle;
   /** Extra hold (seconds) on a black cut before the black lifts. */
   cutHold?: number;
-  /** Centre-zoom applied to the video layer (1 = none; used to crop residual baked bars). */
-  zoom?: number;
   /** Player-side colour grade (warm = amber tint, higher saturation, deeper contrast). */
   grade?: ClipGrade;
   /** Branding-masking ellipses, placed in source-clip coordinates. */
