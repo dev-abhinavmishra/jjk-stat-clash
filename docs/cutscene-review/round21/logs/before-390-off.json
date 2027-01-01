@@ -1,0 +1,192 @@
+{
+  "base": "http://127.0.0.1:4175",
+  "viewport": "390x844",
+  "mode": "off",
+  "lowEndSimulated": false,
+  "startedAt": "2027-01-01T05:23:25.308Z",
+  "marks": [
+    {
+      "name": "goto",
+      "t": 0
+    },
+    {
+      "name": "start-standard",
+      "t": 1542
+    },
+    {
+      "name": "banning",
+      "t": 18179
+    },
+    {
+      "name": "clash-confirm",
+      "t": 33362
+    },
+    {
+      "name": "clash-start",
+      "t": 33507
+    },
+    {
+      "name": "comparison",
+      "t": 34836
+    },
+    {
+      "name": "expand",
+      "t": 35255
+    },
+    {
+      "name": "match-end",
+      "t": 103873
+    }
+  ],
+  "targets": {
+    "shots": []
+  },
+  "signals": {
+    "spinner": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": "0"
+        }
+      ]
+    },
+    "wipe": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": "0"
+        }
+      ]
+    },
+    "phaseHint": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": "0"
+        }
+      ]
+    },
+    "loader": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": "0"
+        }
+      ]
+    },
+    "legacy": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": "0"
+        }
+      ]
+    },
+    "cs": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 264.2,
+          "v": ""
+        }
+      ]
+    }
+  },
+  "phEvents": [
+    {
+      "t": 264.2,
+      "v": ""
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "failedRequests": [
+    "http://127.0.0.1:4175/_vercel/insights/script.js net::ERR_ABORTED",
+    "%20Stat%20Clash&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&ep.origin=firebase&tfd=952 net::ERR_ABORTED",
+    ")&RID=rpc&SID=sON8tpohUhsbJXHCtFsMNg&AID=0&CI=0&TYPE=xmlhttp&zx=s56ghvry1qnn&t=1 net::ERR_ABORTED"
+  ],
+  "loadedClips": [],
+  "clipResources": [],
+  "totalFrames": 5897,
+  "bodyTail": "U +6\nSPECIAL POWER 2\nSATORU +6\nSHIKIGAMI\nSATORU +24\nDOMAIN EXPANSION\nRYOMEN +136\nBATTLE IQ\nSATORU +43\nVOW PACT\nDRAW\nMENU\nHOW TO PLAY\nFEEDBACK\nSTATS\nACHIEVEMENTS",
+  "events": [
+    {
+      "t": 264.2,
+      "k": "ph",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "fo",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "dm",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "wr",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "cc",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "cd",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 264.2,
+      "k": "phaseHint",
+      "v": "0"
+    },
+    {
+      "t": 264.2,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 264.2,
+      "k": "spinner",
+      "v": "0"
+    },
+    {
+      "t": 264.2,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 264.2,
+      "k": "legacy",
+      "v": "0"
+    }
+  ]
+}

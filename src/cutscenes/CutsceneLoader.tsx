@@ -8,8 +8,6 @@ interface CutsceneLoaderProps {
   label?: string;
   /** Maximum time to wait for the lazy cutscene chunk before continuing. */
   timeoutMs?: number;
-  /** In-game preloaded path: cover the screen with no spinner or text. */
-  silent?: boolean;
 }
 
 function LoadedProbe({ onLoad }: { onLoad: () => void }) {
@@ -22,18 +20,16 @@ function LoadedProbe({ onLoad }: { onLoad: () => void }) {
 /**
  * Resilient lazy-cutscene host.
  *
- * - Shows a loading panel until the lazy chunk resolves.
+ * - Holds a plain opaque cover until the lazy chunk resolves (no spinner, no text).
  * - Calls `onFallback` if the chunk rejects (error boundary) or stalls past
  *   `timeoutMs`, so a match, the Home redirect or the archive never hangs.
- * - The loading panel honours click / Space / Esc so a player can skip a slow
- *   download immediately.
+ * - Click / Space / Esc on the cover skips a slow download immediately.
  */
 export function CutsceneLoader({
   children,
   onFallback,
   label = 'Loading cutscene',
   timeoutMs = 6000,
-  silent = false,
 }: CutsceneLoaderProps) {
   const [loaded, setLoaded] = useState(false);
   const firedRef = useRef(false);
@@ -55,7 +51,7 @@ export function CutsceneLoader({
     return () => window.clearTimeout(timer);
   }, [loaded, timeoutMs, fallback]);
 
-  // Click / Space / Esc on the loading panel continues immediately.
+  // Click / Space / Esc on the cover continues immediately.
   useEffect(() => {
     if (loaded) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -74,41 +70,17 @@ export function CutsceneLoader({
     <CutsceneBoundary onError={fallback}>
       <Suspense
         fallback={
-          silent ? (
-            <div
-              className="fixed inset-0 z-[20000] cursor-pointer bg-[#020104]"
-              role="dialog"
-              aria-modal="true"
-              aria-label={label}
-              data-testid="cutscene-loading"
-              onPointerDown={(event) => {
-                event.preventDefault();
-                fallback();
-              }}
-            />
-          ) : (
-            <div
-              className="fixed inset-0 z-[20000] flex flex-col items-center justify-center gap-4 cursor-pointer"
-              role="dialog"
-              aria-modal="true"
-              aria-label={label}
-              data-testid="cutscene-loading"
-              onPointerDown={(event) => {
-                event.preventDefault();
-                fallback();
-              }}
-            >
-              <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-900/40 bg-zinc-950/90 px-6 py-5">
-                <div className="h-10 w-10 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
-                <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-300">
-                  {label}...
-                </p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-zinc-500">
-                  Click · Space · Esc to continue
-                </p>
-              </div>
-            </div>
-          )
+          <div
+            className="fixed inset-0 z-[20000] cursor-pointer bg-[#020104]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            data-testid="cutscene-loading"
+            onPointerDown={(event) => {
+              event.preventDefault();
+              fallback();
+            }}
+          />
         }
       >
         <LoadedProbe onLoad={markLoaded} />

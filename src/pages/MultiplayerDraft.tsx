@@ -1,36 +1,11 @@
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import usePartySocket from 'partysocket/react';
 import { characters, statsList, Entity } from '../data/characters';
 import { PlayerCard, SearchableSelect, DraftSelection } from '../components/PlayerCard';
 import { Comparison } from '../components/Comparison';
-import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
-
-const CursedConvergenceTransition = lazy<
-  React.ComponentType<{
-    players?: DraftSelection[];
-    onPhaseSwap: () => void;
-    onComplete: () => void;
-  }>
->(async () => {
-  try {
-    const m = await import('../components/CursedConvergenceTransition');
-    return { default: m.CursedConvergenceTransition };
-  } catch {
-    return {
-      default: function FailedConvergenceTransition(props) {
-        const fired = React.useRef(false);
-        React.useEffect(() => {
-          if (fired.current) return;
-          fired.current = true;
-          props.onPhaseSwap();
-          props.onComplete();
-        }, [props]);
-        return null;
-      },
-    };
-  }
-});
+import { PhaseTransition } from '../components/PhaseTransition';
+import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
@@ -71,8 +46,8 @@ const ONLINE_TRANSITION_COPY: Record<
 
 /**
  * Online phase cinematic. Uses the same PhaseTransition wrapper as local play:
- * full runtime, same skip keys/click and same legacy fallback. The phase is
- * already swapped on the server, so onPhaseSwap is a no-op.
+ * full runtime, same skip keys/click and the same clean skip on load error.
+ * The phase is already swapped on the server, so onPhaseSwap is a no-op.
  */
 function OnlinePhaseTransition({
   variant,
@@ -829,11 +804,7 @@ export default function MultiplayerDraft() {
                 {gameState.players.map((p: any, i: number) => (
                   <span
                     key={i}
-                    className={
-                      gameState.roundWins[i] > 0
-                        ? 'text-yellow-400'
-                        : 'text-zinc-500'
-                    }
+                    className={gameState.roundWins[i] > 0 ? 'text-yellow-400' : 'text-zinc-500'}
                   >
                     {p.name}: <span className="text-xl">{gameState.roundWins[i] || 0}</span>
                   </span>
@@ -934,33 +905,19 @@ export default function MultiplayerDraft() {
           </div>
         )}
 
-        <Suspense
-          fallback={
-            <PhaseLoadingFallback
-              hint="Loading clash transition"
-              timeoutMs={6500}
-              onSkip={() => {
+        <AnimatePresence>
+          {gameState.draftPhase === 'transitioning' && (
+            <CursedConvergenceTransition
+              players={gameState.players.map((p: any) => p.draft)}
+              onPhaseSwap={() => {}}
+              onComplete={() => {
                 if (isHost) {
                   socket.send(JSON.stringify({ type: 'startComparing' }));
                 }
               }}
             />
-          }
-        >
-          <AnimatePresence>
-            {gameState.draftPhase === 'transitioning' && (
-              <CursedConvergenceTransition
-                players={gameState.players.map((p: any) => p.draft)}
-                onPhaseSwap={() => {}}
-                onComplete={() => {
-                  if (isHost) {
-                    socket.send(JSON.stringify({ type: 'startComparing' }));
-                  }
-                }}
-              />
-            )}
-          </AnimatePresence>
-        </Suspense>
+          )}
+        </AnimatePresence>
 
         {gameState.draftPhase === 'comparing' && (
           <div className="w-full flex justify-center pb-24 relative z-20">

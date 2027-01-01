@@ -28,6 +28,7 @@ import { Vfx } from './vfx';
 import { DuelOverlay } from './overlay';
 import { evalCamera } from './camera';
 import { INVERTS } from './fxEvents';
+import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from '../core/quality';
 import { loadDuelFonts } from './fonts';
 import { prefersReducedMotion, hasWebGL } from './guards';
 
@@ -106,10 +107,13 @@ export async function mountClashDuel(
 
   const assetBase = (options.assetBase ?? '/cutscene-assets/models').replace(/\/+$/, '');
   const quality = options.quality ?? 'auto';
+  // Software WebGL and low-end devices start in the lite tier: no MSAA, capped
+  // pixel ratio, lighter overlays. quality 'high' keeps the full path.
+  const lowTier = quality === 'low' || (quality !== 'high' && (isLowEndDevice() || isSoftwareGL()));
 
   // ------------------------------------------------------------ renderer + DOM
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !lowTier,
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
@@ -119,7 +123,7 @@ export async function mountClashDuel(
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x05060c, 1);
   const maxDpr = Math.min(window.devicePixelRatio || 1, 1.6);
-  let pixelRatio = maxDpr;
+  let pixelRatio = lowTier ? Math.min(maxDpr, cutscenePixelRatio(true)) : maxDpr;
 
   const root = document.createElement('div');
   root.className = 'clash-duel-root';
@@ -175,7 +179,7 @@ export async function mountClashDuel(
   let done = false;
   let lastFrame = 0;
   let clockTime = 0;
-  let lite = quality === 'low';
+  let lite = lowTier;
   let frameEma = 1 / 60;
   let slowFor = 0;
   let lastBeat = '';

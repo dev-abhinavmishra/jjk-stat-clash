@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BlackFlashEngine } from './engine';
 import { buildBlackFlashTimeline, clampHits, type BlackFlashOverlayState } from './timeline';
 import type { CutsceneProps } from '../types';
-import { isLowEndDevice } from '../core/quality';
+import { isLowEndDevice, isSoftwareGL } from '../core/quality';
 import './blackFlash.css';
 
 export default function BlackFlashCutscene({ hits = 1, short = false, onClose }: CutsceneProps) {
@@ -22,7 +22,7 @@ export default function BlackFlashCutscene({ hits = 1, short = false, onClose }:
     showTitle: false,
   });
   const [closing, setClosing] = useState(false);
-  const [low, setLow] = useState<boolean>(() => isLowEndDevice());
+  const [low, setLow] = useState<boolean>(() => isLowEndDevice() || isSoftwareGL());
 
   const skip = () => {
     if (closedRef.current) return;

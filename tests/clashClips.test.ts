@@ -36,13 +36,17 @@ const AVOID: Array<{ clip: string; from: number; to: number; why: string }> = [
 ];
 
 describe('clash clip shot list', () => {
-  it('runs 30 to 40 seconds and uses all six clips', () => {
+  it('runs 30 to 40 seconds and uses all six source clips plus the baked warm grade', () => {
     expect(CLASH_CLIP_DURATION).toBeGreaterThanOrEqual(30);
     expect(CLASH_CLIP_DURATION).toBeLessThanOrEqual(40);
     expect(CLASH_CLIP_SHOTS.length).toBe(13);
     const used = new Set(CLASH_CLIP_SHOTS.map((s) => s.clip));
-    expect([...used].sort()).toEqual(manifest.clips.map((c) => c.file).sort());
     expect(used.size).toBe(6);
+    const manifestFiles = new Set(manifest.clips.map((c) => c.file));
+    for (const file of used) expect(manifestFiles.has(file), file).toBe(true);
+    expect(manifestFiles.has('06_domain_clash_warm.mp4')).toBe(true);
+    const sources = new Set(CLASH_CLIP_SHOTS.map((s) => s.clip.replace('_warm.mp4', '_mono.mp4')));
+    expect(sources.size).toBe(6);
   });
 
   it('covers the six duel beats in order', () => {
@@ -90,7 +94,8 @@ describe('clash clip shot list', () => {
   it('never shows, starts or cuts inside a dark frame, flash or wrong-character range', () => {
     for (const shot of CLASH_CLIP_SHOTS) {
       for (const bad of AVOID) {
-        if (bad.clip !== shot.clip) continue;
+        const sourceClip = shot.clip.replace('_warm.mp4', '_mono.mp4');
+        if (bad.clip !== shot.clip && bad.clip !== sourceClip) continue;
         const overlaps = shot.in < bad.to && shot.out > bad.from;
         expect(overlaps, `${shot.id} overlaps ${bad.why} at ${bad.from}-${bad.to}s`).toBe(false);
       }
@@ -114,18 +119,18 @@ describe('clash clip shot list', () => {
   });
 
   it('keeps clip 06 to its graded best 5-6 seconds and gives the rest of the domain clash to clip 05', () => {
-    const domain06 = CLASH_CLIP_SHOTS.filter((s) => s.clip === '06_domain_clash_mono.mp4');
+    const domain06 = CLASH_CLIP_SHOTS.filter((s) => s.clip.startsWith('06_domain_clash_'));
     const total06 = domain06.reduce((sum, s) => sum + clipShotDuration(s), 0);
     expect(total06).toBeGreaterThanOrEqual(5);
     expect(total06).toBeLessThanOrEqual(6.001);
     expect(
-      domain06.every((s) => s.grade === 'warm'),
-      'every clip 06 shot is colour-graded'
+      domain06.every((s) => s.grade === 'warm' && s.clip === '06_domain_clash_warm.mp4'),
+      'every clip 06 shot plays the pre-graded warm file'
     ).toBe(true);
     const clash = CLASH_CLIP_SHOTS.filter((s) => s.beat === 'domain clash');
     expect(clash.some((s) => s.clip === '05_duel_purple.mp4')).toBe(true);
     const opening = clash[0];
-    expect(opening.clip).toBe('06_domain_clash_mono.mp4');
+    expect(opening.clip).toBe('06_domain_clash_warm.mp4');
     expect(opening.cut).toBe('black');
     expect(opening.cutHold ?? 0).toBeGreaterThanOrEqual(0.08);
     expect(opening.titles?.[0]?.at ?? 1).toBeLessThan(0.15);

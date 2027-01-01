@@ -50,7 +50,7 @@ export function clashRendererPreference(): ClashRendererPreference {
   return 'clips';
 }
 
-/** Clips need no WebGL; reduced motion still skips to the legacy overlay. */
+/** Clips need no WebGL; reduced motion cuts straight to the next state (no animation). */
 export function clipsSupported(): boolean {
   return !prefersReducedMotion();
 }

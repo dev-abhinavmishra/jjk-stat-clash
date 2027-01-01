@@ -15,6 +15,39 @@ interface NavigatorWithHints extends Navigator {
   connection?: NetworkInformationLike;
 }
 
+let softwareGlCache: boolean | null = null;
+
+/**
+ * True when WebGL is rendered in software (SwiftShader, llvmpipe, ...).
+ * Software WebGL pays every pixel on the CPU, so the 3D cutscenes start in
+ * their low tier there. Cached: one throwaway context per page.
+ */
+export function isSoftwareGL(): boolean {
+  if (softwareGlCache !== null) return softwareGlCache;
+  if (typeof document === 'undefined') return false;
+  try {
+    const c = document.createElement('canvas');
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) {
+      softwareGlCache = false;
+      return false;
+    }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(
+      ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    );
+    try {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      /* ignore */
+    }
+    softwareGlCache = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+  } catch {
+    softwareGlCache = false;
+  }
+  return softwareGlCache;
+}
+
 /** Best-effort guess at low-end phones / tablets / budget laptops. */
 export function isLowEndDevice(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -43,5 +76,6 @@ export function isLowEndDevice(): boolean {
 export function cutscenePixelRatio(low: boolean): number {
   if (typeof window === 'undefined') return 1;
   const dpr = window.devicePixelRatio || 1;
-  return low ? 1 : Math.min(dpr, 1.75);
+  if (low) return isSoftwareGL() ? 0.75 : 1;
+  return Math.min(dpr, 1.75);
 }

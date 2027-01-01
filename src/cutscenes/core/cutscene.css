@@ -23,26 +23,6 @@
   pointer-events: none;
 }
 
-.cs-root.cs-legacy.cs-closing {
-  animation: cs-fade-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* Gentle fade with a small brightness lift: no white pump or hard cut. */
-@keyframes cs-fade-out {
-  0% {
-    opacity: 1;
-    filter: brightness(1);
-  }
-  55% {
-    opacity: 0.86;
-    filter: brightness(1.05);
-  }
-  100% {
-    opacity: 0;
-    filter: brightness(1.08);
-  }
-}
-
 .cs-canvas-wrap {
   position: absolute;
   inset: 0;
@@ -165,52 +145,6 @@
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.35) 55%, transparent);
 }
 
-.cs-topline {
-  position: absolute;
-  top: 16px;
-  left: 22px;
-  right: 22px;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-
-.cs-topline-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cs-topline-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--cs-accent);
-  box-shadow: 0 0 8px var(--cs-accent);
-  flex: none;
-}
-
-.cs-topline-sep {
-  color: rgba(255, 255, 255, 0.35);
-}
-
-.cs-topline-meta {
-  color: rgba(255, 255, 255, 0.42);
-  white-space: nowrap;
-}
-
 .cs-progress {
   position: absolute;
   left: 0;
@@ -239,48 +173,6 @@
   to {
     transform: scaleX(1);
   }
-}
-
-.cs-skip-hint {
-  position: absolute;
-  right: 22px;
-  bottom: 16px;
-  z-index: 70;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-  pointer-events: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8px;
-  letter-spacing: 0.24em;
-  color: rgba(255, 255, 255, 0.62);
-  text-transform: uppercase;
-}
-
-.cs-skip-hint > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.cs-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  padding: 3px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 3px;
-  background: rgba(5, 3, 8, 0.6);
-  color: rgba(255, 255, 255, 0.86);
-  font: inherit;
-  letter-spacing: 0.16em;
-  font-size: 8px;
-}
-
-.cs-skip-label {
-  opacity: 0.65;
 }
 
 .cs-speedlines {
@@ -489,20 +381,6 @@
 
 .cs-quality-low .cs-speedlines {
   display: none !important;
-}
-
-@media (max-width: 640px) {
-  .cs-topline-meta {
-    display: none;
-  }
-  .cs-topline {
-    font-size: 8px;
-    letter-spacing: 0.16em;
-  }
-  .cs-skip-hint {
-    right: 12px;
-    bottom: 10px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

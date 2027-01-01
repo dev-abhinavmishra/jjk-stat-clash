@@ -5,7 +5,7 @@ import type {
   ManagedCutsceneEngine,
 } from './engine';
 import { advanceCutsceneClock } from './engine';
-import { isLowEndDevice } from './quality';
+import { isLowEndDevice, isSoftwareGL } from './quality';
 import './cutscene.css';
 
 export interface CutsceneStageProps {
@@ -41,8 +41,6 @@ export interface CutsceneStageProps {
   rootClassName?: (state: CutsceneOverlayState) => string;
   /** Real-time timeline ticks (for swaps/cues driven by the same clock). */
   onTime?: (elapsed: number) => void;
-  /** Keep the landing-page intro shell untouched (old chrome + fade, no wipe). */
-  legacy?: boolean;
 }
 
 const DEFAULT_STATE: CutsceneOverlayState = {
@@ -59,7 +57,6 @@ const DEFAULT_STATE: CutsceneOverlayState = {
  */
 export function CutsceneStage({
   label,
-  title,
   duration,
   onClose,
   onError,
@@ -70,7 +67,6 @@ export function CutsceneStage({
   canvasClassName,
   rootClassName,
   onTime,
-  legacy = false,
 }: CutsceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const createRef = useRef(createEngine);
@@ -82,7 +78,7 @@ export function CutsceneStage({
   const elapsedRef = useRef(0);
 
   const [overlay, setOverlay] = useState<CutsceneOverlayState>(DEFAULT_STATE);
-  const [low, setLow] = useState<boolean>(() => isLowEndDevice());
+  const [low, setLow] = useState<boolean>(() => isLowEndDevice() || isSoftwareGL());
   const [closing, setClosing] = useState(false);
 
   const closedRef = useRef(false);
@@ -122,13 +118,10 @@ export function CutsceneStage({
     if (closedRef.current) return;
     closedRef.current = true;
     setClosing(true);
-    closeTimerRef.current = window.setTimeout(
-      () => {
-        closeTimerRef.current = null;
-        onCloseRef.current();
-      },
-      legacy ? 400 : 180
-    );
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onCloseRef.current();
+    }, 180);
   };
   finishRef.current = finishNaturally;
 
@@ -259,7 +252,7 @@ export function CutsceneStage({
 
   return (
     <div
-      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''} ${legacy ? 'cs-legacy' : ''} ${low ? 'cs-quality-low' : ''}`}
+      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''} ${low ? 'cs-quality-low' : ''}`}
       data-phase={overlay.phase}
       data-shot={overlay.shot}
       data-step={overlay.step}
@@ -277,36 +270,14 @@ export function CutsceneStage({
 
       {renderOverlay(overlay, low)}
 
-      {legacy && (
-        <div className="cs-topline">
-          <span className="cs-topline-label">
-            <span className="cs-topline-dot" />
-            黒閃 <span className="cs-topline-sep">//</span> {title}{' '}
-            <span className="cs-topline-sep">//</span> CUTSCENE
-          </span>
-          <span className="cs-topline-meta">JJK STAT CLASH · 3D ANIME CUT</span>
-        </div>
-      )}
-
       <div className="cs-progress" aria-hidden="true">
         <span style={{ animationDuration: `${duration}s` }} />
       </div>
 
-      {legacy ? (
-        <div className="cs-skip-hint" aria-hidden="true">
-          <span>
-            <kbd className="cs-kbd">SPACE</kbd>
-            <kbd className="cs-kbd">ESC</kbd>
-            <kbd className="cs-kbd">CLICK</kbd>
-          </span>
-          <span className="cs-skip-label">SKIP</span>
-        </div>
-      ) : (
-        <div className="cs-skip-compact" aria-hidden="true">
-          SKIP
-        </div>
-      )}
-      {!legacy && <div className="cutscene-wipe" aria-hidden="true" />}
+      <div className="cs-skip-compact" aria-hidden="true">
+        SKIP
+      </div>
+      <div className="cutscene-wipe" aria-hidden="true" />
     </div>
   );
 }

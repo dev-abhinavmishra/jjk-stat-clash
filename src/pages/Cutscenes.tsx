@@ -74,7 +74,7 @@ export default function CutscenesPage() {
       <title>Cutscene Archive | JJK Stat Clash</title>
       <meta
         name="description"
-        content="Preview every 3D anime cutscene of JJK Stat Clash: Black Flash, clash face-off, phase transitions, domain expansion, winner reveal and site intro."
+        content="Preview every 3D anime cutscene of JJK Stat Clash: Black Flash, clash face-off, phase transitions, domain expansion and winner reveal."
       />
 
       {/* Atmosphere */}
@@ -103,7 +103,7 @@ export default function CutscenesPage() {
             Anime <span className="text-red-500">Cutscenes</span>
           </h1>
           <p className="mt-5 max-w-2xl text-sm md:text-[15px] leading-relaxed text-zinc-400">
-            Six cel-shaded 3D anime cutscenes. Real GLB sorcerers (Yuji, Todo, Hanami) with 51
+            Five cel-shaded 3D anime cutscenes. Real GLB sorcerers (Yuji, Todo, Hanami) with 51
             shared motion clips perform in stages built with Three.js, joined by wobbling ink
             outlines, local impact bursts, manga speed lines, smear arcs and film-style camera work.
             Models are bundled locally under /cutscene-assets.
@@ -240,7 +240,7 @@ export default function CutscenesPage() {
 
         <footer className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[9px] uppercase tracking-[0.24em] text-zinc-600">
           <span className="inline-flex items-center gap-2">
-            <Sparkles size={11} className="text-yellow-500/70" /> Six 3D cutscenes · lazy loaded
+            <Sparkles size={11} className="text-yellow-500/70" /> Five 3D cutscenes · lazy loaded
           </span>
           <span>Skip in-game with Click · Space · Esc</span>
           <span>Frame guard drops effects below ~40fps · capped pixel ratio</span>

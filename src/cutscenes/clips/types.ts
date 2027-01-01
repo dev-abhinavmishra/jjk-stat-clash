@@ -7,7 +7,8 @@ export type ClashClipFile =
   | '03_duel_street.mp4'
   | '04_duel_impact_flash.mp4'
   | '05_duel_purple.mp4'
-  | '06_domain_clash_mono.mp4';
+  | '06_domain_clash_mono.mp4'
+  | '06_domain_clash_warm.mp4';
 
 /** How the player cuts into a shot. The first shot ignores this. */
 export type CutStyle = 'hard' | 'white-flash' | 'black';
@@ -98,7 +99,7 @@ export interface ClipShot {
   cut?: CutStyle;
   /** Extra hold (seconds) on a black cut before the black lifts. */
   cutHold?: number;
-  /** Player-side colour grade (warm = amber tint, higher saturation, deeper contrast). */
+  /** Colour grade already baked into the clip file (warm = amber, saturated, deeper contrast). */
   grade?: ClipGrade;
   /** Branding-masking ellipses, placed in source-clip coordinates. */
   blurPatch?: BlurPatch[];

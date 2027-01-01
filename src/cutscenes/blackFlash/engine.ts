@@ -20,7 +20,7 @@ import {
 } from './characters';
 import { buildStage, type StageRig } from './stage';
 import { advanceCutsceneClock } from '../core/engine';
-import { cutscenePixelRatio, isLowEndDevice } from '../core/quality';
+import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from '../core/quality';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
 
 type BfActor = CharacterRig & { glb: GlbActor | null };
@@ -508,14 +508,16 @@ export class BlackFlashEngine {
     this.onQuality = options.onQuality;
     this.total = clampHits(options.hits);
     this.timeline = buildBlackFlashTimeline(this.total, options.short);
-    this.lowQuality = isLowEndDevice();
+    this.lowQuality = isLowEndDevice() || isSoftwareGL();
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.lowQuality,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(
+      this.lowQuality ? cutscenePixelRatio(true) : Math.min(window.devicePixelRatio || 1, 1.75)
+    );
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.domElement.style.position = 'absolute';

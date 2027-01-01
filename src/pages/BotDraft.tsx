@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { startTransition, useState, useEffect, useRef } from 'react';
 import { characters, statsList, statLabels, statCategoryMap, Entity } from '../data/characters';
 import {
   PlayerCard,
@@ -9,33 +9,8 @@ import {
 import { AchievementsModal } from '../components/Achievements';
 import { StatsModal } from '../components/StatsModal';
 import { Comparison } from '../components/Comparison';
-import { PhaseLoadingFallback, PhaseTransition } from '../components/PhaseTransition';
-
-const CursedConvergenceTransition = lazy<
-  React.ComponentType<{
-    players?: DraftSelection[];
-    onPhaseSwap: () => void;
-    onComplete: () => void;
-  }>
->(async () => {
-  try {
-    const m = await import('../components/CursedConvergenceTransition');
-    return { default: m.CursedConvergenceTransition };
-  } catch {
-    return {
-      default: function FailedConvergenceTransition(props) {
-        const fired = React.useRef(false);
-        React.useEffect(() => {
-          if (fired.current) return;
-          fired.current = true;
-          props.onPhaseSwap();
-          props.onComplete();
-        }, [props]);
-        return null;
-      },
-    };
-  }
-});
+import { PhaseTransition } from '../components/PhaseTransition';
+import { CursedConvergenceTransition } from '../components/CursedConvergenceTransition';
 import { HelpPage } from '../components/HelpPage';
 import { GameNavbar } from '../components/GameNavbar';
 import { HowToPlayTutorial } from '../components/HowToPlayTutorial';
@@ -1125,64 +1100,51 @@ export default function BotDraft() {
       )}
 
       {/* Transition Overlays - Always available in the component tree */}
-      <Suspense
-        fallback={
-          <PhaseLoadingFallback
-            hint="Loading clash transition"
-            timeoutMs={6500}
-            onSkip={() => {
-              setDraftPhase('comparing');
-              setActiveOverlay(null);
-            }}
+      <AnimatePresence>
+        {activeOverlay === 'startToBan' && (
+          <PhaseTransition
+            key="startToBan"
+            topKanji="拒否"
+            topEnglish="REJECTION PHASE"
+            bottomPhase="PHASE 01"
+            bottomTitle="BAN SELECTION"
+            names={players.map((p) => p.playerName || 'SORCERER')}
+            onPhaseSwap={() => startTransition(() => setDraftPhase('banning'))}
+            onComplete={() => setActiveOverlay(null)}
           />
-        }
-      >
-        <AnimatePresence>
-          {activeOverlay === 'startToBan' && (
-            <PhaseTransition
-              key="startToBan"
-              topKanji="拒否"
-              topEnglish="REJECTION PHASE"
-              bottomPhase="PHASE 01"
-              bottomTitle="BAN SELECTION"
-              names={players.map((p) => p.playerName || 'SORCERER')}
-              onPhaseSwap={() => setDraftPhase('banning')}
-              onComplete={() => setActiveOverlay(null)}
-            />
-          )}
-          {activeOverlay === 'startToDraft' && (
-            <PhaseTransition
-              key="startToDraft"
-              topKanji="運命"
-              topEnglish="DESTINY PHASE"
-              bottomPhase="PHASE 02"
-              bottomTitle="CURSED LOTTERY"
-              names={players.map((p) => p.playerName || 'SORCERER')}
-              onPhaseSwap={() => setDraftPhase('drafting')}
-              onComplete={() => setActiveOverlay(null)}
-            />
-          )}
-          {activeOverlay === 'banToDraft' && (
-            <PhaseTransition
-              key="banToDraft"
-              topKanji="選定"
-              topEnglish="DRAFT PHASE"
-              bottomPhase="PHASE 02"
-              bottomTitle="DRAFT SELECTION"
-              names={players.map((p) => p.playerName || 'SORCERER')}
-              onPhaseSwap={() => setDraftPhase('drafting')}
-              onComplete={() => setActiveOverlay(null)}
-            />
-          )}
-          {activeOverlay === 'clash' && (
-            <CursedConvergenceTransition
-              players={players}
-              onPhaseSwap={() => setDraftPhase('comparing')}
-              onComplete={() => setActiveOverlay(null)}
-            />
-          )}
-        </AnimatePresence>
-      </Suspense>
+        )}
+        {activeOverlay === 'startToDraft' && (
+          <PhaseTransition
+            key="startToDraft"
+            topKanji="運命"
+            topEnglish="DESTINY PHASE"
+            bottomPhase="PHASE 02"
+            bottomTitle="CURSED LOTTERY"
+            names={players.map((p) => p.playerName || 'SORCERER')}
+            onPhaseSwap={() => startTransition(() => setDraftPhase('drafting'))}
+            onComplete={() => setActiveOverlay(null)}
+          />
+        )}
+        {activeOverlay === 'banToDraft' && (
+          <PhaseTransition
+            key="banToDraft"
+            topKanji="選定"
+            topEnglish="DRAFT PHASE"
+            bottomPhase="PHASE 02"
+            bottomTitle="DRAFT SELECTION"
+            names={players.map((p) => p.playerName || 'SORCERER')}
+            onPhaseSwap={() => startTransition(() => setDraftPhase('drafting'))}
+            onComplete={() => setActiveOverlay(null)}
+          />
+        )}
+        {activeOverlay === 'clash' && (
+          <CursedConvergenceTransition
+            players={players}
+            onPhaseSwap={() => startTransition(() => setDraftPhase('comparing'))}
+            onComplete={() => setActiveOverlay(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Save Confirmation Modal */}
       <AnimatePresence>

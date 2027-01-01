@@ -521,7 +521,7 @@ export const CLASH_CLIP_SHOTS: ClipShot[] = [
   {
     id: 'domain-clash-shrine',
     beat: 'domain clash',
-    clip: '06_domain_clash_mono.mp4',
+    clip: '06_domain_clash_warm.mp4',
     in: 2.05,
     out: 4.4,
     speed: 1,
@@ -618,7 +618,7 @@ export const CLASH_CLIP_SHOTS: ClipShot[] = [
   {
     id: 'domain-clash-seals',
     beat: 'domain clash',
-    clip: '06_domain_clash_mono.mp4',
+    clip: '06_domain_clash_warm.mp4',
     in: 9.9,
     out: 11.9,
     speed: 1,
@@ -667,7 +667,7 @@ export const CLASH_CLIP_SHOTS: ClipShot[] = [
   {
     id: 'domain-clash-end',
     beat: 'domain clash',
-    clip: '06_domain_clash_mono.mp4',
+    clip: '06_domain_clash_warm.mp4',
     in: 11.98,
     out: 13.16,
     speed: 0.8,

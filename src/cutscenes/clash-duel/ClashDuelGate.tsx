@@ -1,15 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  clashRendererPreference,
-  clipsSupported,
-  duelSupported,
-  prefersReducedMotion,
-} from './guards';
+import { clashRendererPreference, clipsSupported, duelSupported } from './guards';
 import type { ClashDuelHandle } from './index';
 import { markCutsceneSeen, peekCutsceneVariant, type CutsceneVariant } from '../settings';
 
-type GatePhase = 'loading' | 'playing' | 'fallback' | 'done';
-type Renderer = 'clips' | '3d' | 'legacy' | null;
+type GatePhase = 'loading' | 'playing' | 'done';
+type Renderer = 'clips' | '3d' | null;
 
 type ActiveHandle = {
   play(): void;
@@ -19,12 +14,10 @@ type ActiveHandle = {
   readonly duration?: number;
 };
 
-/** Give up on a stalled chunk or first clip and fall through to the fallback. */
-const LOAD_WATCHDOG_MS = 9000;
+/** Give up on a stalled chunk or first clip preparation and skip cleanly. */
+const LOAD_WATCHDOG_MS = 15000;
 
 interface ClashDuelGateProps {
-  /** The existing clash transition, rendered when clips, the duel and guards all fail. */
-  fallback: React.ReactNode;
   onPhaseSwap: () => void;
   onComplete: () => void;
   /** Extra class for the overlay wrapper. */
@@ -32,25 +25,21 @@ interface ClashDuelGateProps {
 }
 
 /**
- * Drop-in wrapper around the legacy clash transition.
+ * Clash cutscene gate.
  *
  * Default renderer: the clip cutscene (real anime clips, its own lazy chunk and
- * lazy video files). If the clips fail to load or prepare, the 3D duel takes
- * over automatically; `?clash3d=1` or localStorage 'jjk-clash-renderer' = '3d'
- * forces the 3D duel directly. If the 3D duel is unsupported (reduced motion,
- * no WebGL) or fails, the legacy CSS transition runs. onPhaseSwap fires
- * immediately and onComplete fires exactly once (finish, skip or fallback).
+ * lazy video files). `?clash3d=1` or localStorage 'jjk-clash-renderer' = '3d'
+ * selects the 3D duel explicitly. There is no fallback animation: reduced
+ * motion, Off, a stalled load, a missing chunk or a player error all cut
+ * straight to the next state (a clean skip with the exit wipe). onPhaseSwap
+ * fires immediately and onComplete fires exactly once.
  */
-export function ClashDuelGate({
-  fallback,
-  onPhaseSwap,
-  onComplete,
-  className,
-}: ClashDuelGateProps) {
+export function ClashDuelGate({ onPhaseSwap, onComplete, className }: ClashDuelGateProps) {
   const [phase, setPhase] = useState<GatePhase>('loading');
   const [exiting, setExiting] = useState(false);
   const [renderer, setRenderer] = useState<Renderer>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<ActiveHandle | null>(null);
   const completedRef = useRef(false);
   const swappedRef = useRef(false);
@@ -68,9 +57,9 @@ export function ClashDuelGate({
   onPhaseSwapRef.current = onPhaseSwap;
   phaseRef.current = phase;
 
-  // Single completion owner: clips finish/skip, 3D finish/skip, fallback finish
-  // and every error path all funnel through here, so onComplete fires once.
-  const finishOnce = useCallback((_reason: 'complete' | 'skip' | 'fallback' | 'error') => {
+  // Single completion owner: finish, skip, error and every guard funnel here,
+  // so onComplete fires once.
+  const finishOnce = useCallback((_reason: 'complete' | 'skip' | 'error') => {
     if (completedRef.current) return;
     completedRef.current = true;
     onCompleteRef.current();
@@ -79,7 +68,7 @@ export function ClashDuelGate({
   // Exit with the same 180 ms wipe as the other in-game cutscenes, then complete.
   // The handle stays mounted under the wipe until the cover is complete.
   const beginExit = useCallback(
-    (reason: 'complete' | 'skip' | 'fallback' | 'error') => {
+    (reason: 'complete' | 'skip' | 'error') => {
       if (completedRef.current || exitingRef.current) return;
       exitingRef.current = true;
       setExiting(true);
@@ -104,10 +93,10 @@ export function ClashDuelGate({
       swappedRef.current = true;
       onPhaseSwapRef.current();
     }
-    // Reduced motion skips every animated clash renderer, as before.
+    // Reduced motion: cut straight to the next state with no animation.
     if (!clipsSupported()) {
-      setRenderer('legacy');
-      setPhase('fallback');
+      setPhase('done');
+      finishOnce('skip');
       return;
     }
 
@@ -120,6 +109,7 @@ export function ClashDuelGate({
     markCutsceneSeen('clash-clip');
 
     let cancelled = false;
+    let started = false;
     const clearWatchdog = () => {
       if (watchdogRef.current) {
         clearTimeout(watchdogRef.current);
@@ -136,12 +126,14 @@ export function ClashDuelGate({
     };
     const nextRun = () => ++runRef.current;
 
-    const showLegacy = (run: number) => {
+    // Clean skip from any state: stop the pending run and close with the wipe.
+    const skipRun = (run: number) => {
       if (cancelled || run !== runRef.current || completedRef.current) return;
+      skippedRef.current = true;
+      runRef.current++;
       clearWatchdog();
       disposeHandle();
-      setRenderer('legacy');
-      setPhase('fallback');
+      beginExit('skip');
     };
 
     const start3D = async (run: number) => {
@@ -149,13 +141,13 @@ export function ClashDuelGate({
       setRenderer('3d');
       setPhase('loading');
       if (!duelSupported()) {
-        showLegacy(run);
+        skipRun(run);
         return;
       }
       clearWatchdog();
       watchdogRef.current = setTimeout(() => {
         if (!cancelled && run === runRef.current && phaseRef.current === 'loading') {
-          showLegacy(run);
+          skipRun(run);
         }
       }, LOAD_WATCHDOG_MS);
       try {
@@ -173,13 +165,13 @@ export function ClashDuelGate({
             beginExit(reason);
           },
           onError: () => {
-            if (!cancelled && run === runRef.current && phaseRef.current === 'playing') {
-              showLegacy(run);
+            if (!cancelled && run === runRef.current && !exitingRef.current) {
+              clearWatchdog();
+              disposeHandle();
+              beginExit('error');
             }
           },
         });
-        // The watchdog may have switched to the legacy fallback while the chunk
-        // or models were still loading: never start an invisible duel.
         if (cancelled || run !== runRef.current || skippedRef.current) {
           try {
             handle.dispose();
@@ -193,7 +185,10 @@ export function ClashDuelGate({
         setPhase('playing');
         handle.play();
       } catch {
-        showLegacy(run);
+        if (cancelled || run !== runRef.current) return;
+        clearWatchdog();
+        disposeHandle();
+        beginExit('error');
       }
     };
 
@@ -202,12 +197,12 @@ export function ClashDuelGate({
       setRenderer('clips');
       setPhase('loading');
       clearWatchdog();
-      // Stalled clip chunk or first clip: hand over to the 3D duel fallback.
+      started = true;
+      // A stalled clip chunk or clip preparation never swaps to another
+      // animation: it skips cleanly to the next state.
       watchdogRef.current = setTimeout(() => {
         if (cancelled || run !== runRef.current || phaseRef.current !== 'loading') return;
-        disposeHandle();
-        const fallbackRun = nextRun();
-        void start3D(fallbackRun);
+        skipRun(run);
       }, LOAD_WATCHDOG_MS);
       try {
         const mod = await import('../clips');
@@ -226,11 +221,10 @@ export function ClashDuelGate({
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();
             disposeHandle();
-            const fallbackRun = nextRun();
-            void start3D(fallbackRun);
+            beginExit('error');
           },
         });
-        // Skipped or superseded while the clip chunk / first clip was loading.
+        // Skipped or superseded while the clip chunk / clips were loading.
         if (cancelled || run !== runRef.current || skippedRef.current) {
           try {
             handle.dispose();
@@ -245,9 +239,9 @@ export function ClashDuelGate({
         handle.play();
       } catch {
         if (cancelled || run !== runRef.current) return;
+        clearWatchdog();
         disposeHandle();
-        const fallbackRun = nextRun();
-        void start3D(fallbackRun);
+        beginExit('error');
       }
     };
 
@@ -257,6 +251,7 @@ export function ClashDuelGate({
     } else {
       void startClips(initialRun);
     }
+    void started;
 
     return () => {
       cancelled = true;
@@ -275,6 +270,36 @@ export function ClashDuelGate({
       }
     };
   }, [finishOnce, beginExit]);
+
+  // The gate covers the whole screen with opaque video: hide the page behind it
+  // while the gate is mounted so its animations and layers cost no GPU work.
+  // Everything is restored when the gate closes or unmounts.
+  useEffect(() => {
+    const rootEl = rootRef.current;
+    if (!rootEl) return;
+    const hidden: Array<[HTMLElement, string]> = [];
+    const skipTags = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE']);
+    const hide = (el: HTMLElement) => {
+      if (skipTags.has(el.tagName)) return;
+      hidden.push([el, el.style.display]);
+      el.style.display = 'none';
+    };
+    for (const c of Array.from(document.body.children)) {
+      if (c !== rootEl && !c.contains(rootEl) && c instanceof HTMLElement) hide(c);
+    }
+    let el: HTMLElement | null = rootEl;
+    while (el && el !== document.body) {
+      const parent = el.parentElement;
+      if (!parent) break;
+      for (const c of Array.from(parent.children)) {
+        if (c !== el && c instanceof HTMLElement) hide(c);
+      }
+      el = parent;
+    }
+    return () => {
+      for (const [elm, prev] of hidden) elm.style.display = prev;
+    };
+  }, []);
 
   // Skip works while loading too: close the overlay at once and let any late mount dispose itself.
   const requestSkip = useCallback(() => {
@@ -313,19 +338,11 @@ export function ClashDuelGate({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [phase, requestSkip]);
 
-  if (phase === 'fallback') {
-    // Route the legacy animation's own completion through finishOnce as well.
-    const fallbackEl = React.isValidElement(fallback)
-      ? React.cloneElement(fallback as React.ReactElement<{ onComplete?: () => void }>, {
-          onComplete: () => finishOnce('fallback'),
-        })
-      : fallback;
-    return <>{fallbackEl}</>;
-  }
   if (phase === 'done') return null;
 
   return (
     <div
+      ref={rootRef}
       className={`cd-root fixed inset-0 z-[100] overflow-hidden ${exiting ? 'is-out' : ''} ${className ?? ''}`}
       role="dialog"
       aria-modal="true"
@@ -342,7 +359,7 @@ export function ClashDuelGate({
         />
       )}
       {!exiting && (phase === 'playing' || phase === 'loading') && (
-        <div className="absolute top-0 right-0 z-10 p-3 sm:p-5">
+        <div className="absolute top-0 right-0 z-10 p-4 sm:p-5">
           <button
             type="button"
             className="cc-skip-btn cd-skip-btn"
@@ -353,7 +370,7 @@ export function ClashDuelGate({
           </button>
         </div>
       )}
-      {/* Wipe in once the clips are ready; the same layer wipes out over the last frame. */}
+      {/* Wipe in once the cutscene is ready; the same layer wipes out on exit. */}
       {(phase === 'playing' || exiting) && <div className="cutscene-wipe" aria-hidden="true" />}
     </div>
   );

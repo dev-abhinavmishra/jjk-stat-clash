@@ -1232,7 +1232,6 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           key={`${cutscene.kind}-${cutsceneResume}`}
           onFallback={handleCutsceneError}
           label="Loading cutscene"
-          silent
         >
           {cutscene.kind === 'black-flash' && (
             <BlackFlashCutscene

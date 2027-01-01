@@ -137,7 +137,6 @@ body {
     background 0.15s ease,
     color 0.15s ease,
     transform 0.15s ease;
-  backdrop-filter: blur(6px);
 }
 .cc-skip-btn:hover,
 .cc-skip-btn:focus-visible {

@@ -36,6 +36,12 @@
       "seconds": 13.2,
       "source": "B 0:00-0:13.2",
       "beat": "domain clash"
+    },
+    {
+      "file": "06_domain_clash_warm.mp4",
+      "seconds": 13.2,
+      "source": "B 0:00-0:13.2 (warm grade baked in: sepia 0.68, saturate 2.25, contrast 1.3, hue-rotate -8deg)",
+      "beat": "domain clash (warm)"
     }
   ]
 }

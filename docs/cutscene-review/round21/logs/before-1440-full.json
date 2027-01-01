@@ -1,0 +1,1071 @@
+{
+  "base": "http://127.0.0.1:4174",
+  "viewport": "1440x900",
+  "mode": "full",
+  "lowEndSimulated": false,
+  "startedAt": "2027-01-01T05:01:15.455Z",
+  "marks": [
+    {
+      "name": "goto",
+      "t": 0
+    },
+    {
+      "name": "start-standard",
+      "t": 1853
+    },
+    {
+      "name": "banning",
+      "t": 6380
+    },
+    {
+      "name": "clash-confirm",
+      "t": 9453
+    },
+    {
+      "name": "clash-start",
+      "t": 9556
+    },
+    {
+      "name": "clip-playing",
+      "t": 36352
+    },
+    {
+      "name": "clip-failed-to-3d",
+      "t": 39508
+    },
+    {
+      "name": "clip-done:fallback-3d",
+      "t": 40017
+    },
+    {
+      "name": "expand",
+      "t": 48631
+    },
+    {
+      "name": "faceoff-done",
+      "t": 61925
+    },
+    {
+      "name": "match-end",
+      "t": 111886
+    }
+  ],
+  "targets": {
+    "phase-seal": {
+      "frames": 131,
+      "durationMs": 2603,
+      "spanMs": 2583,
+      "avgFps": 50.3,
+      "avgGapMs": 19.9,
+      "medianGapMs": 16.7,
+      "p95GapMs": 33.4,
+      "longestStallMs": 183.3,
+      "gapsOver50": 3,
+      "gapsOver100": 1,
+      "windowMs": [3710.9, 6313.5],
+      "rootValues": [
+        "cs-root ph-root ph-root-seal|||||intro||COMMENCE SEALING transition cutscene",
+        "cs-root ph-root ph-root-seal|||||charge||COMMENCE SEALING transition cutscene",
+        "cs-root ph-root ph-root-seal|||||curtain||COMMENCE SEALING transition cutscene",
+        "cs-root ph-root ph-root-seal|||||impact||COMMENCE SEALING transition cutscene",
+        "cs-root ph-root ph-root-seal|||||burn||COMMENCE SEALING transition cutscene",
+        "cs-root ph-root ph-root-seal|||||hold||COMMENCE SEALING transition cutscene"
+      ]
+    },
+    "phase-draft": {
+      "frames": 12,
+      "durationMs": 2937,
+      "spanMs": 2750,
+      "avgFps": 4,
+      "avgGapMs": 250,
+      "medianGapMs": 16.7,
+      "p95GapMs": 1299.9,
+      "longestStallMs": 1299.9,
+      "gapsOver50": 4,
+      "gapsOver100": 4,
+      "windowMs": [6398.7, 9335.6],
+      "rootValues": [
+        "cs-root ph-root ph-root-draft|||||intro||COMMENCE DRAFTING transition cutscene",
+        "cs-root ph-root ph-root-draft|||||shuffle||COMMENCE DRAFTING transition cutscene",
+        "cs-root ph-root ph-root-draft|||||lock1||COMMENCE DRAFTING transition cutscene",
+        "cs-root ph-root ph-root-draft|||||lock2||COMMENCE DRAFTING transition cutscene",
+        "cs-root ph-root ph-root-draft|||||lock3||COMMENCE DRAFTING transition cutscene",
+        "cs-root ph-root ph-root-draft cs-closing|||||hold||COMMENCE DRAFTING transition cutscene"
+      ]
+    },
+    "fo": {
+      "frames": 32,
+      "durationMs": 3973,
+      "spanMs": 3817,
+      "avgFps": 8.1,
+      "avgGapMs": 123.1,
+      "medianGapMs": 16.7,
+      "p95GapMs": 599.9,
+      "longestStallMs": 1400,
+      "gapsOver50": 7,
+      "gapsOver100": 6,
+      "windowMs": [48873.4, 52846.6],
+      "rootValues": [
+        "cs-root fo-root|||||intro||Clash face-off cutscene: SATORU versus RYOMEN",
+        "cs-root fo-root|||||p1||Clash face-off cutscene: SATORU versus RYOMEN",
+        "cs-root fo-root cs-quality-low|||||p1||Clash face-off cutscene: SATORU versus RYOMEN",
+        "cs-root fo-root cs-quality-low|||||p2||Clash face-off cutscene: SATORU versus RYOMEN",
+        "cs-root fo-root cs-quality-low|||||duel||Clash face-off cutscene: SATORU versus RYOMEN",
+        "cs-root fo-root cs-quality-low|||||clash||Clash face-off cutscene: SATORU versus RYOMEN"
+      ]
+    },
+    "dm": {
+      "frames": 20,
+      "durationMs": 3267,
+      "spanMs": 3117,
+      "avgFps": 6.1,
+      "avgGapMs": 164,
+      "medianGapMs": 66.7,
+      "p95GapMs": 966.6,
+      "longestStallMs": 966.6,
+      "gapsOver50": 10,
+      "gapsOver100": 7,
+      "windowMs": [69530.1, 72797.5],
+      "rootValues": [
+        "cs-root dm-root|||||intro||Domain Expansion cutscene: UNLIMITED VOID",
+        "cs-root dm-root|||||charge||Domain Expansion cutscene: UNLIMITED VOID",
+        "cs-root dm-root|||||domain||Domain Expansion cutscene: UNLIMITED VOID",
+        "cs-root dm-root|||||settle||Domain Expansion cutscene: UNLIMITED VOID",
+        "cs-root dm-root cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID",
+        "cs-root dm-root cs-closing cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+      ]
+    },
+    "wr": {
+      "frames": 32,
+      "durationMs": 4022,
+      "spanMs": 3833,
+      "avgFps": 8.1,
+      "avgGapMs": 123.7,
+      "medianGapMs": 16.7,
+      "p95GapMs": 533.2,
+      "longestStallMs": 2150,
+      "gapsOver50": 4,
+      "gapsOver100": 4,
+      "windowMs": [96911.6, 100933.6],
+      "rootValues": [
+        "cs-root wr-root|||||intro||Winner reveal cutscene: SATORU",
+        "cs-root wr-root|||||burst||Winner reveal cutscene: SATORU",
+        "cs-root wr-root|||||hold||Winner reveal cutscene: SATORU",
+        "cs-root wr-root cs-closing cs-quality-low|||||hold||Winner reveal cutscene: SATORU"
+      ]
+    },
+    "bf": {
+      "frames": 9,
+      "durationMs": 2503,
+      "spanMs": 2500,
+      "avgFps": 3.2,
+      "avgGapMs": 312.5,
+      "medianGapMs": 33.3,
+      "p95GapMs": 2249.9,
+      "longestStallMs": 2249.9,
+      "gapsOver50": 2,
+      "gapsOver100": 1,
+      "windowMs": [63697.7, 66201.1],
+      "rootValues": [
+        "bf-root|||||||Black Flash cutscene, 1 hit",
+        "bf-root bf-closing|||||||Black Flash cutscene, 1 hit"
+      ]
+    },
+    "clip": {
+      "frames": 1,
+      "durationMs": 1865,
+      "windowMs": [36290.5, 38155.2],
+      "shotsSeen": 1,
+      "endState": ""
+    },
+    "clash-gate": {
+      "frames": 9,
+      "durationMs": 30171,
+      "spanMs": 28699,
+      "avgFps": 0.3,
+      "avgGapMs": 3587.3,
+      "medianGapMs": 1133.3,
+      "p95GapMs": 23732.4,
+      "longestStallMs": 23732.4,
+      "gapsOver50": 6,
+      "gapsOver100": 5,
+      "windowMs": [9779.2, 39950.5],
+      "rootValues": [
+        "cd-root fixed inset-0 z-[100] overflow-hidden|||loading||||Gojo vs Sukuna clash duel",
+        "cd-root fixed inset-0 z-[100] overflow-hidden|||loading|clips|||Gojo vs Sukuna clash duel",
+        "cd-root fixed inset-0 z-[100] overflow-hidden|||playing|clips|||Gojo vs Sukuna clash duel",
+        "cd-root fixed inset-0 z-[100] overflow-hidden|||loading|3d|||Gojo vs Sukuna clash duel"
+      ]
+    }
+  },
+  "signals": {
+    "spinner": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": "0"
+        }
+      ]
+    },
+    "wipe": {
+      "events": 17,
+      "nonZeroMs": 8,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": "0"
+        },
+        {
+          "t": 3710.9,
+          "v": "1"
+        },
+        {
+          "t": 6313.5,
+          "v": "0"
+        },
+        {
+          "t": 6398.7,
+          "v": "1"
+        },
+        {
+          "t": 9335.6,
+          "v": "0"
+        },
+        {
+          "t": 36336.2,
+          "v": "1"
+        },
+        {
+          "t": 38248.3,
+          "v": "0"
+        },
+        {
+          "t": 39517.7,
+          "v": "1"
+        }
+      ]
+    },
+    "phaseHint": {
+      "events": 5,
+      "nonZeroMs": 2,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": "0"
+        },
+        {
+          "t": 3412.2,
+          "v": "1"
+        },
+        {
+          "t": 3710.9,
+          "v": "0"
+        },
+        {
+          "t": 9479.3,
+          "v": "1"
+        },
+        {
+          "t": 9779.2,
+          "v": "0"
+        }
+      ]
+    },
+    "loader": {
+      "events": 9,
+      "nonZeroMs": 4,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": "0"
+        },
+        {
+          "t": 48550.2,
+          "v": "1"
+        },
+        {
+          "t": 48873.4,
+          "v": "0"
+        },
+        {
+          "t": 63392.1,
+          "v": "1"
+        },
+        {
+          "t": 63697.7,
+          "v": "0"
+        },
+        {
+          "t": 69217.6,
+          "v": "1"
+        },
+        {
+          "t": 69530.1,
+          "v": "0"
+        },
+        {
+          "t": 96610.4,
+          "v": "1"
+        }
+      ]
+    },
+    "legacy": {
+      "events": 1,
+      "nonZeroMs": 0,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": "0"
+        }
+      ]
+    },
+    "cs": {
+      "events": 36,
+      "nonZeroMs": 30,
+      "sample": [
+        {
+          "t": 253.5,
+          "v": ""
+        },
+        {
+          "t": 3710.9,
+          "v": "cs-root ph-root ph-root-seal|||||intro||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 3719.3,
+          "v": "cs-root ph-root ph-root-seal|||||charge||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 4228.8,
+          "v": "cs-root ph-root ph-root-seal|||||curtain||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 4685.6,
+          "v": "cs-root ph-root ph-root-seal|||||impact||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 4983,
+          "v": "cs-root ph-root ph-root-seal|||||burn||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 5278.8,
+          "v": "cs-root ph-root ph-root-seal|||||hold||COMMENCE SEALING transition cutscene"
+        },
+        {
+          "t": 6127.8,
+          "v": "cs-root ph-root ph-root-seal cs-closing|||||hold||COMMENCE SEALING transition cu"
+        }
+      ]
+    }
+  },
+  "phEvents": [
+    {
+      "t": 253.5,
+      "v": ""
+    },
+    {
+      "t": 3710.9,
+      "v": "cs-root ph-root ph-root-seal|||||intro||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 3719.3,
+      "v": "cs-root ph-root ph-root-seal|||||charge||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4228.8,
+      "v": "cs-root ph-root ph-root-seal|||||curtain||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4685.6,
+      "v": "cs-root ph-root ph-root-seal|||||impact||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4983,
+      "v": "cs-root ph-root ph-root-seal|||||burn||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 5278.8,
+      "v": "cs-root ph-root ph-root-seal|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 6127.8,
+      "v": "cs-root ph-root ph-root-seal cs-closing|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 6313.5,
+      "v": ""
+    },
+    {
+      "t": 6398.7,
+      "v": "cs-root ph-root ph-root-draft|||||intro||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 6400.9,
+      "v": "cs-root ph-root ph-root-draft|||||shuffle||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7299.9,
+      "v": "cs-root ph-root ph-root-draft|||||lock1||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7317,
+      "v": "cs-root ph-root ph-root-draft|||||lock2||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7893.7,
+      "v": "cs-root ph-root ph-root-draft|||||lock3||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 9244.7,
+      "v": "cs-root ph-root ph-root-draft cs-closing|||||hold||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 9335.6,
+      "v": ""
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "failedRequests": [
+    "http://127.0.0.1:4174/_vercel/insights/script.js net::ERR_ABORTED",
+    "%20Stat%20Clash&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&ep.origin=firebase&tfd=860 net::ERR_ABORTED",
+    ")&RID=rpc&SID=X9PzaeP7nYvhYVfPkMfwug&AID=0&CI=0&TYPE=xmlhttp&zx=kayumq4d06xt&t=1 net::ERR_ABORTED"
+  ],
+  "loadedClips": [],
+  "clipResources": [
+    {
+      "name": "01_duel_clash_start.mp4",
+      "ms": 27,
+      "bytes": 2591558,
+      "start": 10135
+    }
+  ],
+  "totalFrames": 1569,
+  "bodyTail": "U +6\nSPECIAL POWER 2\nSATORU +6\nSHIKIGAMI\nSATORU +24\nDOMAIN EXPANSION\nRYOMEN +136\nBATTLE IQ\nSATORU +43\nVOW PACT\nDRAW\nMENU\nHOW TO PLAY\nFEEDBACK\nSTATS\nACHIEVEMENTS",
+  "events": [
+    {
+      "t": 253.5,
+      "k": "ph",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "fo",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "dm",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "wr",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "cc",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "cd",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 253.5,
+      "k": "phaseHint",
+      "v": "0"
+    },
+    {
+      "t": 253.5,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 253.5,
+      "k": "spinner",
+      "v": "0"
+    },
+    {
+      "t": 253.5,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 253.5,
+      "k": "legacy",
+      "v": "0"
+    },
+    {
+      "t": 3412.2,
+      "k": "phaseHint",
+      "v": "1"
+    },
+    {
+      "t": 3710.9,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||intro||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 3710.9,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||intro||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 3710.9,
+      "k": "phaseHint",
+      "v": "0"
+    },
+    {
+      "t": 3710.9,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 3719.3,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||charge||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 3719.3,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||charge||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4228.8,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||curtain||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4228.8,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||curtain||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4685.6,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||impact||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4685.6,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||impact||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4983,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||burn||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 4983,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||burn||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 5278.8,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 5278.8,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 6127.8,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-seal cs-closing|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 6127.8,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-seal cs-closing|||||hold||COMMENCE SEALING transition cutscene"
+    },
+    {
+      "t": 6313.5,
+      "k": "ph",
+      "v": ""
+    },
+    {
+      "t": 6313.5,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 6313.5,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 6398.7,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft|||||intro||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 6398.7,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft|||||intro||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 6398.7,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 6400.9,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft|||||shuffle||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 6400.9,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft|||||shuffle||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7299.9,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft|||||lock1||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7299.9,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft|||||lock1||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7317,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft|||||lock2||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7317,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft|||||lock2||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7893.7,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft|||||lock3||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 7893.7,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft|||||lock3||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 9244.7,
+      "k": "ph",
+      "v": "cs-root ph-root ph-root-draft cs-closing|||||hold||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 9244.7,
+      "k": "cs",
+      "v": "cs-root ph-root ph-root-draft cs-closing|||||hold||COMMENCE DRAFTING transition cutscene"
+    },
+    {
+      "t": 9335.6,
+      "k": "ph",
+      "v": ""
+    },
+    {
+      "t": 9335.6,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 9335.6,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 9479.3,
+      "k": "phaseHint",
+      "v": "1"
+    },
+    {
+      "t": 9779.2,
+      "k": "cd",
+      "v": "cd-root fixed inset-0 z-[100] overflow-hidden|||loading||||Gojo vs Sukuna clash duel"
+    },
+    {
+      "t": 9779.2,
+      "k": "phaseHint",
+      "v": "0"
+    },
+    {
+      "t": 9783.9,
+      "k": "cd",
+      "v": "cd-root fixed inset-0 z-[100] overflow-hidden|||loading|clips|||Gojo vs Sukuna clash duel"
+    },
+    {
+      "t": 9805.5,
+      "k": "cc",
+      "v": "cc-root|idle||||||"
+    },
+    {
+      "t": 10911.3,
+      "k": "cc",
+      "v": "cc-root|ready|clash-start-open|||||"
+    },
+    {
+      "t": 36290.5,
+      "k": "cc",
+      "v": "cc-root|playing|clash-start-open|||||"
+    },
+    {
+      "t": 36336.2,
+      "k": "cd",
+      "v": "cd-root fixed inset-0 z-[100] overflow-hidden|||playing|clips|||Gojo vs Sukuna clash duel"
+    },
+    {
+      "t": 36336.2,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 38155.2,
+      "k": "cc",
+      "v": ""
+    },
+    {
+      "t": 38248.3,
+      "k": "cd",
+      "v": "cd-root fixed inset-0 z-[100] overflow-hidden|||loading|3d|||Gojo vs Sukuna clash duel"
+    },
+    {
+      "t": 38248.3,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 39517.7,
+      "k": "cd",
+      "v": "cd-root fixed inset-0 z-[100] overflow-hidden is-out|||loading|3d|||Gojo vs Sukuna clash duel"
+    },
+    {
+      "t": 39517.7,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 39950.5,
+      "k": "cd",
+      "v": ""
+    },
+    {
+      "t": 39950.5,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 48550.2,
+      "k": "loader",
+      "v": "1"
+    },
+    {
+      "t": 48873.4,
+      "k": "fo",
+      "v": "cs-root fo-root|||||intro||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 48873.4,
+      "k": "cs",
+      "v": "cs-root fo-root|||||intro||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 48873.4,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 48873.4,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 49531,
+      "k": "fo",
+      "v": "cs-root fo-root|||||p1||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 49531,
+      "k": "cs",
+      "v": "cs-root fo-root|||||p1||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 49615.9,
+      "k": "fo",
+      "v": "cs-root fo-root cs-quality-low|||||p1||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 49615.9,
+      "k": "cs",
+      "v": "cs-root fo-root cs-quality-low|||||p1||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 49968.4,
+      "k": "fo",
+      "v": "cs-root fo-root cs-quality-low|||||p2||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 49968.4,
+      "k": "cs",
+      "v": "cs-root fo-root cs-quality-low|||||p2||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 50566.6,
+      "k": "fo",
+      "v": "cs-root fo-root cs-quality-low|||||duel||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 50566.6,
+      "k": "cs",
+      "v": "cs-root fo-root cs-quality-low|||||duel||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 52658.8,
+      "k": "fo",
+      "v": "cs-root fo-root cs-quality-low|||||clash||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 52658.8,
+      "k": "cs",
+      "v": "cs-root fo-root cs-quality-low|||||clash||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 52682.9,
+      "k": "fo",
+      "v": "cs-root fo-root cs-closing cs-quality-low|||||clash||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 52682.9,
+      "k": "cs",
+      "v": "cs-root fo-root cs-closing cs-quality-low|||||clash||Clash face-off cutscene: SATORU versus RYOMEN"
+    },
+    {
+      "t": 52846.6,
+      "k": "fo",
+      "v": ""
+    },
+    {
+      "t": 52846.6,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 52846.6,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 63392.1,
+      "k": "loader",
+      "v": "1"
+    },
+    {
+      "t": 63697.7,
+      "k": "bf",
+      "v": "bf-root|||||||Black Flash cutscene, 1 hit"
+    },
+    {
+      "t": 63697.7,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 63697.7,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 66033.5,
+      "k": "bf",
+      "v": "bf-root bf-closing|||||||Black Flash cutscene, 1 hit"
+    },
+    {
+      "t": 66201.1,
+      "k": "bf",
+      "v": ""
+    },
+    {
+      "t": 66201.1,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 69217.6,
+      "k": "loader",
+      "v": "1"
+    },
+    {
+      "t": 69530.1,
+      "k": "dm",
+      "v": "cs-root dm-root|||||intro||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 69530.1,
+      "k": "cs",
+      "v": "cs-root dm-root|||||intro||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 69530.1,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 69530.1,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 70152.9,
+      "k": "dm",
+      "v": "cs-root dm-root|||||charge||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 70152.9,
+      "k": "cs",
+      "v": "cs-root dm-root|||||charge||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 71729.3,
+      "k": "dm",
+      "v": "cs-root dm-root|||||domain||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 71729.3,
+      "k": "cs",
+      "v": "cs-root dm-root|||||domain||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 71741.4,
+      "k": "dm",
+      "v": "cs-root dm-root|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 71741.4,
+      "k": "cs",
+      "v": "cs-root dm-root|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 72321.4,
+      "k": "dm",
+      "v": "cs-root dm-root cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 72321.4,
+      "k": "cs",
+      "v": "cs-root dm-root cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 72615.3,
+      "k": "dm",
+      "v": "cs-root dm-root cs-closing cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 72615.3,
+      "k": "cs",
+      "v": "cs-root dm-root cs-closing cs-quality-low|||||settle||Domain Expansion cutscene: UNLIMITED VOID"
+    },
+    {
+      "t": 72797.5,
+      "k": "dm",
+      "v": ""
+    },
+    {
+      "t": 72797.5,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 72797.5,
+      "k": "wipe",
+      "v": "0"
+    },
+    {
+      "t": 96610.4,
+      "k": "loader",
+      "v": "1"
+    },
+    {
+      "t": 96911.6,
+      "k": "wr",
+      "v": "cs-root wr-root|||||intro||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 96911.6,
+      "k": "cs",
+      "v": "cs-root wr-root|||||intro||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 96911.6,
+      "k": "loader",
+      "v": "0"
+    },
+    {
+      "t": 96911.6,
+      "k": "wipe",
+      "v": "1"
+    },
+    {
+      "t": 100418.9,
+      "k": "wr",
+      "v": "cs-root wr-root|||||burst||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100418.9,
+      "k": "cs",
+      "v": "cs-root wr-root|||||burst||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100439.4,
+      "k": "wr",
+      "v": "cs-root wr-root|||||hold||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100439.4,
+      "k": "cs",
+      "v": "cs-root wr-root|||||hold||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100752.9,
+      "k": "wr",
+      "v": "cs-root wr-root cs-closing cs-quality-low|||||hold||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100752.9,
+      "k": "cs",
+      "v": "cs-root wr-root cs-closing cs-quality-low|||||hold||Winner reveal cutscene: SATORU"
+    },
+    {
+      "t": 100933.6,
+      "k": "wr",
+      "v": ""
+    },
+    {
+      "t": 100933.6,
+      "k": "cs",
+      "v": ""
+    },
+    {
+      "t": 100933.6,
+      "k": "wipe",
+      "v": "0"
+    }
+  ]
+}

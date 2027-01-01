@@ -154,21 +154,4 @@ export const CUTSCENES: CutsceneDefinition[] = [
       },
     ],
   },
-  {
-    id: 'site-intro',
-    title: 'Site-to-Game Intro',
-    kanji: '入場',
-    tagline: 'Home → Play opening cinematic',
-    description:
-      'Opening cinematic when play starts from the home page: the camera flies through a tunnel of torii gates toward a blood moon, streaks of cursed energy racing past, before landing on the hero.',
-    status: 'ready',
-    duration: '~3.6s · skippable',
-    load: () => import('./siteIntro/SiteIntroCutscene'),
-    pickerLabel: 'Theme',
-    options: [
-      { id: 'enter', label: 'Enter the Clash', props: { variant: 'enter' } },
-      { id: 'draft', label: 'Build Your Sorcerer', props: { variant: 'draft' } },
-      { id: 'clash', label: 'The Clash Awaits', props: { variant: 'clash' } },
-    ],
-  },
 ];

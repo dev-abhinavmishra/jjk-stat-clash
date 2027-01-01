@@ -6,17 +6,17 @@ interface CutsceneLoaderGateProps {
   label?: string;
   /** Maximum time to wait for the loader/cutscene before continuing. */
   timeoutMs?: number;
-  /** In-game preloaded path: cover the screen with no spinner or text. */
-  silent?: boolean;
 }
 
 type LoaderComponent = React.ComponentType<CutsceneLoaderGateProps>;
 
+const COVER_CLASS = 'fixed inset-0 z-[20000] cursor-pointer bg-[#020104]';
+
 /**
  * Tiny resilient gate in front of the lazy CutsceneLoader chunk.
  *
- * - Shows the loading panel immediately and honours click / Space / Esc and
- *   the timeout while the loader chunk itself is still downloading.
+ * - Holds a plain opaque cover (no spinner, no text) while the loader chunk
+ *   itself downloads; click / Space / Esc and the timeout continue immediately.
  * - Then hands off to CutsceneLoader, which watches the cutscene chunk.
  * - If the loader chunk rejects, calls onFallback once.
  */
@@ -25,7 +25,6 @@ export function CutsceneLoaderGate({
   onFallback,
   label = 'Loading cutscene',
   timeoutMs = 6000,
-  silent = false,
 }: CutsceneLoaderGateProps) {
   const [Loader, setLoader] = useState<LoaderComponent | null>(null);
   const [done, setDone] = useState(false);
@@ -74,31 +73,15 @@ export function CutsceneLoaderGate({
 
   if (Loader) {
     return (
-      <Loader onFallback={finish} label={label} timeoutMs={timeoutMs} silent={silent}>
+      <Loader onFallback={finish} label={label} timeoutMs={timeoutMs}>
         {children}
       </Loader>
     );
   }
 
-  if (silent) {
-    return (
-      <div
-        className="fixed inset-0 z-[20000] cursor-pointer bg-[#020104]"
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        data-testid="cutscene-loading"
-        onPointerDown={(event) => {
-          event.preventDefault();
-          finish();
-        }}
-      />
-    );
-  }
-
   return (
     <div
-      className="fixed inset-0 z-[20000] flex flex-col items-center justify-center gap-4 cursor-pointer"
+      className={COVER_CLASS}
       role="dialog"
       aria-modal="true"
       aria-label={label}
@@ -107,14 +90,6 @@ export function CutsceneLoaderGate({
         event.preventDefault();
         finish();
       }}
-    >
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-900/40 bg-zinc-950/90 px-6 py-5">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
-        <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-zinc-300">{label}...</p>
-        <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-zinc-500">
-          Click · Space · Esc to continue
-        </p>
-      </div>
-    </div>
+    />
   );
 }

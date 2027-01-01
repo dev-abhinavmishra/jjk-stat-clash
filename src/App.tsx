@@ -11,7 +11,6 @@ const CutscenesPage = lazy(() => import('./pages/Cutscenes'));
 const ClashDuelPreview = lazy(() => import('./pages/ClashDuelPreview'));
 
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LoadingSpinner } from './components/LoadingSpinner';
 import { ToastProvider } from './components/Toast';
 import { getLoadedLocalDraft, loadLocalDraft } from './utils/pageTransition';
 
@@ -24,7 +23,12 @@ function LocalDraftPage() {
 }
 
 function PageSuspense({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<LoadingSpinner fullScreen />}>{children}</Suspense>;
+  // Plain dark cover while a route chunk loads: no spinner or animated fallback.
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#050505]" aria-hidden="true" />}>
+      {children}
+    </Suspense>
+  );
 }
 
 export default function App() {

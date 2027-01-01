@@ -19,9 +19,9 @@ export {
 export type { ClashClipHandle, ClashClipOptions } from './player';
 
 /**
- * Mount the clip player in `container` and resolve once the first clip is
- * decoded and parked on its in-point frame. Rejects if the first clip fails
- * to load, so the gate can fall back to the 3D duel.
+ * Mount the clip player in `container` and resolve once every clip is loaded
+ * and parked on its in-point frame. Rejects if a clip cannot load; the gate
+ * then skips the cutscene cleanly (no fallback animation).
  */
 export async function mountClashClips(
   container: HTMLElement,

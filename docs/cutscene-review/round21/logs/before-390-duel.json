@@ -1,0 +1,45 @@
+{
+  "base": "http://127.0.0.1:4175",
+  "viewport": "390x844",
+  "kind": "clash-duel",
+  "lowEndSimulated": false,
+  "status": "playing",
+  "marks": [
+    {
+      "name": "goto",
+      "t": 0
+    },
+    {
+      "name": "duel-root",
+      "t": 3095
+    },
+    {
+      "name": "playing",
+      "t": 3885
+    }
+  ],
+  "metrics": {
+    "frames": 57,
+    "durationMs": 16725,
+    "avgFps": 3.7,
+    "avgGapMs": 267,
+    "medianGapMs": 233.2,
+    "p95GapMs": 716.6,
+    "longestStallMs": 2166.6,
+    "gapsOver50": 38,
+    "gapsOver100": 33
+  },
+  "state": {
+    "t": 2.76,
+    "beat": "blue",
+    "lite": true,
+    "fps": 7.227116782147101,
+    "done": false
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "canvas": "390x844",
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": []
+}

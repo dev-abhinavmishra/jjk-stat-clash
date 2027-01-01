@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cutscenePixelRatio, isLowEndDevice } from './quality';
+import { cutscenePixelRatio, isLowEndDevice, isSoftwareGL } from './quality';
 
 export interface CutsceneOverlayState {
   phase: string;
@@ -112,7 +112,7 @@ export class CutsceneEngine implements ManagedCutsceneEngine {
     this.container = options.container;
     this.duration = Math.max(0.2, options.duration);
     this.callbacks = options.callbacks;
-    this.lowQuality = isLowEndDevice();
+    this.lowQuality = isLowEndDevice() || isSoftwareGL();
     this.elapsed = Math.min(this.duration, Math.max(0, options.startAt ?? 0));
 
     this.renderer = new THREE.WebGLRenderer({

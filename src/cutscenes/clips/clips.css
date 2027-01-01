@@ -32,9 +32,12 @@
   inset: 0;
   overflow: hidden;
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 .cc-layer.is-active {
   opacity: 1;
+  visibility: visible;
 }
 .cc-layer video {
   display: block;
@@ -45,20 +48,52 @@
   pointer-events: none;
 }
 
-/* Hidden SVG filter defs (sharpening for the high-quality video layer). */
-.cc-defs {
+.cc-patches {
   position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
+  inset: 0;
+  pointer-events: none;
+}
+.cc-patch {
+  position: absolute;
+  display: none;
+  /* Pre-baked transparent blur blob (no CSS gradient, blur or blend mode per frame). */
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   pointer-events: none;
 }
 
-.cc-fx {
+.cc-grain {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: -128px;
   pointer-events: none;
+  background-repeat: repeat;
+  opacity: 0;
+  will-change: transform;
+}
+
+.cc-fx-layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cc-fx-layer {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.cc-impact {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+  will-change: opacity;
 }
 
 .cc-vignette {
@@ -145,7 +180,7 @@
   flex-direction: column;
   align-items: flex-start;
   transform-origin: 50% 50%;
-  will-change: transform, opacity, clip-path;
+  will-change: transform, opacity;
 }
 .cc-pos-left .cc-kanji-inner,
 .cc-pos-mid-left .cc-kanji-inner {
