@@ -30,6 +30,7 @@
 .cc-layer {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   opacity: 0;
 }
 .cc-layer.is-active {
@@ -41,6 +42,15 @@
   height: 100%;
   object-fit: cover;
   background: #000;
+  pointer-events: none;
+}
+
+/* Hidden SVG filter defs (sharpening for the high-quality video layer). */
+.cc-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -352,38 +362,4 @@
 }
 .cc-color-crimson.cc-style-slam .cc-kanji-text {
   color: #ffe9e2;
-}
-
-/* Gate skip button while the clip renderer is active (same look as .cd-skip-btn). */
-.cc-skip-btn {
-  pointer-events: auto;
-  cursor: pointer;
-  appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(4, 5, 10, 0.66);
-  color: #fff;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  padding: 10px 18px 10px 22px;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
-  backdrop-filter: blur(6px);
-}
-.cc-skip-btn:hover,
-.cc-skip-btn:focus-visible {
-  background: #fff;
-  color: #06070c;
-  outline: none;
-  transform: translateY(-1px);
-}
-.cc-skip-btn kbd {
-  font: inherit;
-  opacity: 0.55;
-  margin-left: 8px;
-  font-size: 10px;
 }

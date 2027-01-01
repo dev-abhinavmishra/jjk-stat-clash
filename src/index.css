@@ -1,19 +1,30 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap');
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @source "../index.html";
 @source "../src/**/*.{html,js,ts,jsx,tsx}";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --animate-shake: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --animate-shake: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
   --keyframes-shake: {
-    "10%, 90%": { transform: "translate3d(-1px, 0, 0)" },
-    "20%, 80%": { transform: "translate3d(2px, 0, 0)" },
-    "30%, 50%, 70%": { transform: "translate3d(-4px, 0, 0)" },
-    "40%, 60%": { transform: "translate3d(4px, 0, 0)" }
+    "10%, 90%": {
+      transform: 'translate3d(-1px, 0, 0)';
+    }
+    ,
+    "20%, 80%": {
+      transform: 'translate3d(2px, 0, 0)';
+    }
+    ,
+    "30%, 50%, 70%": {
+      transform: 'translate3d(-4px, 0, 0)';
+    }
+    ,
+    "40%, 60%": {
+      transform: 'translate3d(4px, 0, 0)';
+    }
   };
 }
 
@@ -50,4 +61,39 @@ body {
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Gate skip button. Kept in the always-loaded stylesheet so it is styled on the
+   first frame, before the lazy cutscene CSS (clips.css / duel styles) lands. */
+.cc-skip-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(4, 5, 10, 0.66);
+  color: #fff;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  padding: 10px 18px 10px 22px;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+  backdrop-filter: blur(6px);
+}
+.cc-skip-btn:hover,
+.cc-skip-btn:focus-visible {
+  background: #fff;
+  color: #06070c;
+  outline: none;
+  transform: translateY(-1px);
+}
+.cc-skip-btn kbd {
+  font: inherit;
+  opacity: 0.55;
+  margin-left: 8px;
+  font-size: 10px;
 }

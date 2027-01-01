@@ -11,7 +11,7 @@ import { playCutsceneCue, type CutsceneCueId } from '../core/audio';
 import { isLowEndDevice } from '../core/quality';
 import { CLASH_CLIP_CUES, CLASH_CLIP_DURATION, CLASH_CLIP_TIMELINE, clipUrl } from './shotList';
 import type { TimedShot } from './shotList';
-import type { ShotEffect, TitleCard } from './types';
+import type { BlurPatch, ClipShot, ShotEffect, TitleCard } from './types';
 
 export interface ClashClipOptions {
   onDone?: (reason: 'complete' | 'skip') => void;
@@ -91,6 +91,13 @@ function clampRate(speed: number | undefined): number {
   return Math.min(2, Math.max(0.25, speed ?? 1));
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// Light unsharp mask: blur radius 0.6 px, amount 0.8 (1.8 * src - 0.8 * blur).
+// Runs far faster than feConvolveMatrix on software-rendered browsers.
+const UNSHARP_SVG =
+  '<feGaussianBlur in="SourceGraphic" stdDeviation="0.6" result="ccBlur"/>' +
+  '<feComposite in="SourceGraphic" in2="ccBlur" operator="arithmetic" k1="0" k2="1.8" k3="-0.8" k4="0"/>';
+
 const DEFAULT_EFFECT_DURATION: Record<ShotEffect['kind'], number> = {
   'impact-flash': 0.3,
   'speed-lines': 1.0,
@@ -125,6 +132,20 @@ export class ClashClipPlayer implements ClashClipHandle {
   private dpr = 1;
   private grainTile: HTMLCanvasElement | null = null;
   private grainPattern: CanvasPattern | null = null;
+  private readonly lumaCanvas: HTMLCanvasElement;
+  private readonly lumaCtx: CanvasRenderingContext2D | null;
+  private readonly patchCanvas: HTMLCanvasElement;
+  private frameLuma = 0.5;
+  private lastLumaAt = -1;
+  private coverX = 0;
+  private coverY = 0;
+  private coverW = 1;
+  private coverH = 1;
+  private camTx = 0;
+  private camTy = 0;
+  private camScale = 1;
+  private camRot = 0;
+  private readonly patchDrawList: { patch: BlurPatch; alpha: number }[] = [];
 
   private playing = false;
   private done = false;
@@ -175,6 +196,11 @@ export class ClashClipPlayer implements ClashClipHandle {
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('clip overlay canvas unavailable');
     this.ctx = ctx;
+    this.lumaCanvas = document.createElement('canvas');
+    this.lumaCanvas.width = 32;
+    this.lumaCanvas.height = 18;
+    this.lumaCtx = this.lumaCanvas.getContext('2d', { willReadFrequently: true });
+    this.patchCanvas = document.createElement('canvas');
 
     this.vignette = makeEl('div', 'cc-vignette');
     this.titlesLayer = makeEl('div', 'cc-titles');
@@ -187,10 +213,11 @@ export class ClashClipPlayer implements ClashClipHandle {
       this.stage,
       this.canvas,
       this.vignette,
-      this.titlesLayer,
       this.flash,
       this.black,
-      this.fade
+      this.titlesLayer,
+      this.fade,
+      this.createFilterDefs()
     );
     container.appendChild(this.root);
 
@@ -243,6 +270,8 @@ export class ClashClipPlayer implements ClashClipHandle {
     this.currentLayer = 0;
     this.boundaryWaiting = false;
     this.nextPrepared = false;
+    this.lastLumaAt = -1;
+    this.frameLuma = 0.5;
 
     const first = CLASH_CLIP_TIMELINE[0];
     this.layers[0].layer.classList.add('is-active');
@@ -333,6 +362,8 @@ export class ClashClipPlayer implements ClashClipHandle {
     }
     if (this.disposed) throw new Error('disposed');
     video.pause();
+    video.style.filter = this.videoFilter(shot);
+    video.style.transform = shot.zoom && shot.zoom !== 1 ? `scale(${shot.zoom})` : '';
   }
 
   private kickPreload(index: number): void {
@@ -589,6 +620,49 @@ export class ClashClipPlayer implements ClashClipHandle {
 
   // ------------------------------------------------------------------ visuals
 
+  /** CSS filter chain for the video layer. Sharpening + contrast only on the high profile. */
+  private videoFilter(shot: ClipShot): string {
+    const parts: string[] = [];
+    if (!this.low) parts.push('url(#cc-unsharp)');
+    if (shot.grade === 'warm') {
+      parts.push('sepia(0.68)', 'saturate(2.25)', 'contrast(1.3)', 'hue-rotate(-8deg)');
+    } else if (!this.low) {
+      parts.push('contrast(1.05)', 'saturate(1.04)');
+    }
+    return parts.length ? parts.join(' ') : 'none';
+  }
+
+  private createFilterDefs(): SVGSVGElement {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'cc-defs');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.innerHTML = `<defs><filter id="cc-unsharp" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">${UNSHARP_SVG}</filter></defs>`;
+    return svg;
+  }
+
+  /** Mean luma (0..1) of the current video frame, sampled a few times a second. */
+  private sampleLuma(T: number): void {
+    if (T - this.lastLumaAt < 0.09) return;
+    this.lastLumaAt = T;
+    const ctx = this.lumaCtx;
+    const { video } = this.layers[this.currentLayer];
+    if (!ctx || video.readyState < 2 || video.videoWidth === 0) return;
+    try {
+      ctx.drawImage(video, 0, 0, this.lumaCanvas.width, this.lumaCanvas.height);
+      const data = ctx.getImageData(0, 0, this.lumaCanvas.width, this.lumaCanvas.height).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      }
+      this.frameLuma = sum / ((data.length / 4) * 255);
+    } catch {
+      /* keep the previous sample */
+    }
+  }
+
   private resize(): void {
     const w = Math.max(1, this.root.clientWidth || window.innerWidth || 1);
     const h = Math.max(1, this.root.clientHeight || window.innerHeight || 1);
@@ -600,6 +674,18 @@ export class ClashClipPlayer implements ClashClipHandle {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     this.grainPattern = null;
+    // object-fit: cover mapping of the 16:9 video frame (used by the blur patches).
+    const aspect = 16 / 9;
+    let bw = w;
+    let bh = w / aspect;
+    if (bh < h) {
+      bh = h;
+      bw = h * aspect;
+    }
+    this.coverW = bw;
+    this.coverH = bh;
+    this.coverX = (w - bw) / 2;
+    this.coverY = (h - bh) / 2;
     if (this.playing) this.updateDom();
   }
 
@@ -635,6 +721,25 @@ export class ClashClipPlayer implements ClashClipHandle {
       rot += Math.sin(dt * 57 + i) * s.strength * k * k * 0.45;
     }
     this.stage.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${rot.toFixed(3)}deg)`;
+    this.camTx = tx;
+    this.camTy = ty;
+    this.camScale = scale;
+    this.camRot = rot;
+
+    // Branding masks: fade each ellipse in/out around its source-time window.
+    const sourceT = shot.in + Math.max(0, T - shot.start) * (shot.speed ?? 1);
+    this.patchDrawList.length = 0;
+    for (const patch of shot.blurPatch ?? []) {
+      let a = 1;
+      if (patch.from !== undefined) {
+        a = Math.min(a, smooth(patch.from - 0.06, patch.from + 0.06, sourceT));
+      }
+      if (patch.to !== undefined) {
+        a = Math.min(a, 1 - smooth(patch.to - 0.06, patch.to + 0.06, sourceT));
+      }
+      const op = a <= 0.004 ? 0 : clamp01(a * (patch.strength ?? 1));
+      if (op > 0) this.patchDrawList.push({ patch, alpha: op });
+    }
 
     const overlays = shot.overlays ?? ['grain', 'vignette'];
     const grain = overlays.includes('grain');
@@ -664,12 +769,19 @@ export class ClashClipPlayer implements ClashClipHandle {
       const s = CLASH_CLIP_TIMELINE[i];
       if (s.cut !== 'black') continue;
       const dt = T - s.start;
-      if (dt < -0.07 || dt > 0.28) continue;
-      const a = dt < 0.02 ? Math.min(1, (dt + 0.07) / 0.07) : Math.max(0, 1 - (dt - 0.02) / 0.26);
+      const hold = Math.max(0, s.cutHold ?? 0);
+      if (dt < -0.07 || dt > hold + 0.3) continue;
+      const a =
+        dt < 0.02
+          ? Math.min(1, (dt + 0.07) / 0.07)
+          : dt < hold + 0.02
+            ? 1
+            : Math.max(0, 1 - (dt - hold - 0.02) / 0.28);
       if (a > blackA) blackA = a;
     }
     this.black.style.opacity = blackA.toFixed(3);
 
+    this.sampleLuma(T);
     this.drawFx(T, grain);
     this.updateTitles(T);
   }
@@ -697,6 +809,10 @@ export class ClashClipPlayer implements ClashClipHandle {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    // Branding masks sit under the effects: feathered, blurred and darkened ellipses
+    // over the live video frame (canvas filter, no backdrop-filter mask bugs).
+    this.drawBlurPatches(w, h);
+
     // Film grain (overlay blend, 24 fps boil).
     if (grain) {
       if (!this.grainTile) this.buildGrainTile();
@@ -709,7 +825,7 @@ export class ClashClipPlayer implements ClashClipHandle {
           const oy = Math.floor(hash(gi * 2.9 + 3) * 128);
           ctx.save();
           ctx.globalCompositeOperation = 'overlay';
-          ctx.globalAlpha = this.low ? 0.06 : 0.13;
+          ctx.globalAlpha = this.low ? 0.035 : 0.06;
           ctx.translate(-ox, -oy);
           ctx.fillStyle = pat;
           ctx.fillRect(ox, oy, w, h);
@@ -743,11 +859,133 @@ export class ClashClipPlayer implements ClashClipHandle {
       } else {
         const red = fx.kind === 'red-streaks';
         const strength = fx.strength ?? 0.6;
-        const env = smooth(0, 0.12, u) * (1 - smooth(0.68, 1, u)) * strength;
+        let env = smooth(0, 0.12, u) * (1 - smooth(0.68, 1, u)) * strength;
+        // Black ink stays off white/bright frames (white flashes, washed-out skies).
+        if (!red) env *= 1 - smooth(0.52, 0.7, this.frameLuma);
         if (env <= 0.01) continue;
         this.drawStreaks(ctx, w, h, fx, env, red, T);
       }
     }
+  }
+
+  private drawBlurPatches(w: number, h: number): void {
+    if (this.patchDrawList.length === 0) return;
+    const { video } = this.layers[this.currentLayer];
+    if (video.readyState < 2 || video.videoWidth === 0) return;
+    const ctx = this.ctx;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const bx = this.coverX;
+    const by = this.coverY;
+    const bw = this.coverW;
+    const bh = this.coverH;
+    const blur = this.low ? 7.5 : 8.5;
+    const bright = 0.82;
+    const sat = 0.87;
+    const dark = 0.17;
+    const rs = this.low ? 0.5 : 1;
+    ctx.save();
+    // Mirror the camera transform on the stage so patches follow push/pan/shake.
+    ctx.translate(w / 2 + this.camTx, h / 2 + this.camTy);
+    ctx.rotate((this.camRot * Math.PI) / 180);
+    ctx.scale(this.camScale, this.camScale);
+    ctx.translate(-w / 2, -h / 2);
+    ctx.beginPath();
+    ctx.rect(bx, by, bw, bh);
+    ctx.clip();
+    for (const { patch: p, alpha } of this.patchDrawList) {
+      const rx = bx + p.x * bw;
+      const ry = by + p.y * bh;
+      const rw = p.w * bw;
+      const rh = p.h * bh;
+      if (rw < 2 || rh < 2) continue;
+      const pad = Math.ceil(blur * 2.4);
+      const cw = Math.max(1, Math.ceil((rw + 2 * pad) * rs));
+      const ch = Math.max(1, Math.ceil((rh + 2 * pad) * rs));
+      const tmp = this.patchCanvas;
+      if (tmp.width < cw) tmp.width = cw;
+      if (tmp.height < ch) tmp.height = ch;
+      const tc = tmp.getContext('2d');
+      if (!tc) continue;
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      tc.clearRect(0, 0, cw, ch);
+      tc.save();
+      tc.scale(rs, rs);
+      // Source rectangle in video pixels for the padded patch box, clamped to the frame.
+      let sx = ((rx - pad - bx) / bw) * vw;
+      let sy = ((ry - pad - by) / bh) * vh;
+      let sw = ((rw + 2 * pad) / bw) * vw;
+      let sh = ((rh + 2 * pad) / bh) * vh;
+      const dx = 0;
+      let dy = 0;
+      let dw = rw + 2 * pad;
+      let dh = rh + 2 * pad;
+      let ddx = dx;
+      if (sx < 0) {
+        const k = -sx;
+        sx = 0;
+        ddx += (k / sw) * dw;
+        dw -= (k / sw) * dw;
+      }
+      if (sy < 0) {
+        const k = -sy;
+        sy = 0;
+        dy += (k / sh) * dh;
+        dh -= (k / sh) * dh;
+      }
+      if (sx + sw > vw) {
+        const cut = ((sx + sw - vw) / sw) * dw;
+        sw = vw - sx;
+        dw -= cut;
+      }
+      if (sy + sh > vh) {
+        const cut = ((sy + sh - vh) / sh) * dh;
+        sh = vh - sy;
+        dh -= cut;
+      }
+      if (sw > 0 && sh > 0 && dw > 0 && dh > 0) {
+        tc.filter = `blur(${blur}px) brightness(${bright}) saturate(${sat})`;
+        tc.drawImage(video, sx, sy, sw, sh, ddx, dy, dw, dh);
+      }
+      tc.filter = 'none';
+      const cx = pad + rw / 2;
+      const cy = pad + rh / 2;
+      // Gentle darkening inside the ellipse (only where blurred pixels exist).
+      tc.globalCompositeOperation = 'source-atop';
+      tc.save();
+      tc.translate(cx, cy);
+      tc.scale(rw / 2, rh / 2);
+      const g = tc.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(5,3,10,${dark})`);
+      g.addColorStop(0.5, `rgba(5,3,10,${dark * 0.85})`);
+      g.addColorStop(1, 'rgba(5,3,10,0)');
+      tc.fillStyle = g;
+      tc.beginPath();
+      tc.arc(0, 0, 1, 0, Math.PI * 2);
+      tc.fill();
+      tc.restore();
+      // Feathered elliptical alpha mask.
+      tc.globalCompositeOperation = 'destination-in';
+      tc.save();
+      tc.translate(cx, cy);
+      tc.scale(rw / 2, rh / 2);
+      const m = tc.createRadialGradient(0, 0, 0, 0, 0, 1);
+      m.addColorStop(0, 'rgba(0,0,0,1)');
+      m.addColorStop(0.5, 'rgba(0,0,0,1)');
+      m.addColorStop(0.7, 'rgba(0,0,0,0.85)');
+      m.addColorStop(0.86, 'rgba(0,0,0,0.4)');
+      m.addColorStop(1, 'rgba(0,0,0,0)');
+      tc.fillStyle = m;
+      tc.beginPath();
+      tc.arc(0, 0, 1, 0, Math.PI * 2);
+      tc.fill();
+      tc.restore();
+      tc.globalCompositeOperation = 'source-over';
+      tc.restore();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(tmp, 0, 0, cw, ch, rx - pad, ry - pad, rw + 2 * pad, rh + 2 * pad);
+    }
+    ctx.restore();
   }
 
   private drawSpeedLines(
@@ -817,46 +1055,130 @@ export class ClashClipPlayer implements ClashClipHandle {
     T: number
   ): void {
     const boil = Math.floor(T * 24);
-    const n = red ? (this.low ? 9 : 15) : this.low ? 8 : 13;
+    const n = this.low ? 6 : 9;
     ctx.save();
     ctx.globalCompositeOperation = red ? 'lighter' : 'source-over';
-    ctx.lineCap = 'round';
     for (let i = 0; i < n; i++) {
       const h1 = hash(i * 4.7 + fx.seed * 9.1);
       const h2 = hash(i * 7.9 + fx.seed * 3.3 + boil * 0.19);
       const h3 = hash(i * 2.3 + fx.seed * 5.7);
-      const speed = 1.1 + h1 * 1.4;
-      const phase = (((T - fx.t0) * speed * 0.42 + h3) % 1.35) - 0.15;
-      const diag = (h2 > 0.5 ? 1 : -1) * (0.25 + h1 * 0.22);
-      const len = (0.28 + h3 * 0.4) * w;
+      const h4 = hash(i * 6.1 + fx.seed * 2.9);
+      const speed = 1.1 + h1 * 1.3;
+      const phase = (((T - fx.t0) * speed * 0.4 + h3) % 1.35) - 0.15;
+      const diag = (h2 > 0.5 ? 1 : -1) * (0.22 + h1 * 0.26);
+      const len = (0.24 + h3 * 0.36) * w;
       const x0 = phase * w;
-      const y0 = (h2 * 1.4 - 0.2) * h;
+      const y0 = (h4 * 1.4 - 0.2) * h;
       const x1 = x0 + len;
       const y1 = y0 - len * diag;
-      const alpha = clamp01(env * (0.5 + h3 * 0.5));
+      const curve = (h4 - 0.5) * len * 0.35;
+      const width = red ? 16 + h1 * 30 : 18 + h1 * 44;
+      const alpha = clamp01(env * (0.52 + h3 * 0.48));
       if (red) {
-        ctx.strokeStyle = `rgba(255,52,40,${(alpha * 0.5).toFixed(3)})`;
-        ctx.lineWidth = 10 + h1 * 18;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(255,214,196,${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.5 + h3 * 2.5;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
+        this.inkStroke(
+          ctx,
+          x0,
+          y0,
+          x1,
+          y1,
+          curve,
+          width * 2.0,
+          alpha * 0.18,
+          '255,44,28',
+          width * 0.3
+        );
+        this.inkStroke(
+          ctx,
+          x0,
+          y0,
+          x1,
+          y1,
+          curve,
+          width * 1.05,
+          alpha * 0.5,
+          '255,72,38',
+          width * 0.12
+        );
+        this.inkStroke(ctx, x0, y0, x1, y1, curve, width * 0.3, alpha * 0.9, '255,226,196', 0);
       } else {
-        ctx.strokeStyle = `rgba(4,2,7,${(alpha * 0.85).toFixed(3)})`;
-        ctx.lineWidth = 12 + h1 * 34;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
+        this.inkStroke(
+          ctx,
+          x0,
+          y0,
+          x1,
+          y1,
+          curve,
+          width * 1.9,
+          alpha * 0.22,
+          '10,5,14',
+          width * 0.3
+        );
+        this.inkStroke(ctx, x0, y0, x1, y1, curve, width, alpha * 0.5, '7,3,10', width * 0.12);
+        this.inkStroke(ctx, x0, y0, x1, y1, curve, width * 0.42, alpha * 0.6, '4,2,7', 0);
       }
     }
     ctx.restore();
+  }
+
+  /** Tapered brush stroke: curved centreline, pointed ends, feathered outer pass. */
+  private inkStroke(
+    ctx: CanvasRenderingContext2D,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    curve: number,
+    width: number,
+    alpha: number,
+    rgb: string,
+    blur: number
+  ): void {
+    if (alpha <= 0.003 || width <= 0.2) return;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const cx = (x0 + x1) / 2 + nx * curve;
+    const cy = (y0 + y1) / 2 + ny * curve;
+    const steps = 16;
+    const left: [number, number][] = [];
+    const right: [number, number][] = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+      const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+      let tx = 2 * mt * (cx - x0) + 2 * t * (x1 - cx);
+      let ty = 2 * mt * (cy - y0) + 2 * t * (y1 - cy);
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl;
+      ty /= tl;
+      // Quick swell, long taper, pointed ends: brush pressure profile.
+      const prof =
+        Math.pow(Math.sin(Math.PI * t), 0.62) *
+        (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, t * 1.25)));
+      const half = width * 0.5 * prof;
+      left.push([px - ty * half, py + tx * half]);
+      right.push([px + ty * half, py - tx * half]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(left[0][0], left[0][1]);
+    for (let i = 1; i < left.length; i++) ctx.lineTo(left[i][0], left[i][1]);
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath();
+    const fill = `rgba(${rgb},${clamp01(alpha).toFixed(3)})`;
+    if (blur > 0) {
+      ctx.save();
+      ctx.shadowColor = fill;
+      ctx.shadowBlur = blur;
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
   }
 
   private createTitleNode(card: TimedTitle): TitleNode {

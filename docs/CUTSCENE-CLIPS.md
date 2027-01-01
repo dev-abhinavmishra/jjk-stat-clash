@@ -17,14 +17,16 @@ Not used: Crunchyroll "Black Flash!" (`oX4TFLIxWNU`, has a TOHO logo watermark a
 
 ## Clips
 
-| File                       | Source and in-out  | Length | What happens                                                                                                                             |
-| -------------------------- | ------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `01_duel_clash_start.mp4`  | A 1:41.5 to 1:57.0 | 15.5 s | Gojo blue cursed-energy fists, wide street stand-off, both dash in, red fist clash, aerial run, a glimpse of the void clash, Gojo's eye. |
-| `02_duel_red_slash.mp4`    | A 1:57.0 to 2:17.0 | 20.0 s | Red-tinted Sukuna counter slashes, rubble and debris, flip through the air, white slash burst, dark slash burst, Gojo looking up.        |
-| `03_duel_street.mp4`       | A 2:17.0 to 2:43.0 | 26.0 s | Street dash and chase, close clashes, Sukuna grin, blue hit, white and red bursts, fists meet, purple aura starts.                       |
-| `04_duel_impact_flash.mp4` | A 2:43.0 to 2:57.0 | 14.0 s | White impact frames and black silhouettes, blue eye close-up, blue-white flashes, blue domain shapes, Sukuna hand close-up.              |
-| `05_duel_purple.mp4`       | A 2:57.0 to 3:16.0 | 19.0 s | Purple cursed energy, glowing purple orb, Gojo with bright eyes, purple lightning. Good for the Domain Expansion beat.                   |
-| `06_domain_clash_mono.mp4` | B 0:00 to 0:13.2   | 13.2 s | Monochrome domain clash: ruined city, Malevolent Shrine, Gojo and Sukuna inside their domains. No subtitles or logos.                    |
+| File                       | Size                   | Source and in-out  | Length | What happens                                                                                                                             |
+| -------------------------- | ---------------------- | ------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `01_duel_clash_start.mp4`  | 2,591,258 B (2.47 MiB) | A 1:41.5 to 1:57.0 | 15.5 s | Gojo blue cursed-energy fists, wide street stand-off, both dash in, red fist clash, aerial run, a glimpse of the void clash, Gojo's eye. |
+| `02_duel_red_slash.mp4`    | 3,340,049 B (3.19 MiB) | A 1:57.0 to 2:17.0 | 20.0 s | Red-tinted Sukuna counter slashes, rubble and debris, flip through the air, white slash burst, dark slash burst, Gojo looking up.        |
+| `03_duel_street.mp4`       | 3,901,611 B (3.72 MiB) | A 2:17.0 to 2:43.0 | 26.0 s | Street dash and chase, close clashes, Sukuna grin, blue hit, white and red bursts, fists meet, purple aura starts.                       |
+| `04_duel_impact_flash.mp4` | 2,259,033 B (2.15 MiB) | A 2:43.0 to 2:57.0 | 14.0 s | White impact frames and black silhouettes, blue eye close-up, blue-white flashes, blue domain shapes, Sukuna hand close-up.              |
+| `05_duel_purple.mp4`       | 2,729,870 B (2.60 MiB) | A 2:57.0 to 3:16.0 | 19.0 s | Purple cursed energy, glowing purple orb, Gojo with bright eyes, purple lightning. Good for the Domain Expansion beat.                   |
+| `06_domain_clash_mono.mp4` | 2,834,417 B (2.70 MiB) | B 0:00 to 0:13.2   | 13.2 s | Monochrome domain clash: ruined city, Malevolent Shrine, Gojo and Sukuna inside their domains. No subtitles or logos.                    |
+
+All six clips total 17,656,238 B (16.84 MiB). Clips 04 and 05 were re-cut in `e7c4a02` (2026-12-31) to remove the baked-in letterbox bars and both are smaller than before. Clip 05 is now clean full-bleed 960x540. Clip 04 is still full-bleed only from 0 to about 6.0 s; from about 6.0 s to the end it still has 32 px baked black bars top and bottom (top/bottom 16-row strip luma = 16 from t = 6 s onward), so shot 7 crops them in the player with `zoom: 1.135`.
 
 ## Notes for the player
 
@@ -102,3 +104,68 @@ Skipped source footage: clip 02 2.04-2.25 s (dark frames), clip 03 4.5-4.6 / 5.1
 - Shot 5 opens on a dark storefront frame (FamilyMart sign clearly readable); real-world FamilyMart branding is visible in clip 03 and in clip 01 (`still-01`). Copyright/trademark risk stays with the source choice.
 - Some shots keep the source's own camera move under the added push/pan/shake, so the frame drifts more than the 3D duel did.
 - During the first ~0.7 s of gate loading the skip button is unstyled (clips.css not fetched yet); it picks up `.cc-skip-btn` as soon as the module lands.
+
+## Round 18 clip cutscene fixes
+
+The Round 17 big-screen issues fixed in the player and shot list. Code: `src/cutscenes/clips/` and the always-loaded `.cc-skip-btn` block in `src/index.css`.
+
+### Source re-cut (`e7c4a02`)
+
+- Clips 04 and 05 are re-cut, smaller (sizes in the Clips table above) and still 14.0 s / 19.0 s long, so the clip-level in/out points still line up. Boundary frames checked: clip 04 6.30 s is the blue eye close-up and 10.10 s is the blue energy burst; clip 05 0.25 s opens the blue/red orb clash, 3.75 s is the purple clash burst, 8.00 s is Gojo's lightning-eyed close-up, 13.00 s ends the lightning close-up run, 13.82 s is Gojo's lightning close-up, 15.45 s is Sukuna's chin as the clip ends.
+- Clip 05 is clean 960x540 full-bleed. Clip 04 is full-bleed for the first ~6 s, then still carries 32 px baked bars top and bottom for the rest of the clip. Shot 7 (`impact-flash`, 6.30-10.10 s) sits inside the barred part, so `ClipShot.zoom = 1.135` on that shot (1.135 = 540 / 476, the clean height) scales the video layer to crop the bars. `cropdetect` over the whole clip reports 960:540 because the first 6 s have no bars; the bars only show from ~6.0 s.
+
+### Shot list (Round 18)
+
+13 shots, 36.096 s total. Changes from Round 17: clip 06 is cut down to 5.825 s across 3 shots (shots 10, 12, 13) and graded warm; clip 05 adds `domain-clash-hollow` (shot 11) to carry the hollow purple beat; `blurPatch` added to shots 1 and 5; `zoom: 1.135` on shot 7.
+
+| #   | Shot id               | Beat              | Clip                       | In (s) | Out (s) | Speed | Cut         | Timeline    | Round 18                                                                                   |
+| --- | --------------------- | ----------------- | -------------------------- | ------ | ------- | ----- | ----------- | ----------- | ------------------------------------------------------------------------------------------ |
+| 1   | `clash-start-open`    | clash start       | `01_duel_clash_start.mp4`  | 0.00   | 2.30    | 1.0   | hard (open) | 0.00-2.30   | 8 `blurPatch` ellipses over the storefront signs                                           |
+| 2   | `clash-start-faceoff` | clash start       | `01_duel_clash_start.mp4`  | 5.80   | 8.42    | 0.85  | white flash | 2.30-5.38   | ink title `渋谷事変 SHIBUYA INCIDENT - NIGHT`                                              |
+| 3   | `red-slash-1`         | red slash counter | `02_duel_red_slash.mp4`    | 0.85   | 1.95    | 1.0   | black       | 5.38-6.48   | -                                                                                          |
+| 4   | `red-slash-2`         | red slash counter | `02_duel_red_slash.mp4`    | 2.33   | 3.95    | 1.0   | white flash | 6.48-8.10   | -                                                                                          |
+| 5   | `street-1`            | street fight      | `03_duel_street.mp4`       | 5.35   | 9.90    | 1.0   | hard        | 8.10-12.65  | 20 `blurPatch` ellipses over the storefront signs (windows 6.14-9.9 s)                     |
+| 6   | `street-2`            | street fight      | `03_duel_street.mp4`       | 13.55  | 16.85   | 1.0   | white flash | 12.65-15.95 | -                                                                                          |
+| 7   | `impact-flash`        | impact flash      | `04_duel_impact_flash.mp4` | 6.30   | 10.10   | 1.0   | white flash | 15.95-19.75 | `zoom: 1.135` crops clip 04's residual 32 px baked bars                                    |
+| 8   | `purple-domain-1`     | purple domain     | `05_duel_purple.mp4`       | 0.25   | 3.75    | 0.9   | white flash | 19.75-23.64 | ink title `領域展開 DOMAIN EXPANSION`                                                      |
+| 9   | `purple-domain-2`     | purple domain     | `05_duel_purple.mp4`       | 8.00   | 13.00   | 1.0   | hard        | 23.64-28.64 | ink title `無量空処`, red ink streaks                                                      |
+| 10  | `domain-clash-shrine` | domain clash      | `06_domain_clash_mono.mp4` | 2.05   | 4.40    | 1.0   | black       | 28.64-30.99 | `cutHold: 0.14`, `grade: warm`, ink title `伏魔御廚子 MALEVOLENT SHRINE` on the black hold |
+| 11  | `domain-clash-hollow` | domain clash      | `05_duel_purple.mp4`       | 13.82  | 15.45   | 1.0   | white flash | 30.99-32.62 | new shot; brush title `茈 HOLLOW PURPLE` mid-right                                         |
+| 12  | `domain-clash-seals`  | domain clash      | `06_domain_clash_mono.mp4` | 9.90   | 11.90   | 1.0   | white flash | 32.62-34.62 | `grade: warm`, slam title `拮抗 DOMAIN CLASH` top                                          |
+| 13  | `domain-clash-end`    | domain clash      | `06_domain_clash_mono.mp4` | 11.98  | 13.16   | 0.8   | white flash | 34.62-36.10 | `grade: warm`, titles `決着 THE CLASH ENDS` + `勝者 五条 悟 WINNER - GOJO SATORU`          |
+
+### What each fix does now
+
+1. **Clip 06 style break.** Clip 06 is cut from 38.7 s of source across three long shots to 5.825 s across three short shots (shots 10, 12, 13: 2.35 s + 2.00 s + 1.48 s). Clip 05 shot 11 (`domain-clash-hollow`, 1.63 s) carries the hollow purple beat inside the domain clash, so clip 06 now reads as a short warm-toned domain cutaway instead of a second film. All three clip 06 shots use `grade: 'warm'`: `sepia(0.68) saturate(2.25) contrast(1.3) hue-rotate(-8deg)` on the video layer, which turns the monochrome source amber/gold with deeper contrast and saturation. Shot 10 cuts on black with `cutHold: 0.14` (about 4 frames of black) and the ink title `伏魔御廚子 MALEVOLENT SHRINE` assembles on the black hold (title starts 0.03 s into the shot, lasts 1.5 s), then the graded city fades up under it. Titles now sit above the flash/black mask layers, so the title card draws over the black hold instead of being hidden by it.
+2. **Grain and streaks.** Film grain dropped from 0.13 to 0.06 on wide shots in the high profile (0.035 in the low-end profile). Black streaks are no longer flat translucent bars: each is drawn as a tapered, layered ink stroke (`inkStroke`) with soft edges and a pressure-style taper; red strokes use additive blending (`lighter`). An 18-row luma sample of the current frame gates streak opacity with `1 - smooth(0.52, 0.70, luma)`, so both black and red streaks stay off white/bright frames (white flash cuts, the cream title cards, clip 06's white bursts) and only draw on dark/mid-tone frames.
+3. **Real-world branding.** New shot-list option `blurPatch?: BlurPatch[]` (`{ x, y, w, h, feather?, from?, to? }`, normalized source-clip coordinates, overlap past frame edges allowed, time windows in source-clip seconds). It is drawn on the 2D canvas (`drawBlurPatches`), not with CSS `backdrop-filter` (tested in Chromium: masks do not feather `backdrop-filter`, giving hard rectangles). For each active patch the current frame is drawn into a padded temp canvas at reduced resolution with `ctx.filter = blur(8.5px) brightness(0.82) saturate(0.87)`, darkened with a radial gradient, cut to a feathered ellipse with `destination-in`, and composited back through the camera transform. Shot 1 uses 8 patches across the opening (windows 0-1.84 s) and shot 5 uses 20 patches across the street beat (windows 6.14-9.9 s), following the source cuts. The FamilyMart sign text is unreadable in both clips; the patches read as soft out-of-focus depth blobs, not boxes. The temporary DOM/CSS patch boxes were removed.
+4. **Softness on big screens.** High profile only: the video layer filter is `url(#cc-unsharp) contrast(1.05) saturate(1.04)`, where `#cc-unsharp` is a light unsharp mask: `feGaussianBlur stdDeviation="0.6"` plus `feComposite operator="arithmetic" k2="1.8" k3="-0.8"` (`1.8 * source - 0.8 * blur`). It was first built with `feConvolveMatrix`, but a 3x3 convolution ran at ~21 fps in software-rendered Chromium (measured rAF over 3 s) vs ~60 fps for the blur + arithmetic unsharp mask, so the blur version replaced it. Low-end profile (`isLowEndDevice()`) skips the unsharp filter and the base `contrast`/`saturate` lift, and drops grain to 0.035, so phones do not pay for the sharpening. Warm-graded shots still get the warm filter in low profile, without the unsharp filter.
+5. **Skip button flash.** The `.cc-skip-btn` critical style (fixed position, mono font, border, background, padding, letter-spacing, hover) moved from lazy `src/cutscenes/clips/clips.css` into always-loaded `src/index.css`. Verified in the live gate: at the first poll where the gate Skip button existed (gate at 0.757 s after Finish Draft), `getComputedStyle` already returned `1px rgba(255, 255, 255, 0.55)` border, `rgba(4, 5, 10, 0.66)` background, JetBrains Mono, `10px 18px 10px 22px` padding, `3.36px` letter-spacing, and the `.cc-skip-btn` rule was present in loaded stylesheets. It is styled from the first painted frame now.
+6. **Clean phone title still.** Phone run at 390x844 (mobile emulation), draft flow played to the gate, captured after the cut into shot 2 had settled: `phone-title-390.png` shows the ink title `渋谷事変 SHIBUYA INCIDENT - NIGHT` fully assembled and sharp at 390 px, bottom bar readable, and the blurred storefronts behind. No wipe, flash or transition frame in the still.
+
+### Verification (2026-12-31, Chromium on `/play/local`)
+
+- `npx tsc --noEmit`, `npx vitest run` (11 files, 77 tests) and `npm run build` pass.
+- Live run: gate Skip styled at 0.757 s; playback started; shot changes observed at 0.02, 2.40, 5.45, 6.70, 8.24, 12.60, 15.99, 19.82, 23.59, 28.75, 31.39, 32.67, 34.72 s (shot-list timeline plus short preload holds), free-running page rAF ~40 fps, total playback 36.21 s vs 36.096 s timeline. One ~0.4 s preload hold at the cut into shot 11 (`domain-clash-hollow`, clip 05 on the layer that had clip 06) shows as a brief hold on the last graded clip 06 city frame before the purple cut; no skipped shots.
+- Recording: 682 screencast frames selected over 36.13 s (median gap 0.05 s, max 0.30 s), encoded to `docs/cutscene-review/round18/clip-cutscene.mp4`: 960x540, H.264 yuv420p, 30 fps, silent, 36.20 s, 6.59 MB (`-preset slow -crf 25 -movflags +faststart`).
+- `blackdetect=d=0.08:pix_th=0.10` on the recording reports only three dark stretches: 0.000-0.367 s (opening fade-in from black), 5.533-5.633 s (0.10 s, the fast black dip cut into shot 3), and 28.800-28.933 s (0.133 s, the deliberate `cutHold` black card into shot 10 with the title assembling on it). No other dark frames at any cut; no black gaps.
+- `freezedetect=n=0.004:d=0.3` reports five 0.3 s near-static stretches (2.37-2.67, 11.67-11.97, 18.27-18.57, 23.47-23.77, 30.07-30.37 s) on low-motion frames, matching the 0.05 s median screencast gap; no longer freezes.
+
+### Review artifacts (Round 18)
+
+- `docs/cutscene-review/round18/clip-cutscene.mp4`: 960x540, H.264 yuv420p, 30 fps, silent, 36.20 s, 6.59 MB. Full playthrough from the running player on `/play/local`, CDP screencast trimmed to the cutscene, encoded CRF 25.
+- `docs/cutscene-review/round18/still-01..13-*.jpg`: one frame per shot extracted from the recording at 0.90, 3.30, 5.95, 7.25, 10.60, 13.60, 17.00, 21.80, 26.00, 29.35, 31.55, 33.30, 35.30 s (960x540).
+- `docs/cutscene-review/round18/transition-clip06-black-title.jpg`: frame at 28.95 s, the ink title `伏魔御廚子 MALEVOLENT SHRINE` assembling on the black hold before the graded city fades up.
+- `docs/cutscene-review/round18/phone-title-390.png`: 390x844 phone screenshot of the title after the wipe settles.
+- Round 17 artifacts in `docs/cutscene-review/round17/` are unchanged.
+
+### Still wrong after Round 18
+
+- Clip 04 still has the 32 px baked black bars from about 6.0 s to the end, so shot 7 relies on `zoom: 1.135` to crop them. That upscales the 960x476 picture area by 13.5% and costs some sharpness. A proper re-cut of clip 04 (0-14 s) should remove the bars and let the zoom be dropped.
+- Source is still 960x540 H.264. The unsharp mask and contrast lift make edges hold up better at 1080p/1440p, but they cannot add detail: soft source edges and motion smear remain, and the 13.5% zoom on shot 7 makes that shot a bit softer.
+- Clip 06 is still an AI-made cinematic and still looks simpler and softer than the fan animation even after the warm grade; the grade makes the cut read as a deliberate golden domain interlude, but the amber look differs from clip 05's purple/blue.
+- Clip 02's close-up grin (shots 4) is still off-model, and clip 06's Sukuna render still shifts between shots 12 and 13.
+- The blur patches are feathered ellipses placed by source time windows. They hide the FamilyMart text, but in a few frames the ellipse edge softens a character edge too (Sukuna's sleeve in shot 1, the kicking leg in shot 5). They read as depth of field/motion blur, though; if clips 01 or 03 are re-cut, the patch windows must be retimed.
+- Shot 11 has a ~0.4 s preload hold on the previous shot's last frame before the cut (visible as a brief stillness on the graded city). Pre-warming both layers with clip 05 earlier would remove it.
+- The recording itself captured at ~20 fps in the cloud VM (median 0.05 s between frames, max 0.30 s), so the 30 fps mp4 has some duplicated frames. The player itself ran at ~40 fps in-page (SVG unsharp mask is desktop-only; low-end profile skips it).
+- Source copyright/trademark risk stays with the source choice; the blur patches only hide the visible FamilyMart branding.

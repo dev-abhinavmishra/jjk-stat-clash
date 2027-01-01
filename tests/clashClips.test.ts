@@ -39,7 +39,7 @@ describe('clash clip shot list', () => {
   it('runs 30 to 40 seconds and uses all six clips', () => {
     expect(CLASH_CLIP_DURATION).toBeGreaterThanOrEqual(30);
     expect(CLASH_CLIP_DURATION).toBeLessThanOrEqual(40);
-    expect(CLASH_CLIP_SHOTS.length).toBe(12);
+    expect(CLASH_CLIP_SHOTS.length).toBe(13);
     const used = new Set(CLASH_CLIP_SHOTS.map((s) => s.clip));
     expect([...used].sort()).toEqual(manifest.clips.map((c) => c.file).sort());
     expect(used.size).toBe(6);
@@ -111,6 +111,62 @@ describe('clash clip shot list', () => {
     for (const shot of CLASH_CLIP_TIMELINE) {
       expect(CLASH_CLIP_SHOTS[shot.index].cue, shot.id).toBeDefined();
     }
+  });
+
+  it('keeps clip 06 to its graded best 5-6 seconds and gives the rest of the domain clash to clip 05', () => {
+    const domain06 = CLASH_CLIP_SHOTS.filter((s) => s.clip === '06_domain_clash_mono.mp4');
+    const total06 = domain06.reduce((sum, s) => sum + clipShotDuration(s), 0);
+    expect(total06).toBeGreaterThanOrEqual(5);
+    expect(total06).toBeLessThanOrEqual(6.001);
+    expect(
+      domain06.every((s) => s.grade === 'warm'),
+      'every clip 06 shot is colour-graded'
+    ).toBe(true);
+    const clash = CLASH_CLIP_SHOTS.filter((s) => s.beat === 'domain clash');
+    expect(clash.some((s) => s.clip === '05_duel_purple.mp4')).toBe(true);
+    const opening = clash[0];
+    expect(opening.clip).toBe('06_domain_clash_mono.mp4');
+    expect(opening.cut).toBe('black');
+    expect(opening.cutHold ?? 0).toBeGreaterThanOrEqual(0.08);
+    expect(opening.titles?.[0]?.at ?? 1).toBeLessThan(0.15);
+  });
+
+  it('keeps every blurPatch inside the frame and the shot source window', () => {
+    for (const shot of CLASH_CLIP_SHOTS) {
+      for (const p of shot.blurPatch ?? []) {
+        // Patches may overhang the frame edge so the feathered ellipse covers edge signs.
+        expect(p.x, shot.id).toBeGreaterThanOrEqual(-0.25);
+        expect(p.y, shot.id).toBeGreaterThanOrEqual(-0.25);
+        expect(p.w, shot.id).toBeGreaterThan(0);
+        expect(p.h, shot.id).toBeGreaterThan(0);
+        expect(p.w, shot.id).toBeLessThanOrEqual(1);
+        expect(p.h, shot.id).toBeLessThanOrEqual(1);
+        expect(p.x + p.w, shot.id).toBeLessThanOrEqual(1.25);
+        expect(p.y + p.h, shot.id).toBeLessThanOrEqual(1.25);
+        if (p.from !== undefined) {
+          expect(p.from, shot.id).toBeGreaterThanOrEqual(shot.in);
+          expect(p.from, shot.id).toBeLessThan(shot.out);
+        }
+        if (p.to !== undefined) {
+          expect(p.to, shot.id).toBeGreaterThan(shot.in);
+          expect(p.to, shot.id).toBeLessThanOrEqual(shot.out);
+        }
+        if (p.from !== undefined && p.to !== undefined) {
+          expect(p.to, shot.id).toBeGreaterThan(p.from);
+        }
+      }
+    }
+    const patched = CLASH_CLIP_SHOTS.filter((s) => (s.blurPatch ?? []).length > 0).map((s) => s.id);
+    expect(patched).toEqual(['clash-start-open', 'street-1']);
+  });
+
+  it('only uses centre zoom values that stay inside the frame', () => {
+    for (const shot of CLASH_CLIP_SHOTS) {
+      if (shot.zoom === undefined) continue;
+      expect(shot.zoom, shot.id).toBeGreaterThanOrEqual(1);
+      expect(shot.zoom, shot.id).toBeLessThanOrEqual(1.3);
+    }
+    expect(CLASH_CLIP_SHOTS.find((s) => s.id === 'impact-flash')?.zoom).toBeCloseTo(1.135, 3);
   });
 
   it('has contiguous timeline segments with no gaps', () => {
