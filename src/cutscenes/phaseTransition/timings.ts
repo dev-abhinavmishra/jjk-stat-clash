@@ -1,4 +1,4 @@
-import { PHASE_DURATIONS, getSwapBeat, type PhaseVariant } from './beats';
+import { PHASE_DURATIONS, PHASE_SHORT_DURATIONS, getSwapBeat, type PhaseVariant } from './beats';
 
 export type { PhaseVariant } from './beats';
 
@@ -15,6 +15,16 @@ export const PHASE_TIMINGS: Record<PhaseVariant, PhaseTiming> = {
   draft: { duration: PHASE_DURATIONS.draft, swapAt: getSwapBeat('draft').at },
   lottery: { duration: PHASE_DURATIONS.lottery, swapAt: getSwapBeat('lottery').at },
 };
+
+export const PHASE_SHORT_TIMINGS: Record<PhaseVariant, PhaseTiming> = {
+  seal: { duration: PHASE_SHORT_DURATIONS.seal, swapAt: getSwapBeat('seal', true).at },
+  draft: { duration: PHASE_SHORT_DURATIONS.draft, swapAt: getSwapBeat('draft', true).at },
+  lottery: { duration: PHASE_SHORT_DURATIONS.lottery, swapAt: getSwapBeat('lottery', true).at },
+};
+
+export function getPhaseTiming(variant: PhaseVariant, short = false): PhaseTiming {
+  return short ? PHASE_SHORT_TIMINGS[variant] : PHASE_TIMINGS[variant];
+}
 
 export function pickPhaseVariant(
   topKanji: string,

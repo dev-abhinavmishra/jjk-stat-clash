@@ -1,25 +1,20 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import type { CutsceneProps } from '../types';
-import type { CutsceneEngineCallbacks, CutsceneOverlayState } from '../core/engine';
+import type { CutsceneOverlayState } from '../core/engine';
 import { CutsceneStage } from '../core/CutsceneStage';
 import { playCutsceneCue } from '../core/audio';
 import {
-  PHASE_BEATS,
   beatAt,
   beatForStep,
   getSwapBeat,
+  phaseBeats,
   type PhaseBeat,
   type PhaseVariant,
 } from './beats';
-import { PHASE_TIMINGS } from './timings';
+import { getPhaseTiming } from './timings';
 import { PHASE_PRESETS } from './presets';
-import { SealOverlay } from './overlays/SealOverlay';
-import { DraftOverlay } from './overlays/DraftOverlay';
-import { LotteryOverlay } from './overlays/LotteryOverlay';
-import type { PhaseOverlayProps } from './overlays/types';
+import { PhaseEffectOverlay } from './overlays/PhaseEffectOverlay';
 import './phaseTransition.css';
-
-type PhaseSceneModule = typeof import('./PhaseScene');
 
 /* ------------------------------------------------------------------ */
 /* Component + overlay                                                 */
@@ -38,8 +33,8 @@ function BeatSync({ beat }: { beat: PhaseBeat }) {
 }
 
 /** Resolves the overlay beat from a plain timeline clock (no Three.js). */
-function overlayAt(variant: PhaseVariant, elapsed: number): CutsceneOverlayState {
-  const beat = beatAt(variant, elapsed);
+function overlayAt(variant: PhaseVariant, elapsed: number, short: boolean): CutsceneOverlayState {
+  const beat = beatAt(variant, elapsed, short);
   return {
     phase: beat.id,
     shot: beat.shot,
@@ -50,6 +45,7 @@ function overlayAt(variant: PhaseVariant, elapsed: number): CutsceneOverlayState
 
 export default function PhaseTransitionCutscene({
   variant = 'seal',
+  short = false,
   kanji,
   eyebrow,
   title,
@@ -61,7 +57,8 @@ export default function PhaseTransitionCutscene({
 }: CutsceneProps) {
   const key: PhaseVariant = variant === 'draft' || variant === 'lottery' ? variant : 'seal';
   const preset = PHASE_PRESETS[key];
-  const timing = PHASE_TIMINGS[key];
+  const timing = getPhaseTiming(key, short);
+  const beats = phaseBeats(key, short);
   const overlayKanji = kanji || preset.kanji;
   const overlayEyebrow = eyebrow && eyebrow.includes('//') ? eyebrow : eyebrow || preset.eyebrow;
   const overlayTitle = title || preset.title;
@@ -69,16 +66,14 @@ export default function PhaseTransitionCutscene({
   const players: [string, string] = [names?.[0] || 'SORCERER ONE', names?.[1] || 'SORCERER TWO'];
   const kanjiLen: 'long' | 'short' = overlayKanji.length > 2 ? 'long' : 'short';
 
-  // The overlay timeline runs on this light chunk from the first paint. The
-  // 3D scene (and Three.js) joins through a dynamic import when it arrives.
-  const [scene, setScene] = useState<PhaseSceneModule | null>(null);
-  const swapBeat = getSwapBeat(key);
+  // DOM-only transition: effects, timing and type. No 3D chunk, cast or props.
+  const swapBeat = getSwapBeat(key, short);
   const swapFiredRef = useRef(false);
   const onSwapBeatRef = useRef(onSwapBeat);
   onSwapBeatRef.current = onSwapBeat;
   useEffect(() => {
     swapFiredRef.current = false;
-  }, [key]);
+  }, [key, short]);
   // The phase swap fires from the same real-time clock as the timeline.
   const handleTime = useCallback(
     (elapsed: number) => {
@@ -88,45 +83,12 @@ export default function PhaseTransitionCutscene({
     },
     [swapBeat.at]
   );
-  const onErrorRef = useRef(onError);
-  const onCloseRef = useRef(onClose);
-  onErrorRef.current = onError;
-  onCloseRef.current = onClose;
 
-  useEffect(() => {
-    let cancelled = false;
-    import('./PhaseScene')
-      .then((mod) => {
-        if (!cancelled) setScene(mod);
-      })
-      .catch((err) => {
-        console.warn('Phase 3D scene unavailable:', err);
-        if (cancelled) return;
-        if (onErrorRef.current) onErrorRef.current();
-        else onCloseRef.current();
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const resolveOverlay = useCallback((elapsed: number) => overlayAt(key, elapsed), [key]);
-
-  const createEngine = useCallback(
-    ({
-      container,
-      callbacks,
-      startAt,
-    }: {
-      container: HTMLElement;
-      callbacks: CutsceneEngineCallbacks;
-      startAt: number;
-    }) => {
-      if (!scene) return null;
-      return scene.createPhaseEngine({ container, callbacks, variant: key, preset, startAt });
-    },
-    [scene, key, preset]
+  const resolveOverlay = useCallback(
+    (elapsed: number) => overlayAt(key, elapsed, short),
+    [key, short]
   );
+  const createEngine = useCallback(() => null, []);
 
   return (
     <CutsceneStage
@@ -136,26 +98,13 @@ export default function PhaseTransitionCutscene({
       onClose={onClose}
       onError={onError}
       rootClassName={() => `ph-root ph-root-${key}`}
-      canvasClassName={(state) => (state.phase === 'impact' && key === 'seal' ? 'cs-invert' : '')}
-      engineKey={scene ? '3d' : 'dom'}
+      engineKey="dom"
       onTime={handleTime}
       resolveOverlay={resolveOverlay}
       createEngine={createEngine}
       renderOverlay={(state, low) => {
         const { step, phase } = state;
-        const beat = PHASE_BEATS[key].find((b) => b.id === phase) ?? beatForStep(key, step);
-        const overlayProps: PhaseOverlayProps = {
-          step,
-          beatId: beat.id,
-          low,
-          preset,
-          players,
-          kanji: overlayKanji,
-          kanjiLen,
-          eyebrow: overlayEyebrow,
-          title: overlayTitle,
-          subtitle: overlaySubtitle,
-        };
+        const beat = beats.find((b) => b.id === phase) ?? beatForStep(key, step, short);
         return (
           <div
             className={`ph-overlay ph-overlay-${key}`}
@@ -180,9 +129,20 @@ export default function PhaseTransitionCutscene({
                 <span className="ph-final-bar ph-final-bar-b" />
               </div>
             )}
-            {key === 'seal' && <SealOverlay {...overlayProps} />}
-            {key === 'draft' && <DraftOverlay {...overlayProps} />}
-            {key === 'lottery' && <LotteryOverlay {...overlayProps} />}
+            <PhaseEffectOverlay
+              variant={key}
+              step={step}
+              beatId={beat.id}
+              short={short}
+              low={low}
+              preset={preset}
+              players={players}
+              kanji={overlayKanji}
+              kanjiLen={kanjiLen}
+              eyebrow={overlayEyebrow}
+              title={overlayTitle}
+              subtitle={overlaySubtitle}
+            />
           </div>
         );
       }}

@@ -22,6 +22,7 @@ import {
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
+import { buildSilhouette } from '../core/silhouette';
 import {
   addGlowSprite,
   addGround,
@@ -63,7 +64,7 @@ interface WinnerPreset {
   ground: string;
   moon: string;
   fighter: FighterOptions;
-  glb: GlbCharacterId;
+  glb: GlbCharacterId | null;
   emberColors: number[];
   chipColors: number[];
 }
@@ -91,11 +92,50 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
     ground: '#0a1222',
     moon: '#d6e8ff',
     fighter: FIGHTER_PRESETS.gojo,
-    glb: 'todo',
+    glb: 'gojo',
     emberColors: [0xe0f2fe, 0x38bdf8, 0xffffff],
     chipColors: [0xe0f2fe, 0x38bdf8, 0xffffff],
   },
   gold: {
+    kanji: '勝利',
+    title: 'VICTORY',
+    primary: '#f5c451',
+    accent: '#ef3340',
+    bg: '#08060a',
+    ground: '#15100c',
+    moon: '#ffe6a8',
+    fighter: FIGHTER_PRESETS.todo,
+    glb: 'todo',
+    emberColors: [0xf5c451, 0xef3340, 0xfff3d0],
+    chipColors: [0xf5c451, 0xef3340, 0xfff3d0],
+  },
+  shrine: {
+    kanji: '勝利',
+    title: 'VICTORY',
+    primary: '#ef3340',
+    accent: '#f5c451',
+    bg: '#070205',
+    ground: '#14060a',
+    moon: '#ffd6c0',
+    fighter: FIGHTER_PRESETS.sukuna,
+    glb: 'sukuna',
+    emberColors: [0xef3340, 0xf5c451, 0xffe6c0],
+    chipColors: [0xef3340, 0xf5c451, 0xffe6c0],
+  },
+  shadow: {
+    kanji: '勝利',
+    title: 'VICTORY',
+    primary: '#818cf8',
+    accent: '#c7d2fe',
+    bg: '#03030b',
+    ground: '#080a19',
+    moon: '#b8c4ff',
+    fighter: FIGHTER_PRESETS.megumi,
+    glb: null,
+    emberColors: [0x818cf8, 0xc7d2fe, 0x4f46e5],
+    chipColors: [0x818cf8, 0xc7d2fe, 0x4f46e5],
+  },
+  gamble: {
     kanji: '勝利',
     title: 'VICTORY',
     primary: '#f5c451',
@@ -104,7 +144,7 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
     ground: '#15100c',
     moon: '#ffe6a8',
     fighter: FIGHTER_PRESETS.hakari,
-    glb: 'hanami',
+    glb: null,
     emberColors: [0xf5c451, 0x4ade80, 0xfff3d0],
     chipColors: [0xf5c451, 0x4ade80, 0xfff3d0],
   },
@@ -213,6 +253,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
   // ---- Hero: real GLB character (falls back to the code-built rig on load error) ----
   let hero: ReturnType<typeof buildFighter> | null = null;
   let glbActor: GlbActor | null = null;
+  let silhouette: THREE.Group | null = null;
   let cancelled = false;
   const attachFallback = () => {
     if (cancelled || hero || glbActor) return;
@@ -221,21 +262,30 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     hero.root.rotation.y = 0.12;
     sceneRoot.add(hero.root);
   };
-  createGlbActor(preset.glb)
-    .then((actor) => {
-      if (cancelled) {
-        actor.dispose();
-        return;
-      }
-      glbActor = actor;
-      actor.root.position.set(0, 0.24, 0.2);
-      actor.root.rotation.y = 0.16;
-      actor.root.scale.setScalar(1.04);
-      actor.setExpression({ angry: 0.75, look_up: 0.15 });
-      actor.play('idle', { loop: true, fade: 0 });
-      sceneRoot.add(actor.root);
-    })
-    .catch(attachFallback);
+  if (preset.glb) {
+    createGlbActor(preset.glb)
+      .then((actor) => {
+        if (cancelled) {
+          actor.dispose();
+          return;
+        }
+        glbActor = actor;
+        actor.root.position.set(0, 0.24, 0.2);
+        actor.root.rotation.y = 0.16;
+        actor.root.scale.setScalar(1.04);
+        actor.setExpression({ angry: 0.75, look_up: 0.15 });
+        actor.play('idle', { loop: true, fade: 0 });
+        sceneRoot.add(actor.root);
+      })
+      .catch(attachFallback);
+  } else {
+    // No authored model for this winner yet: use the generic silhouette.
+    silhouette = buildSilhouette(preset.primary, 2.0);
+    silhouette.position.set(0, 0.24, 0.2);
+    silhouette.rotation.y = 0.16;
+    silhouette.scale.setScalar(1.04);
+    sceneRoot.add(silhouette);
+  }
 
   const aura = addGlowSprite(sceneRoot, assets, {
     color: preset.accent,
@@ -543,6 +593,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     // Hero root settles upright with the pose.
     if (hero) hero.root.position.y = heroBaseY;
     if (glb) glb.root.position.y = heroBaseY + Math.sin(t * 2.1) * 0.008;
+    if (silhouette) silhouette.position.y = heroBaseY + Math.sin(t * 2.1) * 0.008;
 
     // Halo + rays
     halo.rotation.z = t * 0.28;

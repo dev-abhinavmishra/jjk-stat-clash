@@ -48,9 +48,9 @@ export const CUTSCENES: CutsceneDefinition[] = [
     kanji: '転換',
     tagline: 'Barrier · Draft · Lottery cinematics',
     description:
-      'Three full phase cinematics with real 3D cast: an ofuda curtain slams shut over Todo with burning player names, cards snap-lock three draft slots as Yuji walks in, and a weighted roulette wheel drops the ball for the lottery.',
+      'Three fast phase transitions built from effects, timing and type only: a barrier flash, a draft surge and a lottery burst. No 3D cast, items or props.',
     status: 'ready',
-    duration: '~2.4–2.8s full · ~1.2–1.4s short',
+    duration: '~2.4–2.8s full · ~1.3–1.5s short',
     load: () => import('./phaseTransition/PhaseTransitionCutscene'),
     pickerLabel: 'Phase',
     options: [

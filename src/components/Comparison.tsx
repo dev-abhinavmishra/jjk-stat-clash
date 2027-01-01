@@ -105,9 +105,14 @@ function faceoffVariantFor(players: DraftSelection[]): string {
 
 function winnerVariantFor(players: DraftSelection[], winnerIdx: number): string {
   const ids = entityIds(players[winnerIdx]);
-  if (ids.includes('gojo') || ids.includes('megumi')) return 'azure';
-  if (ids.includes('hakari') || ids.includes('yuta') || ids.includes('todo')) return 'gold';
-  return 'crimson';
+  if (ids.includes('gojo')) return 'azure';
+  if (ids.includes('sukuna')) return 'shrine';
+  if (ids.includes('todo')) return 'gold';
+  if (ids.includes('yuji')) return 'crimson';
+  if (ids.includes('megumi')) return 'shadow';
+  if (ids.includes('hakari') || ids.includes('yuta')) return 'gamble';
+  // Any character without an authored model uses the silhouette variant.
+  return 'shadow';
 }
 
 interface ComparisonProps {

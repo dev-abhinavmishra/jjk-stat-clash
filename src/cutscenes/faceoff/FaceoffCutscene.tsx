@@ -28,6 +28,7 @@ import {
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
+import { buildSilhouette } from '../core/silhouette';
 import {
   addGlowSprite,
   addGround,
@@ -64,7 +65,7 @@ const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface FaceoffPreset {
   names: [string, string];
   looks: [FighterOptions, FighterOptions];
-  glb: [GlbCharacterId, GlbCharacterId];
+  glb: [GlbCharacterId | null, GlbCharacterId | null];
   accentA: string;
   accentB: string;
   bg: string;
@@ -88,7 +89,7 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
   'gojo-sukuna': {
     names: ['SATORU GOJO', 'RYOMEN SUKUNA'],
     looks: [FIGHTER_PRESETS.gojo, FIGHTER_PRESETS.sukuna],
-    glb: ['todo', 'yuji'],
+    glb: ['gojo', 'sukuna'],
     accentA: '#38bdf8',
     accentB: '#ef3340',
     bg: '#03040c',
@@ -99,7 +100,7 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
   'megumi-yuji': {
     names: ['MEGUMI FUSHIGURO', 'YUJI ITADORI'],
     looks: [FIGHTER_PRESETS.megumi, FIGHTER_PRESETS.yuji],
-    glb: ['hanami', 'yuji'],
+    glb: [null, 'yuji'],
     accentA: '#818cf8',
     accentB: '#ef3340',
     bg: '#04040c',
@@ -194,12 +195,16 @@ function setupFaceoff(
   const BX = 1.25;
   const AZ = 0.15;
   const BZ = 0.05;
-  const topA = preset.glb[0] === 'todo' ? 1.82 : preset.glb[0] === 'hanami' ? 1.94 : 1.68;
-  const topB = preset.glb[1] === 'todo' ? 1.82 : preset.glb[1] === 'hanami' ? 1.94 : 1.68;
+  const topFor = (id: GlbCharacterId | null) =>
+    id === 'todo' ? 1.82 : id === 'hanami' ? 1.94 : id === 'gojo' || id === 'sukuna' ? 1.8 : 1.8;
+  const topA = topFor(preset.glb[0]);
+  const topB = topFor(preset.glb[1]);
   let fighterA: ReturnType<typeof buildFighter> | null = null;
   let fighterB: ReturnType<typeof buildFighter> | null = null;
   let glbA: GlbActor | null = null;
   let glbB: GlbActor | null = null;
+  let silA: THREE.Group | null = null;
+  let silB: THREE.Group | null = null;
   let cancelled = false;
   const posA = new THREE.Vector3(AX, 0, AZ);
   const posB = new THREE.Vector3(BX, 0, BZ);
@@ -209,6 +214,10 @@ function setupFaceoff(
       glbA.root.position.set(x, y, z);
       glbA.root.rotation.y = yaw;
     }
+    if (silA) {
+      silA.position.set(x, y, z);
+      silA.rotation.y = yaw;
+    }
     if (fighterA) placeRig(fighterA, x, y, z, yaw);
   };
   const placeB = (x: number, y: number, z: number, yaw: number) => {
@@ -216,6 +225,10 @@ function setupFaceoff(
     if (glbB) {
       glbB.root.position.set(x, y, z);
       glbB.root.rotation.y = yaw;
+    }
+    if (silB) {
+      silB.position.set(x, y, z);
+      silB.rotation.y = yaw;
     }
     if (fighterB) placeRig(fighterB, x, y, z, yaw);
   };
@@ -227,6 +240,7 @@ function setupFaceoff(
   };
   const attachFallback = (side: 0 | 1) => {
     if (cancelled) return;
+    if (preset.glb[side] === null) return;
     if (side === 0 && !fighterA && !glbA) {
       fighterA = buildFighter(assets, preset.looks[0]);
       sceneRoot.add(fighterA.root);
@@ -314,7 +328,21 @@ function setupFaceoff(
     }
   };
   ([0, 1] as const).forEach((side) => {
-    createGlbActor(preset.glb[side])
+    const castId = preset.glb[side];
+    if (!castId) {
+      // No authored model for this character yet: show the generic silhouette.
+      const sil = buildSilhouette(side === 0 ? preset.accentA : preset.accentB);
+      sceneRoot.add(sil);
+      if (side === 0) {
+        silA = sil;
+        placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
+      } else {
+        silB = sil;
+        placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
+      }
+      return;
+    }
+    createGlbActor(castId)
       .then((actor) => {
         if (cancelled) {
           actor.dispose();

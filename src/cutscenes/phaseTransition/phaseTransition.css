@@ -1109,3 +1109,224 @@
     gap: 6px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* DOM-only phase transitions: effects, timing and type                */
+/* ------------------------------------------------------------------ */
+
+.ph-fx-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ph-fx-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+.ph-fx-glow-a {
+  left: -14%;
+  top: -22%;
+  width: 66vw;
+  height: 66vw;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ph-primary) 62%, transparent) 0%,
+    color-mix(in srgb, var(--ph-primary) 24%, transparent) 34%,
+    transparent 68%
+  );
+  animation: ph-fx-breathe 1.45s ease-in-out infinite alternate;
+}
+
+.ph-fx-glow-b {
+  right: -16%;
+  bottom: -26%;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ph-accent) 55%, transparent) 0%,
+    color-mix(in srgb, var(--ph-accent) 20%, transparent) 36%,
+    transparent 68%
+  );
+  animation: ph-fx-breathe 1.15s ease-in-out 0.18s infinite alternate-reverse;
+}
+
+@keyframes ph-fx-breathe {
+  from {
+    transform: scale(0.92) translate3d(-2%, 1%, 0);
+    opacity: 0.42;
+  }
+  to {
+    transform: scale(1.08) translate3d(2%, -1%, 0);
+    opacity: 0.68;
+  }
+}
+
+.ph-fx-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ph-fx-halo {
+  position: absolute;
+  width: min(74vw, 780px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ph-primary) 58%, transparent) 0%,
+    color-mix(in srgb, var(--ph-primary) 22%, transparent) 32%,
+    transparent 66%
+  );
+  filter: blur(18px);
+  animation: ph-fx-halo-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ph-fx-halo-b {
+  width: min(46vw, 480px);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ph-accent) 64%, transparent) 0%,
+    transparent 64%
+  );
+  filter: blur(10px);
+  animation-delay: 0.05s;
+}
+
+@keyframes ph-fx-halo-in {
+  from {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+.ph-fx-crest {
+  position: relative;
+  z-index: 1;
+  font-family: var(--ph-ink-serif);
+  font-size: clamp(76px, 13vw, 172px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--ph-ink);
+  text-shadow:
+    5px 5px 0 var(--ph-primary),
+    0 0 56px color-mix(in srgb, var(--ph-primary) 60%, transparent);
+  animation: ph-fx-crest-in 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ph-fx-crest-in {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+    filter: blur(8px);
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.92;
+    filter: blur(0);
+  }
+}
+
+.ph-fx-flare {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 1040px);
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ph-primary) 70%, transparent) 28%,
+    #fff 50%,
+    color-mix(in srgb, var(--ph-accent) 75%, transparent) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 0 32px color-mix(in srgb, var(--ph-primary) 70%, transparent);
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: ph-fx-flare 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ph-fx-flare {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg) scaleX(0.25);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) rotate(-8deg) scaleX(1);
+  }
+}
+
+.ph-fx-names {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vw, 28px);
+  width: 92vw;
+  transform: translateX(-50%);
+  font-family: var(--ph-ink-serif);
+  font-size: clamp(18px, 3vw, 40px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ph-ink);
+  text-shadow:
+    3px 3px 0 var(--ph-primary),
+    0 0 34px rgba(0, 0, 0, 0.85);
+  animation: ph-fx-names-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ph-fx-names > span {
+  overflow: hidden;
+  max-width: 42vw;
+  text-overflow: ellipsis;
+}
+
+.ph-fx-names-vs {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.55em;
+  font-style: normal;
+  letter-spacing: 0.2em;
+  color: var(--ph-accent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--ph-accent) 70%, transparent);
+}
+
+@keyframes ph-fx-names-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}

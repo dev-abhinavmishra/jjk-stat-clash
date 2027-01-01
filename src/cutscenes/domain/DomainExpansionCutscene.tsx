@@ -26,6 +26,7 @@ import {
 } from '../core/motion';
 import { buildFighter, FIGHTER_PRESETS, type FighterOptions } from '../core/fighter';
 import { createGlbActor, type GlbActor, type GlbCharacterId } from '../core/glb';
+import { buildSilhouette } from '../core/silhouette';
 import {
   addGlowSprite,
   addGround,
@@ -70,7 +71,7 @@ interface DomainPreset {
   bg: string;
   ground: string;
   fighter: FighterOptions;
-  glb: GlbCharacterId;
+  glb: GlbCharacterId | null;
   introCam: [number, number, number];
   introTarget: [number, number, number];
   wideCam: [number, number, number];
@@ -92,7 +93,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#02040e',
     ground: '#070b18',
     fighter: FIGHTER_PRESETS.gojo,
-    glb: 'todo',
+    glb: 'gojo',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.75, 2.0, 8.0],
@@ -112,7 +113,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#070205',
     ground: '#14060a',
     fighter: FIGHTER_PRESETS.sukuna,
-    glb: 'yuji',
+    glb: 'sukuna',
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.46, 0.95],
     wideCam: [1.0, 2.25, 9.0],
@@ -132,7 +133,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#03030b',
     ground: '#080a19',
     fighter: FIGHTER_PRESETS.megumi,
-    glb: 'hanami',
+    glb: null,
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.85, 2.05, 8.2],
@@ -152,7 +153,7 @@ export const DOMAIN_PRESETS: Record<string, DomainPreset> = {
     bg: '#060405',
     ground: '#120d08',
     fighter: FIGHTER_PRESETS.hakari,
-    glb: 'yuji',
+    glb: null,
     introCam: [0.95, 1.2, 5.5],
     introTarget: [0, 1.42, 0.95],
     wideCam: [0.75, 2.0, 8.0],
@@ -998,29 +999,41 @@ function setupDomain(
   // ---- Caster: real GLB character (code-built rig only if the GLB fails) ----
   let fighter: ReturnType<typeof buildFighter> | null = null;
   let glbActor: GlbActor | null = null;
+  let silhouette: THREE.Group | null = null;
   let cancelled = false;
+  const casterX = 0;
+  const casterZ = 0.95;
   const attachFallback = () => {
     if (cancelled || fighter || glbActor) return;
     fighter = buildFighter(assets, preset.fighter);
-    fighter.root.position.set(0, 0, 0.95);
+    fighter.root.position.set(casterX, 0, casterZ);
     fighter.root.rotation.y = 0.16;
     sceneRoot.add(fighter.root);
   };
-  createGlbActor(preset.glb, { glow: 0.24 })
-    .then((actor) => {
-      if (cancelled) {
-        actor.dispose();
-        return;
-      }
-      glbActor = actor;
-      actor.root.position.set(0, 0, 0.95);
-      actor.root.rotation.y = 0.2;
-      actor.root.scale.setScalar(1.04);
-      actor.setExpression({ angry: 0.85 });
-      actor.play('spell_idle', { loop: true, fade: 0 });
-      sceneRoot.add(actor.root);
-    })
-    .catch(attachFallback);
+  if (preset.glb) {
+    createGlbActor(preset.glb, { glow: 0.24 })
+      .then((actor) => {
+        if (cancelled) {
+          actor.dispose();
+          return;
+        }
+        glbActor = actor;
+        actor.root.position.set(casterX, 0, casterZ);
+        actor.root.rotation.y = 0.2;
+        actor.root.scale.setScalar(1.04);
+        actor.setExpression({ angry: 0.85 });
+        actor.play('spell_idle', { loop: true, fade: 0 });
+        sceneRoot.add(actor.root);
+      })
+      .catch(attachFallback);
+  } else {
+    // No authored model for this caster yet: use the generic silhouette.
+    silhouette = buildSilhouette(preset.primary, 2.0);
+    silhouette.position.set(casterX, 0, casterZ);
+    silhouette.rotation.y = 0.16;
+    silhouette.scale.setScalar(1.04);
+    sceneRoot.add(silhouette);
+  }
 
   const aura = addGlowSprite(sceneRoot, assets, {
     color: preset.primary,
@@ -1096,6 +1109,7 @@ function setupDomain(
   const update = (t: number, dt: number, low: boolean) => {
     updateToonTime(assets, t, low);
     glbActor?.update(dt);
+    if (silhouette) silhouette.position.y = Math.sin(t * 1.7) * 0.014;
     const glb = glbActor;
     if (glb) {
       if (t < T_RELEASE) glb.play('spell_idle', { loop: true, fade: 0.12, timeScale: 1.05 });
