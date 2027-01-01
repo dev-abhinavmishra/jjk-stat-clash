@@ -30,6 +30,7 @@ import {
   addStars,
   addTorii,
   buildEmbers,
+  getSoftRingTexture,
   mulberry32,
   updateEmbers,
 } from '../core/fx';
@@ -180,8 +181,9 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
 
   const makeDaisRing = (radius: number, color: string, opacity: number) => {
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, 0.04, 5, 54),
+      new THREE.PlaneGeometry(radius * 2.7, radius * 2.7),
       new THREE.MeshBasicMaterial({
+        map: getSoftRingTexture(),
         color,
         transparent: true,
         opacity,
@@ -249,6 +251,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
   halo.position.set(0, 1.95, -0.6);
   sceneRoot.add(halo);
   const haloMatOuter = new THREE.MeshBasicMaterial({
+    map: getSoftRingTexture(),
     color: preset.accent,
     transparent: true,
     opacity: 0.9,
@@ -258,6 +261,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     toneMapped: false,
   });
   const haloMatInner = new THREE.MeshBasicMaterial({
+    map: getSoftRingTexture(),
     color: preset.primary,
     transparent: true,
     opacity: 0.8,
@@ -266,8 +270,10 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: Wi
     fog: false,
     toneMapped: false,
   });
-  const haloOuter = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.035, 5, 64), haloMatOuter);
-  const haloInner = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.018, 5, 64), haloMatInner);
+  haloMatOuter.side = THREE.DoubleSide;
+  haloMatInner.side = THREE.DoubleSide;
+  const haloOuter = new THREE.Mesh(new THREE.PlaneGeometry(1.72 * 2.8, 1.72 * 2.8), haloMatOuter);
+  const haloInner = new THREE.Mesh(new THREE.PlaneGeometry(2.0 * 2.8, 2.0 * 2.8), haloMatInner);
   const haloGlow = addGlowSprite(halo, assets, {
     color: preset.accent,
     x: 0,

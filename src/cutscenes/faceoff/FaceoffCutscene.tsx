@@ -37,6 +37,7 @@ import {
   addStars,
   addTorii,
   buildEmbers,
+  getSoftGlowTexture,
   updateEmbers,
 } from '../core/fx';
 import './faceoff.css';
@@ -280,6 +281,7 @@ function setupFaceoff(
 
   // Charge orbs at each fighter's right fist
   const orbMatA = new THREE.MeshBasicMaterial({
+    map: getSoftGlowTexture(),
     color: preset.accentA,
     transparent: true,
     opacity: 0.95,
@@ -289,6 +291,7 @@ function setupFaceoff(
     toneMapped: false,
   });
   const orbMatB = new THREE.MeshBasicMaterial({
+    map: getSoftGlowTexture(),
     color: preset.accentB,
     transparent: true,
     opacity: 0.95,
@@ -297,7 +300,7 @@ function setupFaceoff(
     fog: false,
     toneMapped: false,
   });
-  const orbGeo = new THREE.SphereGeometry(0.11, 8, 6);
+  const orbGeo = new THREE.PlaneGeometry(0.78, 0.78);
   const orbA = new THREE.Mesh(orbGeo, orbMatA);
   const orbB = new THREE.Mesh(orbGeo, orbMatB);
   orbA.visible = false;
@@ -523,30 +526,19 @@ function setupFaceoff(
       glowA.intensity = 26;
       glowB.intensity = 26;
     } else {
-      // Dash + clash impact.
+      // Clash: fighters stay split left and right, framed either side of the VS lockup.
       phase = 'clash';
       shot = 'impact';
       step = 4;
       showTitle = true;
-      const u = clamp01((t - T_CLASH) / (DURATION - T_CLASH));
-      const dash = smooth(clamp01(u / 0.36));
-      const hit = clamp01((u - 0.36) / 0.64);
-      const ax = AX + (Math.abs(AX) - 0.2) * dash;
-      const bx = BX - (Math.abs(BX) - 0.2) * dash;
-      placeA(ax, 0, AZ, faceYaw(v3(ax, 0, AZ), v3(0, 0, 0.15), 1.1));
-      placeB(bx, 0, BZ, faceYaw(v3(bx, 0, BZ), v3(0, 0, 0.15), 1.1));
-      const aPose =
-        dash < 1
-          ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
-          : lerpPose(POSE_DASH, POSE_PUNCH, smooth(hit * 5));
-      const bPose =
-        dash < 1
-          ? lerpPose(POSE_COIL, POSE_DASH, smooth(dash * 1.4))
-          : lerpPose(POSE_DASH, POSE_PUNCH, smooth(hit * 5));
-      poseA(aPose);
-      poseB(bPose);
-      orbA.visible = dash < 1;
-      orbB.visible = dash < 1;
+      const u = clamp01((t - T_CLASH) / clashDur);
+      const hit = smooth(clamp01(u / 0.3));
+      placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(0, 0, 0.1), 1.2));
+      placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(0, 0, 0.1), 1.2));
+      poseA(lerpPose(POSE_POWER, POSE_PUNCH, hit));
+      poseB(lerpPose(POSE_POWER, POSE_PUNCH, hit));
+      orbA.visible = u < 0.45;
+      orbB.visible = u < 0.45;
       auraAO = 0.8;
       auraBO = 0.8;
       glowA.intensity = 40;
@@ -556,13 +548,13 @@ function setupFaceoff(
       smear.group.visible = true;
       smear.group.position.set(0, 1.38, 0.4);
       smear.group.rotation.set(0, 0, -0.7 + hit * 0.45);
-      const ss = 0.75 + dash * 0.6;
+      const ss = 0.75 + hit * 0.6;
       smear.group.scale.set(ss, ss, 1);
       smear.mats[0].opacity = Math.max(0, 0.95 - hit * 0.7);
       smear.mats[1].opacity = Math.max(0, 0.95 - hit * 0.7);
 
-      if (u >= 0.36) {
-        const k = clamp01((u - 0.36) / 0.64);
+      if (u >= 0.3) {
+        const k = clamp01((u - 0.3) / 0.7);
         const grow = 0.6 + 6.5 * easeOutCubic(k);
         shockA.visible = true;
         shockA.position.set(0, 0.04, 0.25);
@@ -574,11 +566,11 @@ function setupFaceoff(
         (shockB.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.85;
       }
 
-      camPos.set(0.28 - dash * 0.16, 1.36 + hit * 0.04, 5.4 - dash * 1.45);
-      camTarget.set(0.05, 1.42, 0.15);
-      fov = 36;
-      shake = u >= 0.36 ? 0.19 * (1 - hit * 0.5) : 0.035 + dash * 0.03;
-      roll = u >= 0.36 ? Math.sin(t * 62) * 0.022 * (1 - hit * 0.4) : -0.02;
+      camPos.set(0.2 - hit * 0.14, 1.38 + hit * 0.04, 6.2 - hit * 0.45);
+      camTarget.set(0, 1.42, 0.15);
+      fov = 38;
+      shake = u >= 0.3 ? 0.19 * (1 - hit * 0.5) : 0.035 + hit * 0.03;
+      roll = u >= 0.3 ? Math.sin(t * 62) * 0.022 * (1 - hit * 0.4) : -0.02;
     }
 
     auraA.material.opacity = auraAO;
@@ -646,7 +638,6 @@ export default function FaceoffCutscene({
       duration={timing.duration}
       onClose={onClose}
       rootClassName={() => 'fo-root'}
-      canvasClassName={(state) => (state.phase === 'clash' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({
           container,

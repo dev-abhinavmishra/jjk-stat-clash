@@ -36,6 +36,8 @@ import {
   addStars,
   addTorii,
   buildEmbers,
+  getSoftGlowTexture,
+  getSoftRingTexture,
   mulberry32,
   updateEmbers,
 } from '../core/fx';
@@ -206,14 +208,17 @@ function buildVoidLandmark(assets: ToonAssets, lowAtStart: boolean): Landmark {
   ];
   const rings = ringSpecs.map((spec, i) => {
     const mesh = new THREE.Mesh(
-      new THREE.TorusGeometry(spec.r, spec.tube, 5, 54),
+      new THREE.PlaneGeometry(spec.r * 2.7, spec.r * 2.7),
       new THREE.MeshBasicMaterial({
+        map: getSoftRingTexture(),
         color: spec.color,
         transparent: true,
         opacity: 0.82 - i * 0.12,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         fog: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
       })
     );
     mesh.position.copy(center);
@@ -1041,6 +1046,7 @@ function setupDomain(
 
   // ---- Charge orb between the caster's hands ----
   const orbMat = new THREE.MeshBasicMaterial({
+    map: getSoftGlowTexture(),
     color: preset.accent,
     transparent: true,
     opacity: 0.95,
@@ -1049,7 +1055,7 @@ function setupDomain(
     fog: false,
     toneMapped: false,
   });
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), orbMat);
+  const orb = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), orbMat);
   orb.position.set(0, 1.44, 1.42);
   orb.visible = false;
   sceneRoot.add(orb);
@@ -1313,7 +1319,6 @@ export default function DomainExpansionCutscene({
       duration={timing.duration}
       onClose={onClose}
       rootClassName={() => 'dm-root'}
-      canvasClassName={(state) => (state.phase === 'impact' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({
           container,

@@ -3,6 +3,54 @@ import { flat, toon, type ToonAssets } from './assets';
 
 /** Pooled environment + effect builders shared by the cutscene scenes. */
 
+let softGlowTex: THREE.CanvasTexture | null = null;
+let softRingTex: THREE.CanvasTexture | null = null;
+
+/** Soft radial glow blob (white alpha texture, tinted by material color). */
+export function getSoftGlowTexture(): THREE.CanvasTexture {
+  if (softGlowTex) return softGlowTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.72)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.24)');
+    g.addColorStop(0.78, 'rgba(255,255,255,0.06)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  softGlowTex = new THREE.CanvasTexture(canvas);
+  softGlowTex.colorSpace = THREE.SRGBColorSpace;
+  return softGlowTex;
+}
+
+/** Soft feathered halo/ring (transparent centre, feathered edge). */
+export function getSoftRingTexture(): THREE.CanvasTexture {
+  if (softRingTex) return softRingTex;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.46, 'rgba(255,255,255,0)');
+    g.addColorStop(0.62, 'rgba(255,255,255,0.28)');
+    g.addColorStop(0.76, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.86, 'rgba(255,255,255,0.34)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  softRingTex = new THREE.CanvasTexture(canvas);
+  softRingTex.colorSpace = THREE.SRGBColorSpace;
+  return softRingTex;
+}
+
 export function mulberry32(seed: number): () => number {
   let a = seed;
   return () => {
@@ -280,6 +328,7 @@ export function addShockRing(
   opacity = 1
 ): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const mat = new THREE.MeshBasicMaterial({
+    map: getSoftRingTexture(),
     color,
     transparent: true,
     opacity,
@@ -287,8 +336,9 @@ export function addShockRing(
     side: THREE.DoubleSide,
     depthWrite: false,
     fog: false,
+    toneMapped: false,
   });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 60), mat);
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), mat);
   ring.rotation.x = -Math.PI / 2;
   ring.visible = false;
   parent.add(ring);
@@ -591,15 +641,18 @@ export function makeSparkRing(
   parent: THREE.Object3D,
   color: string
 ): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
-  const mat = flat(color, {
+  const mat = new THREE.MeshBasicMaterial({
+    map: getSoftRingTexture(),
+    color,
     transparent: true,
     opacity: 0.9,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     fog: false,
+    side: THREE.DoubleSide,
     toneMapped: false,
   });
-  const mesh = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.055, 5, 26), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), mat);
   mesh.visible = false;
   parent.add(mesh);
   return mesh;

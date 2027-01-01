@@ -118,13 +118,6 @@ export default function BlackFlashCutscene({ hits = 1, short = false, onClose }:
       <div className="bf-letterbox bf-letterbox-bottom" aria-hidden="true" />
 
       {/* Top strip: title + progress */}
-      <div className="bf-topline">
-        <span className="bf-topline-label">
-          黒閃 <span className="bf-topline-sep">//</span> BLACK FLASH{' '}
-          <span className="bf-topline-sep">//</span> CUTSCENE
-        </span>
-        <span className="bf-topline-tag">YUJI × TODO × HANAMI</span>
-      </div>
       <div className="bf-progress" aria-hidden="true">
         <div className="bf-progress-fill" style={{ animationDuration: `${timeline.duration}s` }} />
       </div>
@@ -263,10 +256,7 @@ export default function BlackFlashCutscene({ hits = 1, short = false, onClose }:
 
       {/* Skip hint */}
       <div className="bf-skip" aria-hidden="true">
-        <span className="bf-skip-key">SPACE</span>
-        <span className="bf-skip-key">ESC</span>
-        <span className="bf-skip-key">CLICK</span>
-        <span className="bf-skip-label">SKIP</span>
+        SKIP
       </div>
       <div className="cutscene-wipe" aria-hidden="true" />
     </div>

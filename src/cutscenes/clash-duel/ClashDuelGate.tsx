@@ -337,7 +337,7 @@ export function ClashDuelGate({
             onClick={requestSkip}
             aria-label="Skip clash animation"
           >
-            Skip <kbd>ESC</kbd>
+            Skip
           </button>
         </div>
       )}

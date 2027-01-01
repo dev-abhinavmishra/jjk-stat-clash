@@ -171,7 +171,7 @@
 
 .wr-crest {
   position: absolute;
-  top: 15%;
+  top: 4.5%;
   left: 50%;
   transform: translateX(-50%);
   z-index: 8;
@@ -248,21 +248,22 @@
   }
 }
 
-/* ---- Winner nameplate (bottom) ---- */
+/* ---- Winner nameplate (top third) ---- */
 
 .wr-winner {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 7%;
+  top: 21%;
+  bottom: auto;
   z-index: 8;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 28px 5vw 14px;
+  gap: 4px;
+  padding: 0 5vw;
   text-align: center;
-  background: linear-gradient(180deg, transparent, rgba(3, 2, 6, 0.72) 46%, rgba(3, 2, 6, 0.9));
+  background: none;
   animation: wr-winner-in 0.5s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -328,7 +329,7 @@
 @keyframes wr-winner-in {
   0% {
     opacity: 0;
-    transform: translateY(44px);
+    transform: translateY(-22px);
   }
   100% {
     opacity: 1;
@@ -350,6 +351,7 @@
     white-space: normal;
   }
   .wr-crest {
+    top: 3%;
     padding: 4px 10px 6px;
     gap: 8px;
   }
@@ -357,11 +359,12 @@
     letter-spacing: 0.16em;
   }
   .wr-winner {
-    bottom: 5%;
-    padding: 20px 3vw 12px;
+    top: 17%;
+    bottom: auto;
+    padding: 0 3vw;
   }
   .wr-winner-name {
-    font-size: clamp(24px, 6.8vw, 36px);
+    font-size: clamp(22px, 6.4vw, 34px);
   }
   .wr-slam-sub,
   .wr-winner-score {

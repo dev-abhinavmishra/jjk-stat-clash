@@ -91,6 +91,11 @@ body {
   outline: none;
   transform: translateY(-1px);
 }
+.cd-skip-btn {
+  font-size: 10px;
+  padding: 7px 12px;
+  letter-spacing: 0.22em;
+}
 .cc-skip-btn kbd {
   font: inherit;
   opacity: 0.55;

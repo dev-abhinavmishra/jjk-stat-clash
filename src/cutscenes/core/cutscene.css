@@ -499,3 +499,18 @@
     animation: none;
   }
 }
+
+.cs-skip-compact {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  z-index: 70;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: rgba(255, 255, 255, 0.55);
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}

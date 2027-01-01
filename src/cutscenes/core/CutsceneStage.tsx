@@ -277,27 +277,35 @@ export function CutsceneStage({
 
       {renderOverlay(overlay, low)}
 
-      <div className="cs-topline">
-        <span className="cs-topline-label">
-          <span className="cs-topline-dot" />
-          黒閃 <span className="cs-topline-sep">//</span> {title}{' '}
-          <span className="cs-topline-sep">//</span> CUTSCENE
-        </span>
-        <span className="cs-topline-meta">JJK STAT CLASH · 3D ANIME CUT</span>
-      </div>
+      {legacy && (
+        <div className="cs-topline">
+          <span className="cs-topline-label">
+            <span className="cs-topline-dot" />
+            黒閃 <span className="cs-topline-sep">//</span> {title}{' '}
+            <span className="cs-topline-sep">//</span> CUTSCENE
+          </span>
+          <span className="cs-topline-meta">JJK STAT CLASH · 3D ANIME CUT</span>
+        </div>
+      )}
 
       <div className="cs-progress" aria-hidden="true">
         <span style={{ animationDuration: `${duration}s` }} />
       </div>
 
-      <div className="cs-skip-hint" aria-hidden="true">
-        <span>
-          <kbd className="cs-kbd">SPACE</kbd>
-          <kbd className="cs-kbd">ESC</kbd>
-          <kbd className="cs-kbd">CLICK</kbd>
-        </span>
-        <span className="cs-skip-label">SKIP</span>
-      </div>
+      {legacy ? (
+        <div className="cs-skip-hint" aria-hidden="true">
+          <span>
+            <kbd className="cs-kbd">SPACE</kbd>
+            <kbd className="cs-kbd">ESC</kbd>
+            <kbd className="cs-kbd">CLICK</kbd>
+          </span>
+          <span className="cs-skip-label">SKIP</span>
+        </div>
+      ) : (
+        <div className="cs-skip-compact" aria-hidden="true">
+          SKIP
+        </div>
+      )}
       {!legacy && <div className="cutscene-wipe" aria-hidden="true" />}
     </div>
   );

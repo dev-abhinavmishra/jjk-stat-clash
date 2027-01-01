@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SharedAssets } from './characters';
+import { getSoftGlowTexture, getSoftRingTexture } from '../core/fx';
 
 /** Environment, particles and FX meshes for the Black Flash scene. */
 
@@ -515,6 +516,7 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
 
   const makeRing = (color: string) => {
     const mat = new THREE.MeshBasicMaterial({
+      map: getSoftRingTexture(),
       color,
       transparent: true,
       opacity: 0,
@@ -522,8 +524,9 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
       side: THREE.DoubleSide,
       depthWrite: false,
       fog: false,
+      toneMapped: false,
     });
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 56), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.visible = false;
     group.add(mesh);
@@ -553,13 +556,19 @@ export function buildStage(shared: SharedAssets, scene: THREE.Scene): StageRig {
       fog: false,
     }),
   ];
-  const swapRingA = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.045, 6, 30), swapMats[0]);
+  swapMats[0].map = getSoftRingTexture();
+  swapMats[0].toneMapped = false;
+  swapMats[0].side = THREE.DoubleSide;
+  swapMats[1].map = getSoftGlowTexture();
+  swapMats[1].toneMapped = false;
+  swapMats[1].side = THREE.DoubleSide;
+  const swapRingA = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), swapMats[0]);
   swapRingA.visible = false;
-  const swapRingB = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.045, 6, 30), swapMats[0]);
+  const swapRingB = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), swapMats[0]);
   swapRingB.visible = false;
-  const swapCoreA = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), swapMats[1]);
+  const swapCoreA = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), swapMats[1]);
   swapCoreA.visible = false;
-  const swapCoreB = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), swapMats[1]);
+  const swapCoreB = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), swapMats[1]);
   swapCoreB.visible = false;
   group.add(swapRingA, swapRingB, swapCoreA, swapCoreB);
 
