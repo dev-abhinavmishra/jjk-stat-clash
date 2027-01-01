@@ -36,8 +36,9 @@ export default function BlackFlashCutscene({ hits = 1, short = false, onClose }:
     closedRef.current = true;
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
       onCloseRef.current();
-    }, 240);
+    }, 180);
   };
   const finishRef = useRef(finishNaturally);
   finishRef.current = finishNaturally;
@@ -267,6 +268,7 @@ export default function BlackFlashCutscene({ hits = 1, short = false, onClose }:
         <span className="bf-skip-key">CLICK</span>
         <span className="bf-skip-label">SKIP</span>
       </div>
+      <div className="cutscene-wipe" aria-hidden="true" />
     </div>
   );
 }

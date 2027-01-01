@@ -20,8 +20,11 @@
 }
 
 .cs-root.cs-closing {
-  animation: cs-fade-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   pointer-events: none;
+}
+
+.cs-root.cs-legacy.cs-closing {
+  animation: cs-fade-out 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Gentle fade with a small brightness lift: no white pump or hard cut. */

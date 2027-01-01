@@ -538,12 +538,12 @@ export class BlackFlashEngine {
     this.todo = makeGlbSlot();
     this.hanami = makeGlbSlot();
     this.scene.add(this.yuji.root, this.todo.root, this.hanami.root);
-    const slots: Record<GlbCharacterId, BfActor> = {
+    const slots: Record<'yuji' | 'todo' | 'hanami', BfActor> = {
       yuji: this.yuji,
       todo: this.todo,
       hanami: this.hanami,
     };
-    (['yuji', 'todo', 'hanami'] as GlbCharacterId[]).forEach((id) => {
+    (['yuji', 'todo', 'hanami'] as Array<'yuji' | 'todo' | 'hanami'>).forEach((id) => {
       const fallback = () => {
         if (this.disposed || slots[id].glb) return;
         const rig =

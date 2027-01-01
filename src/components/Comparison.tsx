@@ -156,6 +156,22 @@ export function Comparison({
   const triggeredDomainRef = useRef<number | null>(null);
   const triggeredWinnerRef = useRef(false);
 
+  // Warm cutscene chunks and 3D models as soon as the clash screen opens so
+  // the first cutscene never waits on a spinner.
+  useEffect(() => {
+    let cancelled = false;
+    import('../cutscenes/preload')
+      .then((m) => {
+        if (!cancelled) void m.preloadClashCutscenes();
+      })
+      .catch(() => {
+        /* preload is best-effort */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const getWinners = () => {
     const maxScore = Math.max(...scores);
     return players.map((_, i) => i).filter((i) => scores[i] === maxScore);
@@ -1182,6 +1198,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
           key={`${cutscene.kind}-${cutsceneResume}`}
           onFallback={handleCutsceneError}
           label="Loading cutscene"
+          silent
         >
           {cutscene.kind === 'black-flash' && (
             <BlackFlashCutscene

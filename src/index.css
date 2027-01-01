@@ -97,3 +97,34 @@ body {
   margin-left: 8px;
   font-size: 10px;
 }
+
+/* 180 ms in-game cutscene wipe: enter reveals from the right, exit covers from the left. */
+.cutscene-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 190;
+  pointer-events: none;
+  background: #020104;
+  animation: cutscene-wipe-in 0.18s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.cs-root.cs-closing > .cutscene-wipe,
+.bf-root.bf-closing > .cutscene-wipe,
+.cd-root.is-out > .cutscene-wipe {
+  animation: cutscene-wipe-out 0.18s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes cutscene-wipe-in {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+@keyframes cutscene-wipe-out {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}

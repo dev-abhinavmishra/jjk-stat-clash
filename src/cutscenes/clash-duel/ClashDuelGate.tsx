@@ -48,6 +48,7 @@ export function ClashDuelGate({
   className,
 }: ClashDuelGateProps) {
   const [phase, setPhase] = useState<GatePhase>('loading');
+  const [exiting, setExiting] = useState(false);
   const [renderer, setRenderer] = useState<Renderer>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<ActiveHandle | null>(null);
@@ -55,6 +56,8 @@ export function ClashDuelGate({
   const swappedRef = useRef(false);
   const skippedRef = useRef(false);
   const phaseRef = useRef<GatePhase>('loading');
+  const exitingRef = useRef(false);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const variantRef = useRef<CutsceneVariant | null>(null);
   if (variantRef.current === null) variantRef.current = peekCutsceneVariant('clash-clip');
   const runRef = useRef(0);
@@ -72,6 +75,21 @@ export function ClashDuelGate({
     completedRef.current = true;
     onCompleteRef.current();
   }, []);
+
+  // Exit with the same 180 ms wipe as the other in-game cutscenes, then complete.
+  const beginExit = useCallback(
+    (reason: 'complete' | 'skip' | 'fallback' | 'error') => {
+      if (completedRef.current || exitingRef.current) return;
+      exitingRef.current = true;
+      setExiting(true);
+      exitTimerRef.current = setTimeout(() => {
+        exitTimerRef.current = null;
+        setPhase('done');
+        finishOnce(reason);
+      }, 180);
+    },
+    [finishOnce]
+  );
 
   useEffect(() => {
     // phase swap happens immediately — the cutscene is purely cosmetic
@@ -146,8 +164,7 @@ export function ClashDuelGate({
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();
             disposeHandle();
-            setPhase('done');
-            finishOnce(reason);
+            beginExit(reason);
           },
           onError: () => {
             if (!cancelled && run === runRef.current && phaseRef.current === 'playing') {
@@ -198,8 +215,7 @@ export function ClashDuelGate({
             if (cancelled || run !== runRef.current) return;
             clearWatchdog();
             disposeHandle();
-            setPhase('done');
-            finishOnce(reason);
+            beginExit(reason);
           },
           onError: () => {
             if (cancelled || run !== runRef.current) return;
@@ -241,6 +257,10 @@ export function ClashDuelGate({
       cancelled = true;
       runRef.current++;
       clearWatchdog();
+      if (exitTimerRef.current) {
+        clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
       const handle = handleRef.current;
       handleRef.current = null;
       try {
@@ -249,11 +269,11 @@ export function ClashDuelGate({
         /* ignore */
       }
     };
-  }, [finishOnce]);
+  }, [finishOnce, beginExit]);
 
   // Skip works while loading too: close the overlay at once and let any late mount dispose itself.
   const requestSkip = useCallback(() => {
-    if (completedRef.current) return;
+    if (completedRef.current || exitingRef.current) return;
     if (phaseRef.current === 'loading') {
       skippedRef.current = true;
       runRef.current++;
@@ -267,12 +287,11 @@ export function ClashDuelGate({
         /* ignore */
       }
       handleRef.current = null;
-      setPhase('done');
-      finishOnce('skip');
+      beginExit('skip');
       return;
     }
     if (phaseRef.current === 'playing') handleRef.current?.skip();
-  }, [finishOnce]);
+  }, [beginExit]);
 
   // Esc / Space / Enter skips the cutscene at any point
   useEffect(() => {
@@ -302,7 +321,7 @@ export function ClashDuelGate({
 
   return (
     <div
-      className={`fixed inset-0 z-[100] bg-black overflow-hidden ${className ?? ''}`}
+      className={`cd-root fixed inset-0 z-[100] bg-black overflow-hidden ${exiting ? 'is-out' : ''} ${className ?? ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Gojo vs Sukuna clash duel"
@@ -310,7 +329,7 @@ export function ClashDuelGate({
       data-clash-renderer={renderer ?? undefined}
     >
       <div ref={containerRef} className="absolute inset-0" />
-      {(phase === 'playing' || phase === 'loading') && (
+      {!exiting && (phase === 'playing' || phase === 'loading') && (
         <div className="absolute top-0 right-0 z-10 p-3 sm:p-5">
           <button
             type="button"
@@ -322,6 +341,7 @@ export function ClashDuelGate({
           </button>
         </div>
       )}
+      <div className="cutscene-wipe" aria-hidden="true" />
     </div>
   );
 }

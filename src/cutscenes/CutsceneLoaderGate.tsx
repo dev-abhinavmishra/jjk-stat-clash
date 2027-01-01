@@ -6,6 +6,8 @@ interface CutsceneLoaderGateProps {
   label?: string;
   /** Maximum time to wait for the loader/cutscene before continuing. */
   timeoutMs?: number;
+  /** In-game preloaded path: cover the screen with no spinner or text. */
+  silent?: boolean;
 }
 
 type LoaderComponent = React.ComponentType<CutsceneLoaderGateProps>;
@@ -23,6 +25,7 @@ export function CutsceneLoaderGate({
   onFallback,
   label = 'Loading cutscene',
   timeoutMs = 6000,
+  silent = false,
 }: CutsceneLoaderGateProps) {
   const [Loader, setLoader] = useState<LoaderComponent | null>(null);
   const [done, setDone] = useState(false);
@@ -71,9 +74,25 @@ export function CutsceneLoaderGate({
 
   if (Loader) {
     return (
-      <Loader onFallback={finish} label={label} timeoutMs={timeoutMs}>
+      <Loader onFallback={finish} label={label} timeoutMs={timeoutMs} silent={silent}>
         {children}
       </Loader>
+    );
+  }
+
+  if (silent) {
+    return (
+      <div
+        className="fixed inset-0 z-[20000] cursor-pointer bg-[#020104]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        data-testid="cutscene-loading"
+        onPointerDown={(event) => {
+          event.preventDefault();
+          finish();
+        }}
+      />
     );
   }
 

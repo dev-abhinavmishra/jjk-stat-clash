@@ -518,6 +518,7 @@ export default function SiteIntroCutscene({
       duration={DURATION}
       onClose={onClose}
       rootClassName={() => 'si-root'}
+      legacy
       canvasClassName={(state) => (state.phase === 'arrival' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({

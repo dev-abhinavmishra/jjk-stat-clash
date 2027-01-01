@@ -41,6 +41,8 @@ export interface CutsceneStageProps {
   rootClassName?: (state: CutsceneOverlayState) => string;
   /** Real-time timeline ticks (for swaps/cues driven by the same clock). */
   onTime?: (elapsed: number) => void;
+  /** Keep the landing-page intro shell untouched (old chrome + fade, no wipe). */
+  legacy?: boolean;
 }
 
 const DEFAULT_STATE: CutsceneOverlayState = {
@@ -68,6 +70,7 @@ export function CutsceneStage({
   canvasClassName,
   rootClassName,
   onTime,
+  legacy = false,
 }: CutsceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const createRef = useRef(createEngine);
@@ -119,10 +122,13 @@ export function CutsceneStage({
     if (closedRef.current) return;
     closedRef.current = true;
     setClosing(true);
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null;
-      onCloseRef.current();
-    }, 400);
+    closeTimerRef.current = window.setTimeout(
+      () => {
+        closeTimerRef.current = null;
+        onCloseRef.current();
+      },
+      legacy ? 400 : 180
+    );
   };
   finishRef.current = finishNaturally;
 
@@ -253,7 +259,7 @@ export function CutsceneStage({
 
   return (
     <div
-      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''} ${low ? 'cs-quality-low' : ''}`}
+      className={`cs-root ${extraRoot} ${closing ? 'cs-closing' : ''} ${legacy ? 'cs-legacy' : ''} ${low ? 'cs-quality-low' : ''}`}
       data-phase={overlay.phase}
       data-shot={overlay.shot}
       data-step={overlay.step}
@@ -292,6 +298,7 @@ export function CutsceneStage({
         </span>
         <span className="cs-skip-label">SKIP</span>
       </div>
+      {!legacy && <div className="cutscene-wipe" aria-hidden="true" />}
     </div>
   );
 }

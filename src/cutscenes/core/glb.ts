@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
-export type GlbCharacterId = 'yuji' | 'todo' | 'hanami';
+export type GlbCharacterId = 'yuji' | 'todo' | 'hanami' | 'gojo' | 'sukuna';
+
+export const GLB_CHARACTER_IDS: GlbCharacterId[] = ['yuji', 'todo', 'hanami', 'gojo', 'sukuna'];
 
 const BASE = '/cutscene-assets/models';
 const LOOP_CLIPS = new Set([
@@ -27,8 +29,16 @@ const BODY_NAMES: Record<GlbCharacterId, string> = {
   yuji: 'Yuji_Body',
   todo: 'Todo_Body',
   hanami: 'Hanami_Body',
+  gojo: 'Gojo_Mesh',
+  sukuna: 'Sukuna_Mesh',
 };
-const ROOT_LIFT: Record<GlbCharacterId, number> = { yuji: 0, todo: 0.06, hanami: 0 };
+const ROOT_LIFT: Record<GlbCharacterId, number> = {
+  yuji: 0,
+  todo: 0.06,
+  hanami: 0,
+  gojo: 0,
+  sukuna: 0,
+};
 
 const loader = new GLTFLoader();
 const characterCache = new Map<GlbCharacterId, Promise<THREE.Object3D>>();
@@ -46,6 +56,13 @@ function markShared(root: THREE.Object3D) {
       if (map) map.userData.cutsceneShared = true;
     }
   });
+}
+
+/** Warm the shared clip library and every character model (errors are swallowed). */
+export function preloadGlbCast(ids: GlbCharacterId[] = GLB_CHARACTER_IDS): Promise<void> {
+  return Promise.allSettled([...ids.map((id) => loadCharacterSource(id)), loadGlbClips()]).then(
+    () => undefined
+  );
 }
 
 export function loadGlbClips(): Promise<Map<string, THREE.AnimationClip>> {
@@ -151,6 +168,10 @@ export async function createGlbActor(
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.frustumCulled = false;
+    // The clash-duel GLBs ship without normals; compute them for lit shading.
+    if (mesh.geometry && !mesh.geometry.getAttribute('normal')) {
+      mesh.geometry.computeVertexNormals();
+    }
     if (lit) {
       const material = (mesh as unknown as { material?: THREE.Material | THREE.Material[] })
         .material;
