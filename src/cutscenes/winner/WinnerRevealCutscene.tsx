@@ -35,8 +35,22 @@ import {
 } from '../core/fx';
 import './winnerReveal.css';
 
-// 4.2s gives the winner name and scoreline a longer hold to read.
-const DURATION = 4.2;
+export interface WinnerTiming {
+  burst: number;
+  reveal: number;
+  hold: number;
+  duration: number;
+}
+
+/** Full: 3.5s max. Short: 2.2s total for repeat viewings. */
+export const WINNER_TIMINGS: Record<'full' | 'short', WinnerTiming> = {
+  full: { burst: 0.85, reveal: 1.45, hold: 2.35, duration: 3.5 },
+  short: { burst: 0.55, reveal: 0.95, hold: 1.5, duration: 2.2 },
+};
+
+export function getWinnerTiming(short = false): WinnerTiming {
+  return short ? WINNER_TIMINGS.short : WINNER_TIMINGS.full;
+}
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface WinnerPreset {
@@ -95,8 +109,11 @@ export const WINNER_PRESETS: Record<string, WinnerPreset> = {
   },
 };
 
-function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
+function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset, timing: WinnerTiming) {
   const { scene, camera, sceneRoot } = ctx;
+  const { burst: T_BURST, reveal: T_REVEAL, hold: T_HOLD, duration: DURATION } = timing;
+  const burstDur = Math.max(0.05, T_REVEAL - T_BURST);
+  const revealDur = Math.max(0.05, T_HOLD - T_REVEAL);
   const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
@@ -398,15 +415,15 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
     // Clip direction for the GLB winner.
     const glb = glbActor;
     if (glb) {
-      if (t < 0.55) glb.play('idle', { loop: true, fade: 0.12 });
-      else if (t < 1.0) glb.play('power_up', { loop: false, fade: 0.12, timeScale: 0.85 });
-      else if (t < 1.72) glb.play('victory', { loop: false, fade: 0.08, timeScale: 1.18 });
+      if (t < T_BURST * 0.65) glb.play('idle', { loop: true, fade: 0.12 });
+      else if (t < T_BURST) glb.play('power_up', { loop: false, fade: 0.12, timeScale: 0.85 });
+      else if (t < T_HOLD) glb.play('victory', { loop: false, fade: 0.08, timeScale: 1.18 });
       else glb.play('victory', { loop: false, fade: 0.12, timeScale: 0.62 });
     }
     // Low quality (device tier or frame-guard drop): drop particles and glows.
     embers.points.visible = !low;
     flakes.visible = !low;
-    if (!low) updateEmbers(embers, t, t > 1.0 ? 1.85 : 1.0);
+    if (!low) updateEmbers(embers, t, t > T_BURST ? 1.85 : 1.0);
 
     const camPos = v3(1.2, 1.3, 4.4);
     const camTarget = v3(0, 1.62, 0.3);
@@ -428,12 +445,12 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
 
     const idleHero = clamped(POSE_HERO, t, 0.8);
 
-    if (t < 1.0) {
+    if (t < T_BURST) {
       // Low angle: the winner rises from a crouch as the dais lights up.
       phase = 'intro';
       shot = 'low';
       step = 0;
-      const u = smooth(t / 1.0);
+      const u = smooth(t / T_BURST);
       camPos.lerpVectors(v3(1.95, 0.78, 4.1), v3(1.05, 1.34, 4.35), u);
       camTarget.set(0, 1.56 + u * 0.1, 0.32);
       fov = 33 + u;
@@ -441,19 +458,23 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       if (hero)
         applyPose(
           hero,
-          lerpPose(clamped(POSE_DODGE, t, 0.6), idleHero, smooth(clamp01((t - 0.08) / 0.82)))
+          lerpPose(
+            clamped(POSE_DODGE, t, 0.6),
+            idleHero,
+            smooth(clamp01((t - T_BURST * 0.08) / (T_BURST * 0.82)))
+          )
         );
       auraO = 0.2 + u * 0.28;
       haloScale = 0.3 + u * 0.18;
       haloO = 0.08 + u * 0.16;
       heroLight.intensity = 14 + u * 18;
-    } else if (t < 1.72) {
+    } else if (t < T_REVEAL) {
       // Burst: halo ignites, hero pose snaps in.
       phase = 'burst';
       shot = 'hero';
       step = 1;
       showTitle = true;
-      const u = clamp01((t - 1.0) / 0.72);
+      const u = clamp01((t - T_BURST) / burstDur);
       const k = easeOutCubic(u);
       camPos.lerpVectors(v3(1.05, 1.34, 4.35), v3(0.75, 1.1, 5.9), k);
       camTarget.lerpVectors(v3(0, 1.66, 0.32), v3(0, 1.55, 0.25), smooth(u));
@@ -476,13 +497,13 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
         shock.scale.set(grow, grow, 1);
         (shock.material as THREE.MeshBasicMaterial).opacity = (1 - r) * 0.95;
       }
-    } else if (t < 2.7) {
+    } else if (t < T_HOLD) {
       // Reveal: pull wide, winner name arrives.
       phase = 'reveal';
       shot = 'wide';
       step = 2;
       showTitle = true;
-      const u = smooth((t - 1.72) / 0.98);
+      const u = smooth((t - T_REVEAL) / revealDur);
       camPos.lerpVectors(v3(0.75, 1.1, 5.9), v3(0.25, 1.02, 5.7), u);
       camTarget.lerpVectors(v3(0, 1.55, 0.25), v3(0, 1.5, 0.22), u);
       fov = 35 + u;
@@ -500,7 +521,7 @@ function setupWinner(ctx: CutsceneSetupContext, preset: WinnerPreset) {
       shot = 'hero';
       step = 3;
       showTitle = true;
-      const u = smooth((t - 2.7) / (DURATION - 2.7));
+      const u = smooth((t - T_HOLD) / (DURATION - T_HOLD));
       camPos.lerpVectors(v3(0.25, 1.02, 5.7), v3(0.06, 1.24, 5.05), u);
       camTarget.lerpVectors(v3(0, 1.5, 0.22), v3(0, 1.58, 0.28), u);
       fov = 36 - u * 0.6;
@@ -597,10 +618,12 @@ export default function WinnerRevealCutscene({
   title,
   names,
   subtitle,
+  short = false,
   onClose,
 }: CutsceneProps) {
   const key = WINNER_PRESETS[variant] ? variant : 'crimson';
   const preset = WINNER_PRESETS[key];
+  const timing = getWinnerTiming(short);
   const overlayKanji = kanji || preset.kanji;
   const overlayTitle = title || preset.title;
   const winnerName = (names?.[0] || 'PLAYER ONE').toUpperCase();
@@ -610,15 +633,15 @@ export default function WinnerRevealCutscene({
     <CutsceneStage
       label={`Winner reveal cutscene: ${winnerName}`}
       title="WINNER REVEAL"
-      duration={DURATION}
+      duration={timing.duration}
       onClose={onClose}
       rootClassName={() => 'wr-root'}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({
           container,
-          duration: DURATION,
+          duration: timing.duration,
           callbacks,
-          setup: (ctx) => setupWinner(ctx, preset),
+          setup: (ctx) => setupWinner(ctx, preset, timing),
         })
       }
       renderOverlay={(state) => {

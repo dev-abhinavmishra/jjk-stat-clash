@@ -41,13 +41,23 @@ import {
 } from '../core/fx';
 import './faceoff.css';
 
-// Pacing: each intro shot holds ~0.9s and the clash title holds ~1.25s
-// (plus the 0.4s close fade) so both names and VS stay readable.
-const T_P1 = 1.25;
-const T_P2 = 2.15;
-const T_DUEL = 3.05;
-const T_CLASH = 3.75;
-const DURATION = 5.0;
+export interface FaceoffTiming {
+  p1: number;
+  p2: number;
+  duel: number;
+  clash: number;
+  duration: number;
+}
+
+/** Full: 2.5s total. Short: 1.6s total for repeat viewings. */
+export const FACEOFF_TIMINGS: Record<'full' | 'short', FaceoffTiming> = {
+  full: { p1: 0.62, p2: 1.04, duel: 1.5, clash: 1.86, duration: 2.5 },
+  short: { p1: 0.38, p2: 0.64, duel: 0.92, clash: 1.16, duration: 1.6 },
+};
+
+export function getFaceoffTiming(short = false): FaceoffTiming {
+  return short ? FACEOFF_TIMINGS.short : FACEOFF_TIMINGS.full;
+}
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface FaceoffPreset {
@@ -101,9 +111,14 @@ export const FACEOFF_PRESETS: Record<string, FaceoffPreset> = {
 function setupFaceoff(
   ctx: CutsceneSetupContext,
   preset: FaceoffPreset,
-  names: [string, string]
+  names: [string, string],
+  timing: FaceoffTiming
 ): CutsceneHooks {
   const { scene, camera, sceneRoot } = ctx;
+  const { p1: T_P1, p2: T_P2, duel: T_DUEL, clash: T_CLASH, duration: DURATION } = timing;
+  const p1Dur = Math.max(0.05, T_P2 - T_P1);
+  const p2Dur = Math.max(0.05, T_DUEL - T_P2);
+  const clashDur = Math.max(0.05, DURATION - T_CLASH);
   const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
@@ -360,16 +375,18 @@ function setupFaceoff(
       if (t < T_P1) glbA.play('idle', { loop: true, fade: 0.14 });
       else if (t < T_P1 + 0.06) glbA.play('fighting_idle', { loop: true, fade: 0.12 });
       else if (t < T_P2) glbA.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
-      else if (t < T_CLASH + 0.45) glbA.play('fighting_idle', { loop: true, fade: 0.16 });
-      else if (t < T_CLASH + 0.8)
+      else if (t < T_CLASH + clashDur * 0.45)
+        glbA.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < T_CLASH + clashDur * 0.72)
         glbA.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
       else glbA.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
     }
     if (glbB) {
       if (t < T_P1 + 0.06) glbB.play('idle', { loop: true, fade: 0.14 });
       else if (t < T_P2) glbB.play('power_up', { loop: false, fade: 0.1, timeScale: 1.2 });
-      else if (t < T_CLASH + 0.45) glbB.play('fighting_idle', { loop: true, fade: 0.16 });
-      else if (t < T_CLASH + 0.8)
+      else if (t < T_CLASH + clashDur * 0.45)
+        glbB.play('fighting_idle', { loop: true, fade: 0.16 });
+      else if (t < T_CLASH + clashDur * 0.72)
         glbB.play('run_anime', { loop: true, fade: 0.06, timeScale: 1.1 });
       else glbB.play('punch_cross', { loop: false, fade: 0.05, timeScale: 1.25 });
     }
@@ -423,8 +440,8 @@ function setupFaceoff(
       shake = 0.008;
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      poseA(lerpPose(idleA, guardA, smooth(t / 0.75)));
-      poseB(lerpPose(idleB, guardB, smooth(t / 0.75)));
+      poseA(lerpPose(idleA, guardA, smooth(t / Math.max(0.08, T_P1 * 0.8))));
+      poseB(lerpPose(idleB, guardB, smooth(t / Math.max(0.08, T_P1 * 0.8))));
     } else if (t < T_P2) {
       // Snap punch-in on fighter A.
       phase = 'p1';
@@ -439,13 +456,20 @@ function setupFaceoff(
       roll = -0.02 + zoom * 0.015;
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
-      const power = lerpPose(guardA, POSE_POWER, smooth(clamp01((t - (T_P1 + 0.06)) / 0.36)));
+      const power = lerpPose(
+        guardA,
+        POSE_POWER,
+        smooth(clamp01((t - (T_P1 + 0.06)) / (p1Dur * 0.85)))
+      );
       poseA(clamped(power, t, 1.3));
       poseB(guardB);
-      auraAO = 0.38 + smooth(clamp01((t - (T_P1 + 0.06)) / 0.4)) * 0.4 + Math.sin(t * 14) * 0.04;
-      orbA.visible = t > T_P1 + 0.2;
+      auraAO =
+        0.38 +
+        smooth(clamp01((t - (T_P1 + 0.06)) / (p1Dur * 0.95))) * 0.4 +
+        Math.sin(t * 14) * 0.04;
+      orbA.visible = t > T_P1 + p1Dur * 0.25;
       if (orbA.visible) orbA.scale.setScalar(0.75 + Math.sin(t * 24) * 0.16 + u * 0.35);
-      glowA.intensity = 14 + smooth(clamp01((t - (T_P1 + 0.06)) / 0.4)) * 16;
+      glowA.intensity = 14 + smooth(clamp01((t - (T_P1 + 0.06)) / (p1Dur * 0.95))) * 16;
     } else if (t < T_DUEL) {
       // Snap punch-in on fighter B.
       phase = 'p2';
@@ -461,13 +485,19 @@ function setupFaceoff(
       placeA(AX, 0, AZ, faceYaw(v3(AX, 0, AZ), v3(BX, 0, BZ), 1.55));
       placeB(BX, 0, BZ, faceYaw(v3(BX, 0, BZ), v3(AX, 0, AZ), 1.55));
       poseA(guardA);
-      const power = lerpPose(guardB, POSE_POWER, smooth(clamp01((t - (T_P2 + 0.06)) / 0.36)));
+      const power = lerpPose(
+        guardB,
+        POSE_POWER,
+        smooth(clamp01((t - (T_P2 + 0.06)) / (p2Dur * 0.85)))
+      );
       poseB(clamped(power, t + 0.5, 1.3));
       auraBO =
-        0.38 + smooth(clamp01((t - (T_P2 + 0.06)) / 0.4)) * 0.4 + Math.sin(t * 14 + 1) * 0.04;
-      orbB.visible = t > T_P2 + 0.18;
+        0.38 +
+        smooth(clamp01((t - (T_P2 + 0.06)) / (p2Dur * 0.95))) * 0.4 +
+        Math.sin(t * 14 + 1) * 0.04;
+      orbB.visible = t > T_P2 + p2Dur * 0.25;
       if (orbB.visible) orbB.scale.setScalar(0.75 + Math.sin(t * 24 + 1) * 0.16 + u * 0.35);
-      glowB.intensity = 14 + smooth(clamp01((t - (T_P2 + 0.06)) / 0.4)) * 16;
+      glowB.intensity = 14 + smooth(clamp01((t - (T_P2 + 0.06)) / (p2Dur * 0.95))) * 16;
     } else if (t < T_CLASH) {
       // Both coil; camera pulls wide for the clash.
       phase = 'duel';
@@ -596,8 +626,14 @@ function setupFaceoff(
   };
 }
 
-export default function FaceoffCutscene({ variant = 'yuji-todo', names, onClose }: CutsceneProps) {
+export default function FaceoffCutscene({
+  variant = 'yuji-todo',
+  names,
+  short = false,
+  onClose,
+}: CutsceneProps) {
   const preset = FACEOFF_PRESETS[variant] || FACEOFF_PRESETS['yuji-todo'];
+  const timing = getFaceoffTiming(short);
   const displayNames: [string, string] = [
     (names?.[0] || preset.names[0]).toUpperCase(),
     (names?.[1] || preset.names[1]).toUpperCase(),
@@ -607,16 +643,16 @@ export default function FaceoffCutscene({ variant = 'yuji-todo', names, onClose 
     <CutsceneStage
       label={`Clash face-off cutscene: ${displayNames[0]} versus ${displayNames[1]}`}
       title="CLASH FACE-OFF"
-      duration={DURATION}
+      duration={timing.duration}
       onClose={onClose}
       rootClassName={() => 'fo-root'}
       canvasClassName={(state) => (state.phase === 'clash' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({
           container,
-          duration: DURATION,
+          duration: timing.duration,
           callbacks,
-          setup: (ctx) => setupFaceoff(ctx, preset, displayNames),
+          setup: (ctx) => setupFaceoff(ctx, preset, displayNames, timing),
         })
       }
       renderOverlay={(state) => {

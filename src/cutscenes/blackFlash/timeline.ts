@@ -2,6 +2,8 @@
 
 export const BLACK_FLASH_MIN_HITS = 1;
 export const BLACK_FLASH_MAX_HITS = 5;
+/** Each impact freezes for 100 ms. */
+export const BLACK_FLASH_IMPACT_HOLD = 0.1;
 
 export function clampHits(raw: number): number {
   const n = Math.floor(Number.isFinite(raw) ? raw : BLACK_FLASH_MIN_HITS);
@@ -34,28 +36,71 @@ export interface BlackFlashTimeline {
   duration: number;
 }
 
-export function buildBlackFlashTimeline(rawHits: number): BlackFlashTimeline {
+interface BlackFlashPacing {
+  intro: number;
+  attack: number;
+  strike: number;
+  dash: number;
+  recover: number;
+  swap: number;
+  extraStrike: number;
+  extraDash: number;
+  extraRecover: number;
+  outro: number;
+}
+
+/** Full: first hit at 0.78s, one hit 2.26s, +0.30s per extra hit. */
+const FULL_PACING: BlackFlashPacing = {
+  intro: 0.46,
+  attack: 0.2,
+  strike: 0.06,
+  dash: 0.06,
+  recover: 0.16,
+  swap: 0.06,
+  extraStrike: 0.04,
+  extraDash: 0.04,
+  extraRecover: 0.06,
+  outro: 1.22,
+};
+
+/** Short: first hit at 0.46s, one hit 1.36s, +0.22s per extra hit. */
+const SHORT_PACING: BlackFlashPacing = {
+  intro: 0.24,
+  attack: 0.14,
+  strike: 0.04,
+  dash: 0.04,
+  recover: 0.08,
+  swap: 0.04,
+  extraStrike: 0.03,
+  extraDash: 0.03,
+  extraRecover: 0.02,
+  outro: 0.72,
+};
+
+export function buildBlackFlashTimeline(rawHits: number, short = false): BlackFlashTimeline {
   const hits = clampHits(rawHits);
-  const introEnd = 3.55;
+  const pace = short ? SHORT_PACING : FULL_PACING;
+  const introEnd = pace.intro;
   const attackStart = introEnd;
-  const attackEnd = attackStart + 0.95;
+  const attackEnd = attackStart + pace.attack;
 
   let cursor = attackEnd;
   const events: BlackFlashEvent[] = [];
 
   for (let i = 1; i <= hits; i++) {
     const start = cursor;
-    const swapStart = i > 1 ? cursor : null;
-    const swapEnd = i > 1 ? cursor + 0.36 : null;
+    const first = i === 1;
+    const swapStart = first ? null : cursor;
+    const swapEnd = first ? null : cursor + pace.swap;
     if (swapEnd !== null) cursor = swapEnd;
 
     const strikeStart = cursor;
-    const anticipationEnd = strikeStart + (i === 1 ? 0.28 : 0.16);
+    const anticipationEnd = strikeStart + (first ? pace.strike : pace.extraStrike);
     const dashStart = anticipationEnd;
-    const dashEnd = dashStart + (i === 1 ? 0.1 : 0.09);
+    const dashEnd = dashStart + (first ? pace.dash : pace.extraDash);
     const impactStart = dashEnd;
-    const impactEnd = impactStart + 0.24;
-    const recoverEnd = impactEnd + (i === 1 ? 0.38 : 0.15);
+    const impactEnd = impactStart + BLACK_FLASH_IMPACT_HOLD;
+    const recoverEnd = impactEnd + (first ? pace.recover : pace.extraRecover);
 
     events.push({
       index: i,
@@ -74,8 +119,7 @@ export function buildBlackFlashTimeline(rawHits: number): BlackFlashTimeline {
   }
 
   const outroStart = cursor;
-  // 3.0s outro: the title card appears 0.78s in and holds ~2.2s.
-  const duration = outroStart + 3.0;
+  const duration = outroStart + pace.outro;
 
   return { hits, introEnd, attackStart, attackEnd, events, outroStart, duration };
 }

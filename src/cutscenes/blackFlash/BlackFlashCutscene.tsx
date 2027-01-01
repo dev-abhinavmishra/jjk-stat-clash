@@ -5,9 +5,9 @@ import type { CutsceneProps } from '../types';
 import { isLowEndDevice } from '../core/quality';
 import './blackFlash.css';
 
-export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps) {
+export default function BlackFlashCutscene({ hits = 1, short = false, onClose }: CutsceneProps) {
   const total = clampHits(hits);
-  const timeline = React.useMemo(() => buildBlackFlashTimeline(total), [total]);
+  const timeline = React.useMemo(() => buildBlackFlashTimeline(total, short), [total, short]);
   const containerRef = useRef<HTMLDivElement>(null);
   const closedRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
@@ -51,6 +51,7 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
       engine = new BlackFlashEngine({
         container,
         hits: total,
+        short,
         onState: (state) => setOverlay(state),
         onFinish: () => finishRef.current(),
         onError: () => skip(),
@@ -72,7 +73,7 @@ export default function BlackFlashCutscene({ hits = 1, onClose }: CutsceneProps)
       if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
       engine?.dispose();
     };
-  }, [total]);
+  }, [total, short]);
 
   // Skip with Space or Escape, or any click.
   useEffect(() => {

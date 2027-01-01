@@ -455,6 +455,8 @@ function hanamiBaseX(i: number): number {
 export interface BlackFlashEngineOptions {
   container: HTMLElement;
   hits: number;
+  /** Use the short after-first-time timing variant. */
+  short?: boolean;
   onState: (state: BlackFlashOverlayState) => void;
   onFinish: () => void;
   /** Optional failure hook (WebGL loss or a frame error). */
@@ -505,7 +507,7 @@ export class BlackFlashEngine {
     this.onError = options.onError;
     this.onQuality = options.onQuality;
     this.total = clampHits(options.hits);
-    this.timeline = buildBlackFlashTimeline(this.total);
+    this.timeline = buildBlackFlashTimeline(this.total, options.short);
     this.lowQuality = isLowEndDevice();
 
     this.renderer = new THREE.WebGLRenderer({
@@ -816,7 +818,7 @@ export class BlackFlashEngine {
       return;
     }
     if (t < tl.attackEnd) {
-      const u = clamp01((t - tl.attackStart) / 0.95);
+      const u = clamp01((t - tl.attackStart) / Math.max(0.01, tl.attackEnd - tl.attackStart));
       h?.play('sword_attack', { loop: false, fade: 0.08, timeScale: 2.0 });
       if (u < 0.3) y?.play('fighting_idle', { loop: true });
       else if (u < 0.82) y?.play('dodge_back', { loop: false, fade: 0.06, timeScale: 1.05 });
@@ -860,9 +862,10 @@ export class BlackFlashEngine {
       return;
     }
     const u = t - tl.outroStart;
+    const landDur = Math.max(0.05, (tl.duration - tl.outroStart) * 0.22);
     h?.play('hit_knockback', { loop: false, fade: 0.08, timeScale: 1.05 });
     to?.play('idle_fold_arms', { loop: true });
-    if (u < 0.42) y?.play('fighting_idle', { loop: true });
+    if (u < landDur) y?.play('fighting_idle', { loop: true });
     else y?.play('victory', { loop: false, fade: 0.12, timeScale: 0.95 });
   }
 
@@ -870,7 +873,7 @@ export class BlackFlashEngine {
     updateSharedTime(this.shared, t, this.lowQuality);
     // Freeze the GLB skeletons during each impact hold (after a tiny window so
     // the hit reaction / punch clip can take its first pose).
-    const frozen = this.timeline.events.some((e) => t >= e.impactStart + 0.05 && t < e.impactEnd);
+    const frozen = this.timeline.events.some((e) => t >= e.impactStart + 0.02 && t < e.impactEnd);
     const actorDt = frozen ? 0 : dt;
     this.yuji.glb?.update(actorDt);
     this.todo.glb?.update(actorDt);
@@ -920,29 +923,32 @@ export class BlackFlashEngine {
       this.applyPose(todo, clamped(TODO_IDLE, t + 1.3, 0.8));
       this.applyPose(hanami, clamped(HANAMI_IDLE, t + 0.6, 0.8));
 
-      if (t < 1.0) {
+      const introWide = tl.introEnd * 0.3;
+      const introYuji = tl.introEnd * 0.62;
+      const introHanami = tl.introEnd * 0.84;
+      if (t < introWide) {
         shot = 'wide';
-        const u = smooth(t / 1.0);
+        const u = smooth(t / introWide);
         camPos.lerpVectors(v3(-3.8, 0.8, 10.9), v3(-2.6, 1.55, 9.7), u);
         camTarget.lerpVectors(v3(0.5, 1.85, -0.2), v3(0, 1.8, -0.2), u);
         fov = 40;
-      } else if (t < 1.85) {
+      } else if (t < introYuji) {
         shot = 'yuji';
-        const u = clamp01((t - 1.0) / 0.85);
+        const u = clamp01((t - introWide) / (introYuji - introWide));
         camPos.set(YUJI_HOME.x + 1.75 + u * 0.22, 1.58, YUJI_HOME.z + 4.3 - u * 0.3);
         camTarget.set(YUJI_HOME.x + 0.08, 1.52, YUJI_HOME.z + 0.02);
         fov = 34;
         shake = 0.012;
-      } else if (t < 2.5) {
+      } else if (t < introHanami) {
         shot = 'hanami';
-        const u = clamp01((t - 1.85) / 0.65);
+        const u = clamp01((t - introYuji) / (introHanami - introYuji));
         camPos.set(HANAMI_START_X - 1.72 + u * 0.25, 1.95, HANAMI_Z + 4.85 - u * 0.32);
         camTarget.set(HANAMI_START_X - 0.02, 2.24, HANAMI_Z);
         fov = 34;
         shake = 0.012;
       } else {
         shot = 'duel';
-        const u = smooth((t - 2.5) / 0.5);
+        const u = smooth((t - introHanami) / Math.max(0.01, tl.introEnd - introHanami));
         camPos.lerpVectors(v3(0, 1.55, 10.6), v3(0, 1.86, 9.9), u);
         camTarget.set(0, 1.72, -0.1);
         fov = 40;
@@ -951,7 +957,7 @@ export class BlackFlashEngine {
       // ---------- HANAMI ATTACK: windup, branch blade swing, cursed slash wave ----------
       phase = 'attack';
       shot = 'attack';
-      const u = clamp01((t - tl.attackStart) / 0.95);
+      const u = clamp01((t - tl.attackStart) / Math.max(0.01, tl.attackEnd - tl.attackStart));
       const hanamiPos = v3(HANAMI_START_X, 0, HANAMI_Z);
       const yujiPos = YUJI_HOME.clone();
       const lunge = smooth(clamp01((u - 0.12) / 0.46));
@@ -1008,7 +1014,8 @@ export class BlackFlashEngine {
         // Boogie Woogie clap + swap
         phase = 'swap';
         shot = 'swap';
-        const u = clamp01((t - ev.swapStart) / 0.36);
+        const swapDur = Math.max(0.01, (ev.swapEnd ?? ev.strikeStart) - ev.swapStart);
+        const u = clamp01((t - ev.swapStart) / swapDur);
         const yujiPre = readyVec(i - 1);
         const todoPre = todoPreSwapVec(i);
         const swapped = u >= 0.62;
@@ -1129,7 +1136,7 @@ export class BlackFlashEngine {
         // ---------- IMPACT FREEZE ----------
         phase = 'impact';
         shot = 'impact';
-        const k = (t - ev.impactStart) / 0.24;
+        const k = clamp01((t - ev.impactStart) / Math.max(0.01, ev.impactEnd - ev.impactStart));
         this.place(yuji, punchPos.x, 0, punchPos.z, yujiIdleYawToHanami);
         this.applyPose(yuji, YUJI_PUNCH);
         this.place(hanami, hBase + 0.06, 0, HANAMI_Z, this.faceYaw(hPos, punchPos, 0.2));
@@ -1199,12 +1206,16 @@ export class BlackFlashEngine {
       // ---------- OUTRO: Hanami launched, hero pose, title card ----------
       phase = 'outro';
       const u = t - tl.outroStart;
-      showTitle = u >= 0.78;
+      const outroDur = Math.max(0.2, tl.duration - tl.outroStart);
+      const landDur = outroDur * 0.22;
+      const flightDur = outroDur * 0.38;
+      const heroStart = outroDur * 0.45;
+      showTitle = u >= outroDur * 0.35;
       const finalBaseX = HANAMI_ATTACK_X + tl.hits * KNOCKBACK;
       const finalPunchPos = v3(hanamiBaseX(tl.hits) - PUNCH_DIST, 0, HANAMI_Z + 0.06);
 
       // Hanami flies backward and crashes
-      const flight = clamp01(u / 0.75);
+      const flight = clamp01(u / flightDur);
       const hx = finalBaseX + FINAL_LAUNCH * easeOutCubic(flight);
       const hy = Math.sin(flight * Math.PI) * 0.9;
       const hz = HANAMI_Z + 0.2 * flight;
@@ -1214,7 +1225,7 @@ export class BlackFlashEngine {
       this.applyPose(hanami, hPose);
 
       // Yuji lands in hero spot and turns to camera
-      const land = smooth(clamp01(u / 0.42));
+      const land = smooth(clamp01(u / landDur));
       const yPos = finalPunchPos.clone().lerp(VICTORY_SPOT, land);
       yPos.y = Math.sin(land * Math.PI) * 0.32;
       const yawFrom = Math.atan2(PUNCH_DIST, -0.06);
@@ -1226,7 +1237,7 @@ export class BlackFlashEngine {
         yawFrom + (0.38 - yawFrom) * smooth(clamp01(u / 0.55))
       );
       let yPose: Pose;
-      if (u < 0.42) yPose = lerpPose(YUJI_RECOIL, YUJI_VICTORY, smooth(u / 0.42));
+      if (u < landDur) yPose = lerpPose(YUJI_RECOIL, YUJI_VICTORY, smooth(u / landDur));
       else yPose = clamped(YUJI_VICTORY, t + 0.4, 1.1);
       this.applyPose(yuji, yPose);
 
@@ -1234,17 +1245,20 @@ export class BlackFlashEngine {
       this.place(todo, todoFinal.x, 0, todoFinal.z, 0.55);
       this.applyPose(todo, clamped(TODO_IDLE, t + 1.3, 0.8));
 
-      if (u < 0.8) {
+      if (u < heroStart) {
         shot = 'launch';
         const targetX = Math.min(finalBaseX + FINAL_LAUNCH * 0.72, hx);
         camTarget.set(targetX - 0.3, 1.72, HANAMI_Z + 0.1);
         camPos.set(1.9 - flight * 0.4, 1.76, 9.15);
         fov = 39;
-        shake = u > 0.57 && u < 0.76 ? 0.1 * (1 - (u - 0.57) / 0.19) : 0.01;
-        roll = u > 0.57 && u < 0.76 ? Math.sin(t * 45) * 0.02 : 0;
+        const crashAt = outroDur * 0.32;
+        const crashEnd = outroDur * 0.44;
+        shake =
+          u > crashAt && u < crashEnd ? 0.1 * (1 - (u - crashAt) / (crashEnd - crashAt)) : 0.01;
+        roll = u > crashAt && u < crashEnd ? Math.sin(t * 45) * 0.02 : 0;
       } else {
         shot = 'hero';
-        const hp = smooth(clamp01((u - 0.8) / 1.7));
+        const hp = smooth(clamp01((u - heroStart) / Math.max(0.05, outroDur - heroStart)));
         // Frame Yuji to the right of the title lockup instead of behind it.
         camPos.lerpVectors(v3(0.5, 1.02, 8.6), v3(0.38, 1.16, 7.5), hp);
         camTarget.set(-2.35, 1.5, 0.72);
@@ -1254,12 +1268,13 @@ export class BlackFlashEngine {
     }
 
     // ---------- Ground shockwave from the current impact ----------
+    const shockDur = Math.min(0.55, Math.max(0.28, (tl.duration - tl.outroStart) * 0.3));
     const recentImpact = [...tl.events]
       .reverse()
-      .find((e) => t >= e.impactStart && t < e.impactStart + 0.66);
+      .find((e) => t >= e.impactStart && t < e.impactStart + shockDur);
     if (recentImpact) {
       const a = t - recentImpact.impactStart;
-      const p = clamp01(a / 0.66);
+      const p = clamp01(a / shockDur);
       const rx = hanamiBaseX(recentImpact.index) - 0.16;
       const grow = 0.5 + 4.9 * easeOutCubic(p);
       stage.shockRing.visible = true;
@@ -1276,8 +1291,11 @@ export class BlackFlashEngine {
     // Hanami crash dust ring
     if (t >= tl.outroStart) {
       const u = t - tl.outroStart;
-      if (u >= 0.6 && u < 1.3) {
-        const p = clamp01((u - 0.6) / 0.7);
+      const outroDur = Math.max(0.2, tl.duration - tl.outroStart);
+      const dustStart = outroDur * 0.32;
+      const dustDur = outroDur * 0.38;
+      if (u >= dustStart && u < dustStart + dustDur) {
+        const p = clamp01((u - dustStart) / dustDur);
         const landX = HANAMI_ATTACK_X + tl.hits * KNOCKBACK + FINAL_LAUNCH;
         const grow = 0.5 + 4.2 * easeOutCubic(p);
         stage.dustRing.visible = true;

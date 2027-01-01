@@ -41,8 +41,22 @@ import {
 } from '../core/fx';
 import './domainExpansion.css';
 
-// 5.0s keeps the settled domain lockup on screen ~1.85s before the close fade.
-const DURATION = 5.0;
+export interface DomainTiming {
+  release: number;
+  domain: number;
+  settle: number;
+  duration: number;
+}
+
+/** Full: 3.0s total. Short: 1.9s total for repeat viewings. */
+export const DOMAIN_TIMINGS: Record<'full' | 'short', DomainTiming> = {
+  full: { release: 0.85, domain: 1.3, settle: 2.05, duration: 3.0 },
+  short: { release: 0.55, domain: 0.84, settle: 1.3, duration: 1.9 },
+};
+
+export function getDomainTiming(short = false): DomainTiming {
+  return short ? DOMAIN_TIMINGS.short : DOMAIN_TIMINGS.full;
+}
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 interface DomainPreset {
@@ -914,8 +928,17 @@ function buildLandmark(variant: string, assets: ToonAssets, low: boolean): Landm
   return buildVoidLandmark(assets, low);
 }
 
-function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: string) {
+function setupDomain(
+  ctx: CutsceneSetupContext,
+  preset: DomainPreset,
+  variant: string,
+  timing: DomainTiming
+) {
   const { scene, camera, sceneRoot } = ctx;
+  const { release: T_RELEASE, domain: T_DOMAIN, settle: T_SETTLE, duration: DURATION } = timing;
+  const releaseDur = Math.max(0.05, T_DOMAIN - T_RELEASE);
+  const domainDur = Math.max(0.05, T_SETTLE - T_DOMAIN);
+  const settleDur = Math.max(0.05, DURATION - T_SETTLE);
   const lowAtStart = ctx.isLow();
   const assets: ToonAssets = createToonAssets();
   scene.background = new THREE.Color(preset.bg);
@@ -1069,13 +1092,14 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
     glbActor?.update(dt);
     const glb = glbActor;
     if (glb) {
-      if (t < 1.5) glb.play('spell_idle', { loop: true, fade: 0.12, timeScale: 1.05 });
-      else if (t < 2.0) glb.play('spell_shoot', { loop: false, fade: 0.06, timeScale: 0.8 });
-      else if (t < 2.85) glb.play('power_up', { loop: false, fade: 0.08, timeScale: 1.15 });
+      if (t < T_RELEASE) glb.play('spell_idle', { loop: true, fade: 0.12, timeScale: 1.05 });
+      else if (t < T_DOMAIN) glb.play('spell_shoot', { loop: false, fade: 0.06, timeScale: 0.8 });
+      else if (t < T_SETTLE + settleDur * 0.25)
+        glb.play('power_up', { loop: false, fade: 0.08, timeScale: 1.15 });
       else glb.play('spell_idle', { loop: true, fade: 0.16 });
     }
     embers.points.visible = !low;
-    if (!low) updateEmbers(embers, t, t > 1.5 ? 1.7 : 1.0);
+    if (!low) updateEmbers(embers, t, t > T_RELEASE ? 1.7 : 1.0);
 
     const camPos = v3(0, 1.5, 5);
     const camTarget = v3(0, 1.44, 0.95);
@@ -1100,33 +1124,33 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
     const idle = clamped(POSE_IDLE, t, 0.8);
     const handsign = clamped(POSE_HANDSIGN, t, 0.9);
 
-    if (t < 1.5) {
+    if (t < T_RELEASE) {
       // Hand seal + charge: slow push-in on the caster.
       step = 0;
-      if (t < 0.95) {
+      if (t < T_RELEASE * 0.63) {
         phase = 'intro';
         shot = 'seal';
       } else {
         phase = 'charge';
         shot = 'seal';
       }
-      const u = smooth(t / 1.5);
+      const u = smooth(t / T_RELEASE);
       camPos.lerpVectors(introCam0, introCam1, u);
       camTarget.lerpVectors(introTarget0, introTarget1, u);
       fov = 34 - u * 0.6;
-      shake = 0.01 + smooth(clamp01((t - 0.9) / 0.6)) * 0.024;
-      if (fighter) applyPose(fighter, lerpPose(idle, handsign, smooth(t / 0.5)));
+      shake = 0.01 + smooth(clamp01((t - T_RELEASE * 0.6) / (T_RELEASE * 0.4))) * 0.024;
+      if (fighter) applyPose(fighter, lerpPose(idle, handsign, smooth(t / (T_RELEASE * 0.33))));
       burst = 0;
-      auraO = 0.24 + smooth(t / 1.5) * 0.4 + Math.sin(t * 5.6) * 0.04;
-      orbScale = 0.2 + smooth(clamp01((t - 0.35) / 1.15)) * 0.68;
-      orbOpacity = smooth(clamp01((t - 0.35) / 0.5));
-      casterLight.intensity = 16 + smooth(t / 1.5) * 28;
-    } else if (t < 2.0) {
+      auraO = 0.24 + smooth(t / T_RELEASE) * 0.4 + Math.sin(t * 5.6) * 0.04;
+      orbScale = 0.2 + smooth(clamp01((t - T_RELEASE * 0.23) / (T_RELEASE * 0.77))) * 0.68;
+      orbOpacity = smooth(clamp01((t - T_RELEASE * 0.23) / (T_RELEASE * 0.33)));
+      casterLight.intensity = 16 + smooth(t / T_RELEASE) * 28;
+    } else if (t < T_DOMAIN) {
       // Release: domain erupts behind the caster.
       phase = 'impact';
       shot = 'release';
       step = 1;
-      const u = clamp01((t - 1.5) / 0.5);
+      const u = clamp01((t - T_RELEASE) / releaseDur);
       const k = easeOutCubic(u);
       burst = k;
       camPos.lerpVectors(introCam1, v3(...preset.wideCam), k);
@@ -1135,7 +1159,10 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       shake = 0.17 * (1 - u) + 0.022 * u;
       roll = 0.03 * smooth(clamp01(u / 0.12)) * (1 - u);
       if (fighter)
-        applyPose(fighter, lerpPose(handsign, POSE_RELEASE, smooth(clamp01((t - 1.5) / 0.14))));
+        applyPose(
+          fighter,
+          lerpPose(handsign, POSE_RELEASE, smooth(clamp01((t - T_RELEASE) / 0.14)))
+        );
       auraO = 0.95;
       orbScale = 0.88 + k * 2.6;
       orbOpacity = Math.max(0, 0.9 - k * 1.4);
@@ -1163,14 +1190,14 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
         shockDomain.scale.set(g2, g2, 1);
         (shockDomain.material as THREE.MeshBasicMaterial).opacity = (1 - k2) * 0.8;
       }
-    } else if (t < 3.15) {
+    } else if (t < T_SETTLE) {
       // Domain slam: giant name kanji over the revealed domain.
       phase = 'domain';
       shot = 'slam';
       step = 2;
       showTitle = true;
       burst = 1;
-      const u = smooth((t - 2.0) / 1.15);
+      const u = smooth((t - T_DOMAIN) / domainDur);
       const wideCam = v3(...preset.wideCam);
       const settleCam = v3(...preset.settleCam);
       const wideTarget = v3(...preset.wideTarget);
@@ -1180,7 +1207,7 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       fov = preset.wideFov;
       shake = 0.022 * (1 - u * 0.4);
       roll = 0;
-      const settleU = smooth(clamp01((t - 2.25) / 0.9));
+      const settleU = smooth(clamp01((t - (T_DOMAIN + domainDur * 0.22)) / (domainDur * 0.78)));
       if (fighter) applyPose(fighter, clamped(lerpPose(POSE_RELEASE, POSE_HERO, settleU), t, 0.7));
       auraO = 0.8;
       casterLight.intensity = 36;
@@ -1191,14 +1218,14 @@ function setupDomain(ctx: CutsceneSetupContext, preset: DomainPreset, variant: s
       step = 3;
       showTitle = true;
       burst = 1;
-      const u = smooth((t - 3.15) / (DURATION - 3.15));
+      const u = smooth((t - T_SETTLE) / settleDur);
       const wideCam = v3(...preset.wideCam);
       const settleCam = v3(...preset.settleCam);
       const wideTarget = v3(...preset.wideTarget);
       const settleTarget = v3(...preset.settleTarget);
       camPos.lerpVectors(wideCam, settleCam, 0.22 + u * 0.78);
       camTarget.lerpVectors(wideTarget, settleTarget, 0.22 + u * 0.78);
-      fov = preset.wideFov - 1.4 * smooth(clamp01((t - 3.15) / 0.6));
+      fov = preset.wideFov - 1.4 * smooth(clamp01((t - T_SETTLE) / (settleDur * 0.3)));
       shake = 0.0132 * (1 - u * 0.5);
       if (fighter) applyPose(fighter, clamped(POSE_HERO, t, 0.85));
       auraO = 0.66 + Math.sin(t * 3.6) * 0.05;
@@ -1269,10 +1296,12 @@ export default function DomainExpansionCutscene({
   kanji,
   title,
   subtitle,
+  short = false,
   onClose,
 }: CutsceneProps) {
   const key = DOMAIN_PRESETS[variant] ? variant : 'void';
   const preset = DOMAIN_PRESETS[key];
+  const timing = getDomainTiming(short);
   const overlayKanji = kanji || preset.kanji;
   const overlayName = title || preset.name;
   const overlayCaster = subtitle || preset.caster;
@@ -1281,16 +1310,16 @@ export default function DomainExpansionCutscene({
     <CutsceneStage
       label={`Domain Expansion cutscene: ${overlayName}`}
       title="DOMAIN EXPANSION"
-      duration={DURATION}
+      duration={timing.duration}
       onClose={onClose}
       rootClassName={() => 'dm-root'}
       canvasClassName={(state) => (state.phase === 'impact' ? 'cs-invert' : '')}
       createEngine={({ container, callbacks }) =>
         new CutsceneEngine({
           container,
-          duration: DURATION,
+          duration: timing.duration,
           callbacks,
-          setup: (ctx) => setupDomain(ctx, preset, key),
+          setup: (ctx) => setupDomain(ctx, preset, key, timing),
         })
       }
       renderOverlay={(state) => {

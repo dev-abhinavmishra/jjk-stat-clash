@@ -4,6 +4,8 @@ import type { ComponentType } from 'react';
 export interface CutsceneProps {
   /** Optional numeric parameter (Black Flash uses the hit count). */
   hits?: number;
+  /** Use the short timing variant (repeat viewings). */
+  short?: boolean;
   /** Visual variant key (matchup, phase, domain, palette, theme). */
   variant?: string;
   /** Hero kanji override (topKanji from gameplay overlays etc.). */
