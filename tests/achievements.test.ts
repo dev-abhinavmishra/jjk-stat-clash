@@ -173,6 +173,33 @@ describe('achievement scope', () => {
     expect(comeback.check(build([1, 1]))).toBe(false);
     expect(comeback.check(build([0, 0]))).toBe(false);
   });
+
+  it('uses lifetime totals when provided and never gives Photo Finish on a draw', () => {
+    const lifetime = buildAchievementContext({
+      playerIndex: 0,
+      players: [fullDraft(), otherFullDraft()],
+      winners: [0],
+      roundWins: [0, 0],
+      blackFlashes: emptyFlashMatrix(),
+      clashRounds: [],
+      scores: [500, 490],
+      totalWins: 12,
+      totalMatches: 20,
+    });
+    expect(lifetime.totalWins).toBe(12);
+    expect(lifetime.totalMatches).toBe(20);
+
+    const draw = buildAchievementContext({
+      playerIndex: 0,
+      players: [fullDraft(), otherFullDraft()],
+      winners: [0, 1],
+      roundWins: [0, 0],
+      blackFlashes: emptyFlashMatrix(),
+      clashRounds: [],
+      scores: [500, 500],
+    });
+    expect(achievements.find((a) => a.id === 'photo-finish')!.check(draw)).toBe(false);
+  });
 });
 
 describe('match records scope', () => {

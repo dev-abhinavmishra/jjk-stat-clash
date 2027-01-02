@@ -1,27 +1,50 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Globe, Users, ArrowLeft, Radar } from 'lucide-react';
+import { getRoomSessionId, setRoomIntent } from '../utils/partykitHost';
 
 export default function MultiplayerLobby() {
   const navigate = useNavigate();
   const [roomId, setRoomId] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const joinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (joinTimerRef.current) clearTimeout(joinTimerRef.current);
+    };
+  }, []);
 
   const createRoom = () => {
     const id = Math.random().toString(36).substring(2, 8).toUpperCase();
+    getRoomSessionId(id);
+    setRoomIntent(id, 'create');
     navigate(`/play/multiplayer/draft/${id}`);
   };
 
   const joinRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (roomId.trim()) {
+    const code = roomId.trim().toUpperCase();
+    if (code) {
       setIsSearching(true);
       // Artificial delay for cool animation
-      setTimeout(() => {
-        navigate(`/play/multiplayer/draft/${roomId.toUpperCase()}`);
+      joinTimerRef.current = setTimeout(() => {
+        joinTimerRef.current = null;
+        getRoomSessionId(code);
+        setRoomIntent(code, 'join');
+        navigate(`/play/multiplayer/draft/${code}`);
       }, 2000);
     }
+  };
+
+  const goBack = () => {
+    if (joinTimerRef.current) {
+      clearTimeout(joinTimerRef.current);
+      joinTimerRef.current = null;
+    }
+    setIsSearching(false);
+    navigate('/play');
   };
 
   return (
@@ -52,7 +75,7 @@ export default function MultiplayerLobby() {
       </div>
 
       <button
-        onClick={() => navigate('/play')}
+        onClick={goBack}
         className="absolute top-8 left-8 text-zinc-500 hover:text-white flex items-center gap-2 font-mono uppercase text-sm z-20 transition-colors"
       >
         <ArrowLeft size={16} /> Return to Hub

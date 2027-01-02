@@ -11,6 +11,7 @@ import {
 } from '../data/characters';
 import { Trash2, ChevronDown, Zap, Search, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { getDraftEntityIds } from '../utils/draftRules';
 
 export type DraftSelection = Record<string, string | null>;
 export { bindingVows };
@@ -199,14 +200,19 @@ function RollingScrambler({
   kanji: string;
 }) {
   const [currentEntity, setCurrentEntity] = useState<any>(null);
+  // Parents rebuild the options array every render. Keep it in a ref so a
+  // re-render does not restart the roll animation.
+  const allEntitiesRef = useRef(allEntities);
+  allEntitiesRef.current = allEntities;
 
   useEffect(() => {
     let isCancelled = false;
     let delay = 30;
     const duration = 1500;
     const startTime = Date.now();
+    const list = allEntitiesRef.current;
     const targetEntity = targetId
-      ? allEntities.find((e) => e.id === targetId || e.value === targetId)
+      ? list.find((e) => e.id === targetId || e.value === targetId)
       : null;
 
     const tick = () => {
@@ -217,8 +223,8 @@ function RollingScrambler({
       const easeOut = 1 - Math.pow(1 - progress, 3);
       delay = 20 + easeOut * 300; // slightly faster bottom bound for snappiness
 
-      if (elapsed < duration - 100) {
-        const randomEntity = allEntities[Math.floor(Math.random() * allEntities.length)];
+      if (elapsed < duration - 100 && list.length > 0) {
+        const randomEntity = list[Math.floor(Math.random() * list.length)];
         setCurrentEntity(randomEntity);
         setTimeout(tick, delay);
       } else {
@@ -230,7 +236,7 @@ function RollingScrambler({
     return () => {
       isCancelled = true;
     };
-  }, [allEntities, targetId]);
+  }, [targetId]);
 
   const displayEntity = currentEntity || allEntities[0];
   const rarity = getRarityConfig(displayEntity);
@@ -532,7 +538,7 @@ export function PlayerCard({
   const colorTheme = playerColors[playerNum] || playerColors[1];
   const [rollingStats, setRollingStats] = useState<Record<string, boolean>>({});
 
-  const draftedEntityIds = Object.values(draft).filter(Boolean) as string[];
+  const draftedEntityIds = getDraftEntityIds(draft);
   const activePairings = pairings.filter((pairing) =>
     pairing.entities.every((id) => draftedEntityIds.includes(id))
   );
@@ -564,9 +570,9 @@ export function PlayerCard({
 
   // The optional vow slot doesn't count toward the "must have a roll for every
   // unfilled stat" safeguard — an unfilled pact should never lock re-rolls.
-  const emptyRequiredStatsCount = statsList.filter(
-    (s) => s !== 'bindingVow' && draft[s] === null
-  ).length;
+  const requiredStats = statsList.filter((s) => s !== 'bindingVow');
+  const filledRequiredCount = requiredStats.filter((s) => draft[s] !== null).length;
+  const emptyRequiredStatsCount = requiredStats.length - filledRequiredCount;
   const requireRollsSafeguard =
     draftMode === 'gamble' && gambleState
       ? gambleState.remainingTotal <= emptyRequiredStatsCount
@@ -624,24 +630,23 @@ export function PlayerCard({
         )}
       </div>
 
-      {/* Draft progress bar */}
+      {/* Draft progress bar: optional Binding Vow is not part of completion. */}
       <div className="mb-2">
         <div className="flex justify-between text-[10px] text-zinc-500 mb-1 font-mono">
           <span>
-            {statsList.filter((s) => draft[s] !== null).length}/{statsList.length} filled
+            {filledRequiredCount}/{requiredStats.length} filled
           </span>
-          {statsList.filter((s) => draft[s] !== null).length < statsList.length &&
-            draftMode !== 'gamble' && (
-              <span className="text-yellow-600">
-                {statsList.length - statsList.filter((s) => draft[s] !== null).length} remaining
-              </span>
-            )}
+          {filledRequiredCount < requiredStats.length && draftMode !== 'gamble' && (
+            <span className="text-yellow-600">
+              {requiredStats.length - filledRequiredCount} remaining
+            </span>
+          )}
         </div>
         <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
           <div
             className={`h-full transition-all duration-300 rounded-full ${colorTheme.bg.replace('/20', '')}`}
             style={{
-              width: `${(statsList.filter((s) => draft[s] !== null).length / statsList.length) * 100}%`,
+              width: `${(filledRequiredCount / requiredStats.length) * 100}%`,
             }}
           />
         </div>
@@ -832,11 +837,12 @@ export function PlayerCard({
                   {statLabels[stat]}
                 </label>
                 <div className="flex gap-2 items-center">
-                  {lockOnSelect && currentId && (
-                    <span className="text-[9px] font-mono font-black text-green-500 bg-green-500/10 border border-green-500/30 px-1.5 rounded uppercase tracking-tighter">
-                      Locked
-                    </span>
-                  )}
+                  {currentId &&
+                    (lockOnSelect || (draftMode === 'gamble' && activeRollingStat !== stat)) && (
+                      <span className="text-[9px] font-mono font-black text-green-500 bg-green-500/10 border border-green-500/30 px-1.5 rounded uppercase tracking-tighter">
+                        Locked
+                      </span>
+                    )}
                   {draftMode === 'gamble' && gambleState && gambleConfig && (
                     <span className="text-[10px] font-mono font-bold text-zinc-500 uppercase">
                       {gambleState.statRolls[stat] || 0}/{gambleConfig.rollsPerStat} Rolls
@@ -908,6 +914,7 @@ export function PlayerCard({
                       disabled={
                         !isTurn ||
                         (activeRollingStat && activeRollingStat !== stat) ||
+                        (currentId !== null && activeRollingStat !== stat) ||
                         rollingStats[stat] ||
                         !gambleConfig ||
                         !gambleState ||
@@ -918,12 +925,16 @@ export function PlayerCard({
                       onClick={() => handleRollClick(stat, false)}
                       className={`flex-1 ${isTurn && (!activeRollingStat || activeRollingStat === stat) ? 'bg-zinc-800 hover:bg-zinc-700' : 'bg-zinc-900/50 text-zinc-700'} disabled:cursor-not-allowed text-white font-bold text-xs py-1.5 rounded uppercase tracking-wider transition-colors relative overflow-hidden`}
                     >
-                      {requireRollsSafeguard && currentId !== null ? 'Locked' : 'Roll'}
+                      {(currentId !== null && activeRollingStat !== stat) ||
+                      (requireRollsSafeguard && currentId !== null)
+                        ? 'Locked'
+                        : 'Roll'}
                     </button>
                     <button
                       disabled={
                         !isTurn ||
                         (activeRollingStat && activeRollingStat !== stat) ||
+                        (currentId !== null && activeRollingStat !== stat) ||
                         rollingStats[stat] ||
                         !gambleConfig ||
                         !gambleState ||

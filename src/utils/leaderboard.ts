@@ -64,8 +64,8 @@ export async function getTopPlayers(limitCount: number = 100): Promise<Leaderboa
   const fdb = requireDb();
   const q = query(
     collection(fdb, LEADERBOARD_COLLECTION),
-    orderBy('winRate', 'desc'),
     orderBy('totalWins', 'desc'),
+    orderBy('winRate', 'desc'),
     limit(limitCount)
   );
 

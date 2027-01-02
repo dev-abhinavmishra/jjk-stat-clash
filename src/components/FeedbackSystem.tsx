@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { characters } from '../data/characters';
 import { MessageSquare, Send, History, X, AlertCircle, CheckCircle2, ChevronRight, User, Copy, Globe } from 'lucide-react';
 import { db } from '../utils/firebase';
-import { collection, addDoc, onSnapshot, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, query, orderBy, limit, Timestamp } from 'firebase/firestore';
 
 interface FeedbackEntry {
   id: string;
@@ -40,8 +40,8 @@ export function FeedbackSystem({ hidden = false, isOpen: externalIsOpen, onClose
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
   useEffect(() => {
-    if (!db) return;
-    const q = query(collection(db, 'feedback'), orderBy('timestamp', 'desc'));
+    if (!db || !isOpen) return;
+    const q = query(collection(db, 'feedback'), orderBy('timestamp', 'desc'), limit(50));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const globalEntries = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -52,7 +52,7 @@ export function FeedbackSystem({ hidden = false, isOpen: externalIsOpen, onClose
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

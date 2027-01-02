@@ -19,11 +19,12 @@ import {
   getUnlockedAchievements,
   type AchievementContext,
 } from '../utils/achievements';
-import { addMatchRecord } from '../utils/playerStats';
+import { addMatchRecord, getPlayerStats } from '../utils/playerStats';
 import { canAutoPlayCutscenes } from '../cutscenes/utils';
 import { CutsceneLoaderGate } from '../cutscenes/CutsceneLoaderGate';
 import { markCutsceneSeen, peekCutsceneVariant } from '../cutscenes/settings';
 import { statRowHoldMs } from '../utils/statRowTiming';
+import { getDraftEntityIds } from '../utils/draftRules';
 
 // Three.js is only downloaded when a cutscene actually mounts.
 const BlackFlashCutscene = lazy(() => import('../cutscenes/blackFlash/BlackFlashCutscene'));
@@ -119,8 +120,12 @@ function winnerVariantFor(players: DraftSelection[], winnerIdx: number): string 
 interface ComparisonProps {
   players: DraftSelection[];
   roundWins: number[];
+  /** Series wins before the current clash, used for scoring/seed consistency. */
+  scoringRoundWins?: number[];
   readyToReset?: boolean[];
   onReset: (winners: number[], finalScores: number[]) => void;
+  /** Called once when the clash finishes; used by local/bot games to record wins. */
+  onClashFinished?: (winners: number[], finalScores: number[]) => void;
   isMultiplayer?: boolean;
   onPlayAgain?: () => void;
   localPlayerIndex?: number;
@@ -130,13 +135,16 @@ interface ComparisonProps {
 export function Comparison({
   players,
   roundWins,
+  scoringRoundWins,
   readyToReset,
   onReset,
+  onClashFinished,
   isMultiplayer = false,
   onPlayAgain,
   localPlayerIndex,
   playerNames,
 }: ComparisonProps) {
+  const scoreRoundWins = scoringRoundWins ?? roundWins;
   const namedPlayers = useMemo(
     () =>
       players.map((player, index) =>
@@ -150,7 +158,7 @@ export function Comparison({
   const [scores, setScores] = useState<number[]>(new Array(players.length).fill(0));
   const [isFinished, setIsFinished] = useState(false);
   const [blackFlashes, setBlackFlashes] = useState<boolean[][]>([]);
-  const [newAchievement, setNewAchievement] = useState<string | null>(null);
+  const [newAchievements, setNewAchievements] = useState<{ key: string; name: string }[]>([]);
   const [showExpansionConfirm, setShowExpansionConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showPlayAgainConfirm, setShowPlayAgainConfirm] = useState(false);
@@ -180,7 +188,9 @@ export function Comparison({
   }, []);
 
   const getWinners = () => {
+    if (scores.length === 0) return [];
     const maxScore = Math.max(...scores);
+    if (!(maxScore > 0)) return [];
     return players.map((_, i) => i).filter((i) => scores[i] === maxScore);
   };
 
@@ -191,16 +201,20 @@ export function Comparison({
       .join(' & ');
 
     // Find best synergy for winner
-    const winnerIndex = winners[0];
+    const winnerIndex = winners[0] ?? 0;
     const activePairingIds = getActivePairingIds(players[winnerIndex]);
     const bestSynergy =
       activePairingIds.length > 0
         ? pairings.find((p) => p.id === activePairingIds[0])?.name || 'No special synergy'
         : 'No special synergy';
+    const isDraw = winners.length !== 1;
+    const headline = isDraw
+      ? 'I just drew a JJK Stat Clash match! 🤝'
+      : 'I just won a JJK Stat Clash match! 🏆';
 
-    const shareText = `I just won a JJK Stat Clash match! 🏆
+    const shareText = `${headline}
     
-Winner: ${winnerNames}
+${isDraw ? 'Winners' : 'Winner'}: ${winnerNames || 'Draw'}
 Best Synergy: ${bestSynergy}
 
 Try it yourself: https://jjk-stat-clash.vercel.app
@@ -215,10 +229,9 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       .catch(() => {});
   };
 
+  // roundWins already includes the finished clash: local/bot parents update it
+  // via onClashFinished, and the online server records it when comparing starts.
   const displayWins = [...roundWins];
-  if (isFinished) {
-    getWinners().forEach((w) => displayWins[w]++);
-  }
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -245,6 +258,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     const unlocked = getUnlockedAchievements();
     const winners = getWinners();
     const date = new Date().toISOString();
+    onClashFinished?.(winners, scores);
 
     // Save match record for the scoped player(s), with each record's own score,
     // opponent score, names and pairings.
@@ -262,21 +276,27 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       );
     }
 
+    const lifetime = getPlayerStats();
     for (const playerIdx of scopedIndices) {
       const ctx: AchievementContext = buildAchievementContext({
         playerIndex: playerIdx,
         players,
         winners,
-        roundWins,
+        roundWins: scoreRoundWins,
         blackFlashes,
         clashRounds,
         scores,
+        totalWins: lifetime.totalWins,
+        totalMatches: lifetime.totalMatches,
       });
       for (const a of achievements) {
         if (!unlocked.includes(a.id) && a.check(ctx)) {
           if (unlockAchievement(a.id)) {
-            setNewAchievement(a.name);
-            setTimeout(() => setNewAchievement(null), 4000);
+            const key = `${a.id}-${Date.now()}-${Math.random()}`;
+            setNewAchievements((prev) => [...prev, { key, name: a.name }]);
+            setTimeout(() => {
+              setNewAchievements((prev) => prev.filter((item) => item.key !== key));
+            }, 4000);
           }
         }
       }
@@ -306,7 +326,9 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       }
       localStorage.setItem(PLAYER_UUID_KEY, playerUuid);
     }
-    const playerId = `${playerName}-${playerUuid}`;
+    // Firestore document ids cannot contain '/'; keep the name part safe.
+    const safeName = playerName.replace(/[\\/]/g, '_').replace(/^\.+$/, '_').slice(0, 80) || 'Player';
+    const playerId = `${safeName}-${playerUuid}`;
     const won = winners.length === 1 && winners[0] === localPlayerIndex;
     const activePairingIds = getActivePairingIds(players[localPlayerIndex]);
     const bestSynergy =
@@ -324,11 +346,11 @@ Try it yourself: https://jjk-stat-clash.vercel.app
   }, [isFinished, isMultiplayer, localPlayerIndex, players, playerNames]);
 
   useEffect(() => {
-    setBlackFlashes(generateBlackFlashes(players, roundWins));
-  }, [players, roundWins]);
+    setBlackFlashes(generateBlackFlashes(players, scoreRoundWins));
+  }, [players, scoreRoundWins]);
 
   const getActivePairings = (draft: DraftSelection) => {
-    const draftedEntityIds = Object.values(draft).filter(Boolean) as string[];
+    const draftedEntityIds = getDraftEntityIds(draft);
     const active = pairings.filter((pairing) =>
       pairing.entities.every((id) => draftedEntityIds.includes(id))
     );
@@ -417,7 +439,8 @@ Try it yourself: https://jjk-stat-clash.vercel.app
     return statsList.map((stat, statIndex) => {
       const values = players.map(
         (draft, i) =>
-          getStatValue(draft, stat, players, roundWins, blackFlashes[statIndex]?.[i] || false).total
+          getStatValue(draft, stat, players, scoreRoundWins, blackFlashes[statIndex]?.[i] || false)
+            .total
       );
       const maxVal = Math.max(...values);
       const winners =
@@ -430,7 +453,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       return { stat, statName: statLabels[stat], values, winners, margin };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [players, roundWins, blackFlashes]);
+  }, [players, scoreRoundWins, blackFlashes]);
 
   // Pick the domain expansion trigger: the biggest solo stat win by a player
   // with a drafted domain, or the domainExpansion row as a signature-stat fallback.
@@ -532,7 +555,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
             draft,
             statKey,
             players,
-            roundWins,
+            scoreRoundWins,
             blackFlashes[currentStatIndex]?.[i] || false
           ).total
       );
@@ -638,25 +661,28 @@ Try it yourself: https://jjk-stat-clash.vercel.app
       className="w-full max-w-7xl mx-auto flex flex-col items-center gap-8 p-4 relative"
       onClick={handleComparisonClick}
     >
-      {/* Achievement Toast */}
-      <AnimatePresence>
-        {newAchievement && (
-          <motion.div
-            initial={{ opacity: 0, y: -50, scale: 0.8 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.8 }}
-            className="fixed top-8 left-1/2 -translate-x-1/2 z-[9999] bg-yellow-950 border border-yellow-500/50 px-8 py-4 rounded-xl flex items-center gap-4"
-          >
-            <Sparkles className="text-yellow-400" size={24} />
-            <div>
-              <p className="text-yellow-400 font-black font-display text-lg uppercase tracking-wider">
-                Achievement Unlocked!
-              </p>
-              <p className="text-zinc-300 font-mono text-sm">{newAchievement}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Achievement Toasts (stacked so several unlocks stay visible) */}
+      <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-2 pointer-events-none">
+        <AnimatePresence>
+          {newAchievements.map((achievement) => (
+            <motion.div
+              key={achievement.key}
+              initial={{ opacity: 0, y: -50, scale: 0.8 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -50, scale: 0.8 }}
+              className="bg-yellow-950 border border-yellow-500/50 px-8 py-4 rounded-xl flex items-center gap-4"
+            >
+              <Sparkles className="text-yellow-400" size={24} />
+              <div>
+                <p className="text-yellow-400 font-black font-display text-lg uppercase tracking-wider">
+                  Achievement Unlocked!
+                </p>
+                <p className="text-zinc-300 font-mono text-sm">{achievement.name}</p>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
 
       <div className="relative flex flex-wrap justify-center gap-4 items-center bg-[#0a0a0a]/80 border border-red-900/40 px-6 py-3 rounded-xl mb-4">
         <div className="absolute inset-0 bg-red-950/5 rounded-xl pointer-events-none"></div>
@@ -979,7 +1005,13 @@ Try it yourself: https://jjk-stat-clash.vercel.app
             <AnimatePresence>
               {statsList.map((stat, index) => {
                 const statData = players.map((draft, i) =>
-                  getStatValue(draft, stat, players, roundWins, blackFlashes[index]?.[i] || false)
+                  getStatValue(
+                    draft,
+                    stat,
+                    players,
+                    scoreRoundWins,
+                    blackFlashes[index]?.[i] || false
+                  )
                 );
                 const values = statData.map((d) => d.total);
                 const maxVal = Math.max(...values);
@@ -1056,7 +1088,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
 
           <div className="text-center relative z-10">
             <h2 className="text-6xl md:text-7xl font-black font-display text-white mb-4 tracking-wider uppercase">
-              {(getWinners().length > 1 ? 'DRAW!' : 'WINNER!').split('').map((ch, i) => (
+              {(getWinners().length !== 1 ? 'DRAW!' : 'WINNER!').split('').map((ch, i) => (
                 <motion.span
                   key={i}
                   initial={{ opacity: 0, y: 40, rotateX: -90 }}
@@ -1113,7 +1145,7 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 1 }}
-                  disabled={hasClickedReset}
+                  disabled={hasClickedReset || !!(readyToReset && localPlayerIndex != null && readyToReset[localPlayerIndex])}
                   onClick={() => {
                     if (!readyToReset) {
                       onReset(getWinners(), scores);
@@ -1121,16 +1153,18 @@ Try it yourself: https://jjk-stat-clash.vercel.app
                       setShowResetConfirm(true);
                     }
                   }}
-                  className={`px-8 py-4 ${hasClickedReset ? 'bg-zinc-900 border-yellow-500/30 text-yellow-500/50 cursor-not-allowed' : 'bg-zinc-950 border-white/10 text-zinc-400 hover:text-white hover:border-white/30'} border rounded-xl font-mono text-sm tracking-[0.2em] uppercase transition-all shadow-xl`}
+                  className={`px-8 py-4 ${hasClickedReset || (readyToReset && localPlayerIndex != null && readyToReset[localPlayerIndex]) ? 'bg-zinc-900 border-yellow-500/30 text-yellow-500/50 cursor-not-allowed' : 'bg-zinc-950 border-white/10 text-zinc-400 hover:text-white hover:border-white/30'} border rounded-xl font-mono text-sm tracking-[0.2em] uppercase transition-all shadow-xl`}
                 >
-                  {hasClickedReset || (readyToReset && readyToReset.some((r) => r))
-                    ? `[ Waiting for Players: ${readyToReset ? readyToReset.filter(Boolean).length : 0} / ${readyToReset ? readyToReset.length : 0} ]`
-                    : readyToReset
-                      ? '[ Ready for New Round ]'
-                      : '[ New Matchup ]'}
+                  {(() => {
+                    const myReady = !!(readyToReset && localPlayerIndex != null && readyToReset[localPlayerIndex]);
+                    if (hasClickedReset || myReady) {
+                      return `[ Waiting for Players: ${readyToReset ? readyToReset.filter(Boolean).length : 0} / ${readyToReset ? readyToReset.length : 0} ]`;
+                    }
+                    return readyToReset ? '[ Ready for New Round ]' : '[ New Matchup ]';
+                  })()}
                 </motion.button>
               </div>
-              {(hasClickedReset || (readyToReset && readyToReset.some((r) => r))) && (
+              {(hasClickedReset || (readyToReset && localPlayerIndex != null && readyToReset[localPlayerIndex])) && (
                 <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest animate-pulse">
                   Waiting for all players to accept...
                 </p>

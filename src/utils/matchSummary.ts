@@ -64,10 +64,23 @@ export interface BuildAchievementContextInput {
   blackFlashes: boolean[][];
   clashRounds: { winners: number[] }[];
   scores: number[];
+  /** Lifetime totals from player stats; falls back to this match when omitted. */
+  totalWins?: number;
+  totalMatches?: number;
 }
 
 export function buildAchievementContext(input: BuildAchievementContextInput): AchievementContext {
-  const { playerIndex, players, winners, roundWins, blackFlashes, clashRounds, scores } = input;
+  const {
+    playerIndex,
+    players,
+    winners,
+    roundWins,
+    blackFlashes,
+    clashRounds,
+    scores,
+    totalWins,
+    totalMatches,
+  } = input;
   const draft = players[playerIndex] || {};
   const playerBlackFlashes = blackFlashes.reduce(
     (count, row) => count + (row[playerIndex] ? 1 : 0),
@@ -80,8 +93,8 @@ export function buildAchievementContext(input: BuildAchievementContextInput): Ac
   return {
     hasWon,
     roundWins: [...roundWins],
-    totalWins: winners.length,
-    totalMatches: 1,
+    totalWins: totalWins ?? (hasWon ? 1 : 0),
+    totalMatches: totalMatches ?? 1,
     playerIndex,
     activePairings: getActivePairingIds(draft),
     blackFlashCount: playerBlackFlashes,

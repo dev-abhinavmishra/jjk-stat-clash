@@ -13,7 +13,10 @@ class FakeParty {
 
 class FakeConnection {
   sent: any[] = [];
-  constructor(public id: string) {}
+  constructor(
+    public id: string,
+    public uri?: string
+  ) {}
   send(message: string) {
     this.sent.push(JSON.parse(message));
   }
@@ -428,37 +431,34 @@ describe('PartyKit server-owned Gambling rolls', () => {
     expect(server.state.currentRollingStat).toBeNull();
   });
 
-  it('locks filled slots on the server once the remaining pool equals the empty slot count', () => {
+  it('locks filled slots from earlier turns and keeps the remaining-rolls safeguard', () => {
     const { server } = makeServer();
     const c1 = conn('c1');
     const c2 = conn('c2');
     startDrafting(server, c1, c2, 'gamble');
 
-    // 11 required slots are still empty. With 11 global rolls left, a filled
-    // slot must be locked against re-rolls so the draft cannot be stranded.
+    // A slot filled on an earlier turn cannot be re-rolled even with plenty of rolls left.
     server.state.players[0].draft.strength = 'gojo';
     server.state.gambleStates.c1.remainingTotal = 12;
     send(server, c1, { type: 'gambleRoll', stat: 'strength', isLucky: false });
-    // 12 > 11: re-rolling the filled slot is still allowed.
-    expect(server.state.gambleStates.c1.remainingTotal).toBe(11);
-    expect(server.state.gambleStates.c1.statRolls.strength).toBe(1);
-    expect(server.state.currentRollingStat).toBe('strength');
-    send(server, c1, { type: 'finishGambleTurn' });
-
-    server.state.activePlayer = 0;
-    server.state.currentRollingStat = null;
-    // Now remainingTotal (11) equals emptyRequiredCount (11): filled slots lock.
-    const strengthBefore = server.state.players[0].draft.strength;
-    send(server, c1, { type: 'gambleRoll', stat: 'strength', isLucky: false });
-    expect(server.state.players[0].draft.strength).toBe(strengthBefore);
-    expect(server.state.gambleStates.c1.remainingTotal).toBe(11);
-    expect(server.state.gambleStates.c1.statRolls.strength).toBe(1);
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(12);
+    expect(server.state.gambleStates.c1.statRolls.strength).toBeUndefined();
     expect(server.state.currentRollingStat).toBeNull();
 
-    // Empty slots can still be rolled at the boundary.
+    // Roll an empty slot during the current turn.
+    server.state.gambleStates.c1.remainingTotal = 11;
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     send(server, c1, { type: 'gambleRoll', stat: 'speed', isLucky: false });
     expect(server.state.players[0].draft.speed).not.toBeNull();
+    expect(server.state.gambleStates.c1.remainingTotal).toBe(10);
+    expect(server.state.gambleStates.c1.statRolls.speed).toBe(1);
+    expect(server.state.currentRollingStat).toBe('speed');
+
+    // At the boundary (remaining == empty required slots), even the active
+    // stat is locked from re-rolling so the draft cannot be stranded.
+    const speedBefore = server.state.players[0].draft.speed;
+    send(server, c1, { type: 'gambleRoll', stat: 'speed', isLucky: false });
+    expect(server.state.players[0].draft.speed).toBe(speedBefore);
     expect(server.state.gambleStates.c1.remainingTotal).toBe(10);
     expect(server.state.gambleStates.c1.statRolls.speed).toBe(1);
   });
@@ -507,7 +507,7 @@ describe('PartyKit server-owned clash results', () => {
     server.state.readyToClash = [true, true];
     server.state.readyToReset = [false, false];
     server.state.roundWins = [0, 0];
-    server.state.draftPhase = 'comparing';
+    server.state.draftPhase = 'transitioning';
     server.state.draftMode = 'normal';
     server.state.gambleStates = {
       c1: { remainingTotal: 50, remainingLucky: 10, statRolls: {} },
@@ -517,7 +517,7 @@ describe('PartyKit server-owned clash results', () => {
     return { draftA, draftB, result };
   };
 
-  it('ignores client-supplied recordWin winners and computes the result on reset', () => {
+  it('ignores client-supplied recordWin winners and records the server result when comparing starts', () => {
     const { server } = makeServer();
     const c1 = conn('c1');
     const c2 = conn('c2');
@@ -530,8 +530,15 @@ describe('PartyKit server-owned clash results', () => {
     send(server, c1, { type: 'recordWin', winners: [fakeWinner] });
     expect(server.state.roundWins).toEqual([0, 0]);
 
+    // The host (or the auto timer) moves the clash into comparing; the server
+    // records the win right away, without waiting for a reset click.
+    send(server, c1, { type: 'startComparing' });
+    expect(server.state.draftPhase).toBe('comparing');
+    expect(server.state.roundWins[trueWinner]).toBe(1);
+    expect(server.state.roundWins[fakeWinner]).toBe(0);
+    expect(server.state.clashRoundWins).toEqual([0, 0]);
+
     send(server, c1, { type: 'readyToReset' });
-    expect(server.state.roundWins).toEqual([0, 0]);
     expect(server.state.draftPhase).toBe('comparing');
 
     send(server, c2, { type: 'readyToReset' });
@@ -544,5 +551,91 @@ describe('PartyKit server-owned clash results', () => {
     // A duplicate ready/reset message cannot double-count the clash.
     send(server, c1, { type: 'readyToReset' });
     expect(server.state.roundWins[trueWinner]).toBe(1);
+  });
+
+  it('ends a gamble draft when rolls run out instead of cycling turns forever', () => {
+    const { server } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    startDrafting(server, c1, c2, 'gamble');
+    // Exhaust both players' rolls with empty required slots remaining.
+    for (const id of ['c1', 'c2']) {
+      server.state.gambleStates[id].remainingTotal = 0;
+    }
+    send(server, c1, { type: 'finishGambleTurn' });
+    expect(server.state.draftPhase).toBe('draftComplete');
+  });
+
+  it('reconnects a refreshed player mid-game using the stable session key', () => {
+    const { server } = makeServer();
+    const c1 = new FakeConnection('c1', 'http://localhost/room?session=sess1&intent=create');
+    const c2 = new FakeConnection('c2', 'http://localhost/room?session=sess2&intent=join');
+    startDrafting(server, c1 as any, c2 as any, 'normal');
+    const reconnect = new FakeConnection('c2-new', 'http://localhost/room?session=sess2');
+    server.onConnect(reconnect as any);
+    expect(server.state.players).toHaveLength(2);
+    expect(server.state.players[1].id).toBe('c2-new');
+    expect(reconnect.sent.some((m) => m.type === 'error')).toBe(false);
+    expect(server.state.gambleStates['c2-new']).toBeDefined();
+  });
+
+  it('advances a transitional clash if the host leaves', () => {
+    const { server } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    startDrafting(server, c1, c2, 'normal');
+    // Put both drafts full so the clash can finish, then enter transitioning.
+    const draft = makeDraft({
+      strength: 'gojo',
+      speed: 'gojo',
+      durability: 'gojo',
+      ce: 'sukuna',
+      ct: 'shrine',
+      body: 'sukuna',
+      tool: 'kamutoke',
+      specialPower1: 'black-flash',
+      specialPower2: 'heavenly-restriction',
+      shikigami: 'mahoraga',
+      domainExpansion: 'malevolent-shrine',
+      iq: 'gojo',
+    });
+    server.state.players.forEach((p: any) => (p.draft = { ...draft }));
+    server.state.draftPhase = 'draftComplete';
+    server.state.readyToClash = [false, false];
+    send(server, c1, { type: 'readyToClash' });
+    send(server, c2, { type: 'readyToClash' });
+    expect(server.state.draftPhase).toBe('transitioning');
+    // Host leaves during the transition; the server timer still moves on.
+    server.onClose(c1 as any);
+    vi.advanceTimersByTime(8500);
+    expect(server.state.draftPhase).toBe('comparing');
+    expect(server.state.roundWins.reduce((a: number, b: number) => a + b, 0)).toBe(1);
+  });
+
+  it('cannot join a mistyped room code that does not exist', () => {
+    const { server } = makeServer();
+    const c1 = new FakeConnection('c1', 'http://localhost/room?session=s1&intent=join');
+    server.onConnect(c1 as any);
+    expect(server.state.players).toHaveLength(0);
+    expect(c1.sent.some((m) => m.type === 'error' && m.message === 'Room not found')).toBe(true);
+  });
+
+  it('reset stops the turn timer and clears ready flags and active player', () => {
+    const { server } = makeServer();
+    const c1 = conn('c1');
+    const c2 = conn('c2');
+    startDrafting(server, c1, c2, 'normal');
+    expect(server.timerInterval).not.toBeNull();
+    server.state.activePlayer = 1;
+    server.state.readyToReset = [true, true];
+    send(server, c1, { type: 'resetGame' });
+    expect(server.state.draftPhase).toBe('setup');
+    expect(server.timerInterval).toBeNull();
+    expect(server.state.readyToReset).toEqual([false, false]);
+    expect(server.state.activePlayer).toBe(0);
+    // Advancing time in the lobby cannot fill slots.
+    const before = JSON.stringify(server.state.players);
+    vi.advanceTimersByTime(60000);
+    expect(JSON.stringify(server.state.players)).toBe(before);
   });
 });

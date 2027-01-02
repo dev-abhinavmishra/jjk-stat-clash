@@ -16,6 +16,8 @@ import {
 } from '../src/utils/turnTimer';
 import { defaultSettings } from '../src/utils/gameSettings';
 import { hasSukunaVessel } from '../src/utils/draftRules';
+import { getBotPick } from '../src/utils/botLogic';
+import { statsList } from '../src/data/characters';
 
 const state = (): GambleStateLike => ({
   remainingTotal: 50,
@@ -172,11 +174,27 @@ describe('Bot timer rules', () => {
 });
 
 describe('Bot availability rules', () => {
-  it('checks Sukuna’s Fingers vessel rule including curse-lore characters', () => {
+  it('checks Sukuna’s Fingers vessel rule without false positives', () => {
     expect(hasSukunaVessel({ strength: 'yuji' })).toBe(true);
     expect(hasSukunaVessel({ strength: 'megumi' })).toBe(true);
     expect(hasSukunaVessel({ strength: 'gojo' })).toBe(false);
-    const cursed = hasSukunaVessel({ strength: 'jogo' });
-    expect(typeof cursed).toBe('boolean');
+    // A player name or the Fingers themselves are not a vessel.
+    expect(hasSukunaVessel({ strength: 'yuji', playerName: 'gojo' })).toBe(true);
+    expect(hasSukunaVessel({ playerName: 'yuji' })).toBe(false);
+    expect(hasSukunaVessel({ tool: 'sukunas-fingers' })).toBe(false);
+    expect(hasSukunaVessel({ strength: 'jogo' })).toBe(false);
+  });
+
+  it('easy bot never picks an empty-option stat like an unempowered Binding Vow', () => {
+    const draft: Record<string, any> = {};
+    statsList.forEach((s) => (draft[s] = null));
+    const pick = getBotPick('easy', draft, [], [], new Set());
+    expect(pick).not.toBeNull();
+    expect(pick?.stat).not.toBe('bindingVow');
+    // With only the optional Binding Vow left, easy returns null instead of failing silently.
+    statsList.forEach((s) => {
+      if (s !== 'bindingVow') draft[s] = 'human';
+    });
+    expect(getBotPick('easy', draft, [], [], new Set())).toBeNull();
   });
 });

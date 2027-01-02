@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Clock, Timer, Pause, Play } from 'lucide-react';
 
 interface DraftTimerProps {
@@ -12,41 +12,28 @@ interface DraftTimerProps {
 export function DraftTimer({ isActive, duration, onTimeUp }: DraftTimerProps) {
   const [timeLeft, setTimeLeft] = useState(duration);
   const [isPaused, setIsPaused] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const hasFired = useRef(false);
+  const onTimeUpRef = useRef(onTimeUp);
+  onTimeUpRef.current = onTimeUp;
 
   useEffect(() => {
     setTimeLeft(duration);
-    hasFired.current = false;
   }, [duration, isActive]);
 
   useEffect(() => {
-    if (!isActive || isPaused) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      return;
-    }
-
-    intervalRef.current = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          if (intervalRef.current) clearInterval(intervalRef.current);
-          if (!hasFired.current) {
-            hasFired.current = true;
-            onTimeUp();
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+    if (!isActive || isPaused) return;
+    const id = setInterval(() => {
+      setTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
+    return () => clearInterval(id);
+  }, [isActive, isPaused, duration]);
 
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isActive, isPaused, onTimeUp]);
+  // Fire on time up, then restart the countdown for the next turn. Frequent
+  // re-renders do not recreate the interval because onTimeUp is held in a ref.
+  useEffect(() => {
+    if (!isActive || isPaused || timeLeft > 0) return;
+    onTimeUpRef.current();
+    setTimeLeft(duration);
+  }, [timeLeft, isActive, isPaused, duration]);
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -55,9 +42,13 @@ export function DraftTimer({ isActive, duration, onTimeUp }: DraftTimerProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-sm transition-colors ${
-        isUrgent ? 'bg-red-950/40 border-red-800/50 text-red-400' : 'bg-zinc-900/50 border-zinc-800 text-zinc-300'
-      }`}>
+      <div
+        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-sm transition-colors ${
+          isUrgent
+            ? 'bg-red-950/40 border-red-800/50 text-red-400'
+            : 'bg-zinc-900/50 border-zinc-800 text-zinc-300'
+        }`}
+      >
         {isUrgent ? (
           <motion.div
             animate={{ scale: [1, 1.2, 1] }}

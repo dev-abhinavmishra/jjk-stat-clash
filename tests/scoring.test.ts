@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeClashResult,
+  generateBlackFlashes,
   getDomainRefinementBonus,
   getEntityBaseValue,
   getStatValue,
@@ -130,5 +131,65 @@ describe('computeClashResult', () => {
     const first = computeClashResult([a, b], [1, 0]);
     const second = computeClashResult([a, b], [1, 0]);
     expect(second).toEqual(first);
+    // A series win must not change the flash pattern used for this clash.
+    const afterWin = computeClashResult([a, b], [0, 0]);
+    expect(afterWin.blackFlashes).toEqual(first.blackFlashes);
+  });
+});
+
+describe('scoring edge cases', () => {
+  it('Heavenly Pact gives full +40 to Strength and Body even with Heavenly Restriction', () => {
+    const noHr = {
+      ...domainDraft(),
+      body: 'sukuna',
+      bindingVow: 'heavenly-pact',
+    };
+    const hr = {
+      ...domainDraft(),
+      body: 'toji',
+      bindingVow: 'heavenly-pact',
+    };
+    for (const stat of ['strength', 'speed', 'durability', 'body']) {
+      const baseNoHr = getEntityBaseValue(noHr, stat);
+      const baseHr = getEntityBaseValue(hr, stat);
+      const bonusNoHr = getStatValue(noHr, stat, [noHr], [0, 0], false).bonus;
+      const bonusHr = getStatValue(hr, stat, [hr], [0, 0], false).bonus;
+      // No other pairings/vows here, so the Heavenly Pact portion is +40.
+      expect(bonusHr).toBeGreaterThanOrEqual(40);
+      expect(bonusHr - bonusNoHr).toBeGreaterThanOrEqual(0);
+      expect(baseHr + bonusHr).toBeGreaterThan(baseHr);
+    }
+  });
+
+  it('clamps penalties at zero so stats never score negative', () => {
+    const draft = {
+      ...domainDraft(),
+      ce: 'human',
+      ct: 'human',
+      bindingVow: 'future-sacrifice',
+    };
+    for (const stat of ['ce', 'ct']) {
+      const value = getStatValue(draft, stat, [draft], [0, 0], false);
+      expect(value.total).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('never marks Binding Vow or nullified zero rows with Black Flash', () => {
+    const draft = {
+      ...domainDraft(),
+      body: 'toji',
+      specialPower1: 'black-flash',
+      specialPower2: null,
+      bindingVow: 'heavenly-pact',
+    };
+    const flashes = generateBlackFlashes([draft], [0, 0]);
+    const vowIdx = characters.length ? 0 : 0;
+    void vowIdx;
+    // statsList order: bindingVow is last (index 12).
+    expect(flashes[12][0]).toBe(false); // bindingVow
+    const ceIdx = ['ce', 'ct', 'domainExpansion'].map((s) =>
+      ['strength','speed','durability','ce','ct','body','tool','specialPower1','specialPower2','shikigami','domainExpansion','iq','bindingVow'].indexOf(s)
+    );
+    for (const idx of ceIdx) expect(flashes[idx][0]).toBe(false);
   });
 });

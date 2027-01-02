@@ -1,5 +1,6 @@
 import { characters, pairings, statsList, statCategoryMap, Pairing } from '../data/characters';
 import { DraftSelection, bindingVows } from '../components/PlayerCard';
+import { getDraftEntityIds, hasSukunaVessel } from './draftRules';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -45,7 +46,7 @@ const getSynergyTargets = (
   takenIds: Set<string>,
   roundsRemaining: number
 ) => {
-  const currentIds = Object.values(botDraft).filter(Boolean) as string[];
+  const currentIds = getDraftEntityIds(botDraft);
   const targets: { id: string; weight: number }[] = [];
 
   // Sort pairings by their impact/weight
@@ -98,32 +99,19 @@ export const getBotPick = (
       if (globalBans.includes(entity.id)) return false;
       if (entity.id !== 'binding-vow' && takenIds.has(entity.id)) return false;
       if ('prerequisite' in entity && entity.prerequisite) {
-        if (!Object.values(botDraft).includes(entity.prerequisite)) return false;
+        if (!getDraftEntityIds(botDraft).includes(entity.prerequisite)) return false;
       }
-      if (entity.id === 'sukunas-fingers') {
-        const hasVessel = Object.values(botDraft).some((id) => {
-          if (!id) return false;
-          if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-          const char = characters.find((c) => c.id === id);
-          if (
-            char &&
-            char.loreDescription &&
-            (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-          )
-            return true;
-          return false;
-        });
-        if (!hasVessel) return false;
-      }
+      if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(botDraft)) return false;
       return true;
     });
   });
 
-  // EASY: Completely random
+  // EASY: Completely random, but only across stats that have a legal option.
   if (difficulty === 'easy') {
-    const randomStat = emptyStats[Math.floor(Math.random() * emptyStats.length)];
+    const playableStats = emptyStats.filter((stat) => availablePerStat[stat].length > 0);
+    if (playableStats.length === 0) return null;
+    const randomStat = playableStats[Math.floor(Math.random() * playableStats.length)];
     const options = availablePerStat[randomStat];
-    if (options.length === 0) return null;
     const pick = options[Math.floor(Math.random() * options.length)];
     return { stat: randomStat, id: pick.id };
   }
@@ -158,7 +146,7 @@ export const getBotPick = (
   // HARD: Elite Synergy, Aggressive Hate-Drafting & Zero-Randomness Scarcity
   if (difficulty === 'hard') {
     const synergyTargets = getSynergyTargets(botDraft, takenIds, roundsRemaining);
-    const currentIds = Object.values(botDraft).filter(Boolean) as string[];
+    const currentIds = getDraftEntityIds(botDraft);
 
     // 1. Aggressive Synergy completion/initiation (no threshold, pursue all)
     if (synergyTargets.length > 0) {
@@ -187,7 +175,7 @@ export const getBotPick = (
     // 3. Aggressive Hate Drafting (Block Player's key synergies early)
     const opponentTargets: { id: string; weight: number }[] = [];
     playerDrafts.forEach((draft) => {
-      const oppIds = Object.values(draft).filter(Boolean) as string[];
+      const oppIds = getDraftEntityIds(draft);
       pairings.forEach((pairing) => {
         const weight = getSynergyWeight(pairing);
         const matchCount = pairing.entities.filter((e) => oppIds.includes(e)).length;

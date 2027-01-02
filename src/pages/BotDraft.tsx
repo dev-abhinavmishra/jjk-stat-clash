@@ -39,7 +39,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { getBotPick } from '../utils/botLogic';
 import { applyGambleRollCost, getLuckyPool, planBotGambleAction } from '../utils/gamble';
-import { hasSukunaVessel, isVowEmpowered } from '../utils/draftRules';
+import { getDraftEntityIds, hasSukunaVessel, isVowEmpowered } from '../utils/draftRules';
 import {
   DEFAULT_TURN_SECONDS,
   canTickTurnClock,
@@ -172,9 +172,10 @@ export default function BotDraft() {
     if (draftPhase === 'drafting') setTimeLeft(timerDuration);
   }, [draftPhase, timerDuration]);
 
-  // Dead turn: auto-skip when the active player has no legal picks.
+  // Dead turn: auto-skip when the active player has no legal picks. Wait for
+  // the phase transition overlay to clear so turns never run under it.
   useEffect(() => {
-    if (draftPhase !== 'drafting' || allSelected) return;
+    if (draftPhase !== 'drafting' || allSelected || activeOverlay) return;
     const hasMoves =
       draftMode === 'gamble'
         ? getRollableStats(activePlayer).length > 0 || !!activeRollingStat
@@ -184,11 +185,11 @@ export default function BotDraft() {
       return () => clearTimeout(skip);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, draftMode]);
+  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, draftMode, activeOverlay]);
 
   // Bot thinking delay is independent of the optional turn timer.
   useEffect(() => {
-    if (draftPhase !== 'drafting' || allSelected) return;
+    if (draftPhase !== 'drafting' || allSelected || activeOverlay) return;
     if (activePlayer !== 1 || !difficulty) return;
     const delay = 1000 + Math.random() * 2000;
     const botTimer = setTimeout(() => {
@@ -196,26 +197,33 @@ export default function BotDraft() {
     }, delay);
     return () => clearTimeout(botTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, difficulty]);
+  }, [draftPhase, activePlayer, allSelected, players, activeRollingStat, difficulty, activeOverlay]);
 
-  // The optional turn clock only runs when Timer is ON.
+  // The optional turn clock only runs when Timer is ON and no transition covers the screen.
   useEffect(() => {
-    if (!canTickTurnClock(timerEnabled, draftPhase, allSelected)) return;
+    if (activeOverlay || !canTickTurnClock(timerEnabled, draftPhase, allSelected)) return;
     const timer = setInterval(() => setTimeLeft((prev) => tickTurnClock(prev)), 1000);
     return () => clearInterval(timer);
-  }, [timerEnabled, draftPhase, allSelected, activePlayer]);
+  }, [timerEnabled, draftPhase, allSelected, activePlayer, activeOverlay]);
 
   // Turn expiry auto-pick only fires when Timer is ON.
   useEffect(() => {
+    if (activeOverlay) return;
     if (!shouldExpireTurn(timerEnabled, draftPhase, allSelected, timeLeft)) return;
     executeAutoTurnRef.current(activePlayer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timerEnabled, timeLeft, draftPhase, allSelected, activePlayer]);
+  }, [timerEnabled, timeLeft, draftPhase, allSelected, activePlayer, activeOverlay]);
 
   const handleSaveDraft = () => setIsSaveConfirmOpen(true);
 
   const confirmSaveDraft = () => {
-    const success = saveFullGameState(players, bans, `Draft ${getSavedDrafts().length + 1}`);
+    const success = saveFullGameState(players, bans, `Draft ${getSavedDrafts().length + 1}`, {
+      phase: draftPhase,
+      mode: draftMode,
+      roundWins,
+      gambleConfig,
+      botDifficulty: difficulty,
+    });
     if (success) {
       setSavedDrafts(getSavedDrafts());
     }
@@ -225,8 +233,31 @@ export default function BotDraft() {
   const handleLoadDraft = (saved: SavedDraft) => {
     const state = loadFullGameState(saved.id);
     if (state) {
-      setPlayers(state.players.map((p) => ({ ...p })));
-      setBans(state.bans.map((b) => [...b]));
+      // Bot mode always has exactly two players; ignore extra hot-seat players.
+      const loadedPlayers = state.players.slice(0, 2).map((p) => ({ ...emptyDraft(), ...p }));
+      if (loadedPlayers.length === 2) {
+        setPlayers(loadedPlayers);
+        setBans(loadedPlayers.map((_, i) => [...(state.bans[i] || [])]));
+        const loadedMode = state.mode === 'gamble' ? 'gamble' : 'normal';
+        setDraftMode(loadedMode);
+        setRoundWins(loadedPlayers.map((_, i) => (typeof state.roundWins?.[i] === 'number' ? state.roundWins[i] : 0)));
+        if (state.gambleConfig) setGambleConfig(state.gambleConfig);
+        const cfg = state.gambleConfig || gambleConfig;
+        setGambleStates({
+          0: { remainingTotal: cfg.totalRolls, remainingLucky: cfg.luckyRolls, statRolls: {} },
+          1: { remainingTotal: cfg.totalRolls, remainingLucky: cfg.luckyRolls, statRolls: {} },
+        });
+        setActivePlayer(0);
+        setActiveRollingStat(null);
+        setTimeLeft(timerDuration);
+        const loadedPhase =
+          state.phase === 'drafting' || state.phase === 'banning' || state.phase === 'comparing'
+            ? state.phase
+            : 'drafting';
+        if (state.botDifficulty) setDifficulty(state.botDifficulty);
+        else if (!difficulty) setDifficulty('medium');
+        setDraftPhase(loadedPhase);
+      }
     }
     setIsSavedDraftsOpen(false);
   };
@@ -269,9 +300,7 @@ export default function BotDraft() {
 
       const takenIds = new Set<string>();
       players.forEach((draft) => {
-        Object.values(draft).forEach((id) => {
-          if (typeof id === 'string') takenIds.add(id);
-        });
+        getDraftEntityIds(draft).forEach((id) => takenIds.add(id));
       });
       const globalBans = bans.flat().filter(Boolean);
 
@@ -328,9 +357,7 @@ export default function BotDraft() {
 
     const takenIds = new Set<string>();
     players.forEach((draft) => {
-      Object.values(draft).forEach((id) => {
-        if (typeof id === 'string') takenIds.add(id);
-      });
+      getDraftEntityIds(draft).forEach((id) => takenIds.add(id));
     });
 
     const globalBans = bans.flat().filter(Boolean);
@@ -348,6 +375,8 @@ export default function BotDraft() {
   const handleGambleRoll = (playerIndex: number, stat: string, isLucky: boolean) => {
     if (draftMode === 'gamble' && playerIndex !== activePlayer) return;
     if (activeRollingStat && activeRollingStat !== stat) return;
+    // Filled slots from earlier turns are locked.
+    if (players[playerIndex]?.[stat] && activeRollingStat !== stat) return;
 
     const currentState = gambleStates[playerIndex];
     if (!currentState) return;
@@ -442,24 +471,43 @@ export default function BotDraft() {
 
   const validateDraft = (draft: DraftSelection) => {
     const newDraft = { ...draft };
-    statsList.forEach((s) => {
-      const selectedId = newDraft[s];
-      if (selectedId) {
+    // Several passes cascade prerequisite removal to dependent picks.
+    let changed = true;
+    let passes = 0;
+    while (changed && passes < 6) {
+      changed = false;
+      passes++;
+      const ids = getDraftEntityIds(newDraft);
+      for (const s of statsList) {
+        const selectedId = newDraft[s];
+        if (!selectedId) continue;
+        if (s === 'bindingVow') {
+          if (!bindingVows.some((v) => v.id === selectedId) || !isVowEmpowered(newDraft)) {
+            newDraft[s] = null;
+            changed = true;
+          }
+          continue;
+        }
         const entity = characters.find((c) => c.id === selectedId);
-        if (entity && 'prerequisite' in entity && entity.prerequisite) {
-          if (!Object.values(newDraft).includes(entity.prerequisite)) newDraft[s] = null;
+        if (!entity) {
+          newDraft[s] = null;
+          changed = true;
+          continue;
+        }
+        if (
+          'prerequisite' in entity &&
+          entity.prerequisite &&
+          !ids.includes(entity.prerequisite)
+        ) {
+          newDraft[s] = null;
+          changed = true;
+          continue;
         }
         if (selectedId === 'sukunas-fingers' && !hasSukunaVessel(newDraft)) {
           newDraft[s] = null;
+          changed = true;
         }
       }
-    });
-    // The pact slot only accepts vow ids — scrub anything else.
-    if (
-      newDraft.bindingVow &&
-      (!bindingVows.some((v) => v.id === newDraft.bindingVow) || !isVowEmpowered(newDraft))
-    ) {
-      newDraft.bindingVow = null;
     }
     return newDraft as DraftSelection;
   };
@@ -486,11 +534,10 @@ export default function BotDraft() {
   ): Entity[] {
     const selectedIds = new Set<string>();
     players.forEach((d) => {
-      Object.values(d).forEach((id) => {
-        if (typeof id === 'string') selectedIds.add(id);
-      });
+      getDraftEntityIds(d).forEach((id) => selectedIds.add(id));
     });
     const globalBans = bans.flat().filter(Boolean);
+    const draftIds = getDraftEntityIds(draft);
 
     return characters.filter((entity) => {
       if (entity.category !== category) return false;
@@ -502,7 +549,7 @@ export default function BotDraft() {
       )
         return false;
       if ('prerequisite' in entity && entity.prerequisite) {
-        if (!Object.values(draft).includes(entity.prerequisite)) return false;
+        if (!draftIds.includes(entity.prerequisite)) return false;
       }
       if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(draft)) return false;
       return true;
@@ -1049,6 +1096,13 @@ export default function BotDraft() {
                   localPlayerIndex={0}
                   roundWins={roundWins}
                   isMultiplayer={false}
+                  onClashFinished={(winners) => {
+                    const newWins = [...roundWins];
+                    winners.forEach((w) => {
+                      if (newWins[w] !== undefined) newWins[w]++;
+                    });
+                    setRoundWins(newWins);
+                  }}
                   onPlayAgain={() => {
                     setPlayers([emptyDraft(), emptyDraft()]);
                     setBans([[], []]);
@@ -1068,12 +1122,10 @@ export default function BotDraft() {
                     });
                     setDraftPhase('setup');
                     setActivePlayer(0);
+                    setActiveRollingStat(null);
                     setTimeLeft(TURN_TIME_SECONDS);
                   }}
-                  onReset={(winners, finalScores) => {
-                    const newWins = [...roundWins];
-                    winners.forEach((w) => newWins[w]++);
-                    setRoundWins(newWins);
+                  onReset={() => {
                     setPlayers([emptyDraft(), emptyDraft()]);
                     setBans([[], []]);
                     setGambleStates({
@@ -1090,6 +1142,7 @@ export default function BotDraft() {
                     });
                     setDraftPhase('setup');
                     setActivePlayer(0);
+                    setActiveRollingStat(null);
                     setTimeLeft(TURN_TIME_SECONDS);
                   }}
                 />

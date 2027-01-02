@@ -43,7 +43,8 @@ export default class DraftServer implements PartyServer {
     gambleConfig: { totalRolls: 50, luckyRolls: 10, rollsPerStat: 5 },
     gambleStates: {},
     readyToReset: [],
-    extraTurns: {},
+    /** Round wins snapshot used for the current clash's scoring/seed. */
+    clashRoundWins: [] as number[],
   };
 
   timerInterval: ReturnType<typeof setInterval> | null = null;
@@ -52,6 +53,28 @@ export default class DraftServer implements PartyServer {
   introPending: Set<string> | null = null;
   introTimeout: ReturnType<typeof setTimeout> | null = null;
   introGateStartedAt = 0;
+  /** Grace timers for players who drop during the ban phase; refresh can reconnect. */
+  disconnectTimeouts: Map<string, ReturnType<typeof setTimeout>> = new Map();
+
+  getConnQuery(conn: any): URLSearchParams {
+    try {
+      const uri = typeof conn?.uri === 'string' ? conn.uri : 'http://localhost';
+      return new URL(uri, 'http://localhost').searchParams;
+    } catch {
+      return new URLSearchParams();
+    }
+  }
+
+  removePlayerAt(index: number) {
+    if (index < 0 || index >= this.state.players.length) return;
+    this.state.players.splice(index, 1);
+    this.state.bans.splice(index, 1);
+    this.state.partialBans.splice(index, 1);
+    this.state.lockedBans.splice(index, 1);
+    this.state.readyToClash.splice(index, 1);
+    this.state.roundWins.splice(index, 1);
+    this.state.readyToReset.splice(index, 1);
+  }
 
   getPlayerCap(): number {
     const configured = Number(this.state.maxPlayers);
@@ -225,7 +248,52 @@ export default class DraftServer implements PartyServer {
     this.state.activePlayer = 0;
     this.state.currentRollingStat = null;
     this.state.timeLeft = TURN_SECONDS;
-    this.state.extraTurns = {};
+    this.state.clashRoundWins = [];
+    this.disconnectTimeouts.forEach((timeout) => clearTimeout(timeout));
+    this.disconnectTimeouts.clear();
+  }
+
+  beginDraftingPhase() {
+    this.state.draftPhase = 'drafting';
+    this.state.activePlayer = 0;
+    this.state.currentRollingStat = null;
+    this.state.timeLeft = TURN_SECONDS;
+    // Hold the 30s turn clock until every player's intro overlay has ended
+    // or been skipped (or the hard grace cap is reached).
+    this.holdTurnClockForIntro();
+  }
+
+  scheduleStartComparing(delay: number) {
+    if (this.autoTransitionTimeout) {
+      clearTimeout(this.autoTransitionTimeout);
+      this.autoTransitionTimeout = null;
+    }
+    this.autoTransitionTimeout = setTimeout(() => {
+      this.autoTransitionTimeout = null;
+      this.enterComparing();
+    }, delay);
+  }
+
+  enterComparing() {
+    if (this.state.draftPhase !== 'transitioning') return;
+    if (this.autoTransitionTimeout) {
+      clearTimeout(this.autoTransitionTimeout);
+      this.autoTransitionTimeout = null;
+    }
+    const priorRoundWins = [...this.state.roundWins];
+    this.state.clashRoundWins = priorRoundWins;
+    const result = computeClashResult(
+      this.state.players.map((p: any) => p.draft),
+      priorRoundWins
+    );
+    result.winners.forEach((winnerIndex: number) => {
+      if (typeof this.state.roundWins[winnerIndex] === 'number') {
+        this.state.roundWins[winnerIndex]++;
+      }
+    });
+    this.state.draftPhase = 'comparing';
+    this.state.readyToReset = this.state.players.map(() => false);
+    this.broadcastState();
   }
 
   onRequest(_req: any): any {
@@ -233,13 +301,40 @@ export default class DraftServer implements PartyServer {
   }
 
   onConnect(conn: Connection, _ctx: any) {
-    // Reconnection must work even when the room is at capacity.
-    const existingPlayer = this.state.players.find((p: any) => p.id === conn.id);
-    if (existingPlayer) {
+    const query = this.getConnQuery(conn);
+    const session = query.get('session') || conn.id;
+
+    // Reconnection must work even when the room is at capacity. Match either
+    // the connection id or the stable per-tab session key.
+    const existingIndex = this.state.players.findIndex(
+      (p: any) => p.id === conn.id || (session && p.sessionKey === session)
+    );
+    if (existingIndex !== -1) {
+      const existing = this.state.players[existingIndex];
+      const pendingDisconnect = this.disconnectTimeouts.get(existing.sessionKey || existing.id);
+      if (pendingDisconnect) {
+        clearTimeout(pendingDisconnect);
+        this.disconnectTimeouts.delete(existing.sessionKey || existing.id);
+      }
+      const oldId = existing.id;
+      if (oldId !== conn.id) {
+        existing.id = conn.id;
+        if (this.state.gambleStates[oldId]) {
+          this.state.gambleStates[conn.id] = this.state.gambleStates[oldId];
+          delete this.state.gambleStates[oldId];
+        }
+      }
+      existing.sessionKey = session;
       console.log(
         `[party][connect] existing player reconnect id=${conn.id} phase=${this.state.draftPhase} players=${this.state.players.length}/${this.getPlayerCap()}`
       );
       this.broadcastState();
+      return;
+    }
+
+    const intent = query.get('intent');
+    if (intent === 'join' && this.state.players.length === 0) {
+      conn.send(JSON.stringify({ type: 'error', message: 'Room not found' }));
       return;
     }
 
@@ -257,6 +352,7 @@ export default class DraftServer implements PartyServer {
     const playerNum = this.state.players.length + 1;
     this.state.players.push({
       id: conn.id,
+      sessionKey: session,
       draft: this.getEmptyDraft(),
       name: `Player ${playerNum}`,
     });
@@ -279,18 +375,44 @@ export default class DraftServer implements PartyServer {
     if (this.introPending?.has(conn.id)) {
       this.markIntroDone(conn.id);
     }
-    if (this.state.draftPhase === 'setup') {
-      const index = this.state.players.findIndex((p: any) => p.id === conn.id);
-      if (index !== -1) {
-        this.state.players.splice(index, 1);
-        this.state.bans.splice(index, 1);
-        this.state.partialBans.splice(index, 1);
-        this.state.lockedBans.splice(index, 1);
-        this.state.readyToClash.splice(index, 1);
-        this.state.roundWins.splice(index, 1);
-        this.state.readyToReset.splice(index, 1);
-        delete this.state.gambleStates[conn.id];
-        this.broadcastState();
+    const index = this.state.players.findIndex((p: any) => p.id === conn.id);
+    if (this.state.draftPhase === 'setup' && index !== -1) {
+      const player = this.state.players[index];
+      const key = player.sessionKey || player.id;
+      const pendingDisconnect = this.disconnectTimeouts.get(key);
+      if (pendingDisconnect) clearTimeout(pendingDisconnect);
+      this.disconnectTimeouts.delete(key);
+      this.removePlayerAt(index);
+      delete this.state.gambleStates[conn.id];
+      // Keep remaining players' gamble state keys aligned with their ids.
+      if (this.state.players.length < 2) {
+        this.resetRoundState();
+      }
+      this.broadcastState();
+    } else if (this.state.draftPhase === 'banning' && index !== -1) {
+      // Give a refresher time to reconnect before removing them from the ban phase.
+      const player = this.state.players[index];
+      const key = player.sessionKey || player.id;
+      if (!this.disconnectTimeouts.has(key)) {
+        const timeout = setTimeout(() => {
+          this.disconnectTimeouts.delete(key);
+          if (this.state.draftPhase !== 'banning') return;
+          const idx = this.state.players.findIndex((p: any) => p.id === player.id);
+          if (idx === -1) return;
+          this.removePlayerAt(idx);
+          delete this.state.gambleStates[player.id];
+          if (this.state.players.length < 2) {
+            this.resetRoundState();
+            this.broadcastState();
+            return;
+          }
+          this.state.readyToReset = this.state.players.map(() => false);
+          if (this.state.lockedBans.every((locked: boolean) => locked)) {
+            this.beginDraftingPhase();
+          }
+          this.broadcastState();
+        }, 8000);
+        this.disconnectTimeouts.set(key, timeout);
       }
     }
     console.log(
@@ -496,13 +618,7 @@ export default class DraftServer implements PartyServer {
 
       const allBanned = this.state.lockedBans.every((locked: boolean) => locked);
       if (allBanned && this.state.players.length >= 2) {
-        this.state.draftPhase = 'drafting';
-        this.state.activePlayer = 0;
-        this.state.currentRollingStat = null;
-        this.state.timeLeft = TURN_SECONDS;
-        // Hold the 30s turn clock until every player's intro overlay has ended
-        // or been skipped (or the hard grace cap is reached).
-        this.holdTurnClockForIntro();
+        this.beginDraftingPhase();
       }
       this.broadcastState();
       return;
@@ -626,6 +742,17 @@ export default class DraftServer implements PartyServer {
       if (this.state.currentRollingStat && this.state.currentRollingStat !== stat) return;
       if (this.getLegalPool(pIndex, stat).length === 0) return;
 
+      // Filled slots from earlier turns are locked. Only the stat already
+      // being rolled in this turn can be re-rolled.
+      if (player.draft[stat] !== null && this.state.currentRollingStat !== stat) {
+        this.logReject(
+          'gambleRoll',
+          sender.id,
+          `filled slot ${stat} locked from an earlier turn`
+        );
+        return;
+      }
+
       // Match the client safeguard on the server: once the remaining global pool
       // is no larger than the unfilled required slots, filled slots lock and
       // cannot be re-rolled.
@@ -664,15 +791,15 @@ export default class DraftServer implements PartyServer {
       if (this.state.readyToClash.every((r: boolean) => r)) {
         this.state.draftPhase = 'transitioning';
         this.clearTimers();
+        // If the host leaves during the transition, someone must still move on.
+        this.scheduleStartComparing(8000);
       }
       this.broadcastState();
       return;
     }
 
     if (data.type === 'startComparing' && isHost && phase === 'transitioning') {
-      this.state.draftPhase = 'comparing';
-      this.state.readyToReset = this.state.players.map(() => false);
-      this.broadcastState();
+      this.enterComparing();
       return;
     }
 
@@ -690,19 +817,11 @@ export default class DraftServer implements PartyServer {
     if (data.type === 'readyToReset' && pIndex !== -1 && phase === 'comparing') {
       if (this.state.readyToReset[pIndex]) return;
       this.state.readyToReset[pIndex] = true;
+      // Wins were already recorded when the clash entered comparing.
       if (
         this.state.readyToReset.every((ready: boolean) => ready) &&
         this.state.players.length >= 2
       ) {
-        const result = computeClashResult(
-          this.state.players.map((p: any) => p.draft),
-          [...this.state.roundWins]
-        );
-        result.winners.forEach((winnerIndex: number) => {
-          if (typeof this.state.roundWins[winnerIndex] === 'number') {
-            this.state.roundWins[winnerIndex]++;
-          }
-        });
         this.resetRoundState();
       }
       this.broadcastState();
@@ -795,17 +914,50 @@ export default class DraftServer implements PartyServer {
     }, 1000);
   }
 
+  hasGambleRollableSlot(pIndex: number): boolean {
+    const player = this.state.players[pIndex];
+    if (!player) return false;
+    const gState = this.state.gambleStates[player.id];
+    if (!gState || gState.remainingTotal <= 0) return false;
+    return REQUIRED_STATS.some(
+      (s) =>
+        player.draft[s] === null &&
+        (gState.statRolls[s] || 0) < this.state.gambleConfig.rollsPerStat &&
+        this.getLegalPool(pIndex, s).length > 0
+    );
+  }
+
+  hasNormalFillableSlot(pIndex: number): boolean {
+    const player = this.state.players[pIndex];
+    if (!player) return false;
+    return REQUIRED_STATS.some(
+      (s) => player.draft[s] === null && this.getLegalPool(pIndex, s).length > 0
+    );
+  }
+
+  // A player is done when every required slot is filled, or when no legal
+  // move remains (empty pools or exhausted gamble rolls). Without the second
+  // case, turns would cycle forever in Gamble mode.
+  isPlayerDone(pIndex: number): boolean {
+    const player = this.state.players[pIndex];
+    if (!player) return true;
+    if (REQUIRED_STATS.every((s) => player.draft[s] !== null)) return true;
+    return this.state.draftMode === 'gamble'
+      ? !this.hasGambleRollableSlot(pIndex)
+      : !this.hasNormalFillableSlot(pIndex);
+  }
+
   advanceTurn() {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
     }
 
-    const allFull = this.state.players.every((p: any) =>
-      REQUIRED_STATS.every((s) => p.draft[s] !== null)
+    const allDone = this.state.players.every((_: any, index: number) =>
+      this.isPlayerDone(index)
     );
 
-    if (allFull) {
+    if (allDone) {
       this.state.draftPhase = 'draftComplete';
       this.state.currentRollingStat = null;
       this.broadcastState();
@@ -814,26 +966,15 @@ export default class DraftServer implements PartyServer {
         if (this.state.draftPhase === 'draftComplete') {
           this.state.draftPhase = 'transitioning';
           this.broadcastState();
+          this.scheduleStartComparing(8000);
         }
       }, 15000);
       return;
     }
 
-    const currentPlayerId = this.state.players[this.state.activePlayer].id;
-    if (this.state.extraTurns[currentPlayerId] > 0) {
-      this.state.extraTurns[currentPlayerId]--;
-      this.state.currentRollingStat = null;
-      this.state.timeLeft = TURN_SECONDS;
-      this.broadcastState();
-      this.startTimer();
-      return;
-    }
-
     let nextPlayer = (this.state.activePlayer + 1) % this.state.players.length;
     let attempts = 0;
-    while (attempts < this.state.players.length) {
-      const hasEmpty = REQUIRED_STATS.some((s) => this.state.players[nextPlayer].draft[s] === null);
-      if (hasEmpty) break;
+    while (attempts < this.state.players.length && this.isPlayerDone(nextPlayer)) {
       nextPlayer = (nextPlayer + 1) % this.state.players.length;
       attempts++;
     }

@@ -1,4 +1,5 @@
 import { characters, pairings, statsList } from '../data/characters';
+import { draftIncludes, getDraftEntityIds } from './draftRules';
 
 export type ClashDraft = Record<string, any>;
 
@@ -23,13 +24,25 @@ export function getDomainRefinementBonus(draft: ClashDraft): number {
 export function hasHeavenlyRestriction(draft: ClashDraft): boolean {
   return (
     ['toji', 'maki'].includes(draft.body as string) ||
-    Object.values(draft).includes('heavenly-restriction')
+    draftIncludes(draft, 'heavenly-restriction')
   );
 }
 
+export function isStatNullified(draft: ClashDraft, statKey: string): boolean {
+  const isHR = hasHeavenlyRestriction(draft);
+  if (isHR && ['ct', 'ce', 'domainExpansion'].includes(statKey)) return true;
+  const vow = draft.bindingVow;
+  if (vow === 'simple-territory' && statKey === 'domainExpansion') return true;
+  if (vow === 'heavenly-pact' && ['ce', 'ct', 'domainExpansion'].includes(statKey)) return true;
+  return false;
+}
+
 export function generateBlackFlashes(players: ClashDraft[], roundWins: number[]): boolean[][] {
-  // Generate a deterministic seed based on draft picks and round count
-  let seedStr = players.map((p) => Object.values(p).join('')).join('') + roundWins.join('-');
+  // Deterministic seed from the drafts only, so the server result and every
+  // client report use the same flash pattern even after a series win is added.
+  let seedStr = players
+    .map((p) => statsList.map((stat) => p[stat] || '').join(','))
+    .join('|');
   let seed = 0;
   for (let i = 0; i < seedStr.length; i++) {
     seed = (seed << 5) - seed + seedStr.charCodeAt(i);
@@ -45,14 +58,22 @@ export function generateBlackFlashes(players: ClashDraft[], roundWins: number[])
   const flashes = statsList.map(() => players.map(() => false));
 
   players.forEach((player, playerIndex) => {
-    const hasBlackFlashAbility = Object.values(player).includes('black-flash');
+    const hasBlackFlashAbility = draftIncludes(player, 'black-flash');
 
     // Scale base chance by body stat of the drafted Body character
     const char = characters.find((c) => c.id === player.body);
     const bodyStat = (char as any)?.stats?.body || 50;
 
-    statsList.forEach((stat, statIndex) => {
-      // Black Flash is essentially for physical strikes (Strength/Body)
+    // Only rows that actually score can crit; Binding Vow and nullified rows are excluded.
+    const eligible = statsList.filter(
+      (stat) =>
+        stat !== 'bindingVow' &&
+        !isStatNullified(player, stat) &&
+        getStatValue(player, stat, players, roundWins, false).total > 0
+    );
+
+    eligible.forEach((stat) => {
+      const statIndex = statsList.indexOf(stat);
       const isPhysical = ['strength', 'body', 'speed'].includes(stat);
 
       let chance = hasBlackFlashAbility ? 0.08 : 0.015;
@@ -71,10 +92,13 @@ export function generateBlackFlashes(players: ClashDraft[], roundWins: number[])
 
     // Pity system for Black Flash ability holders — scoped to this player
     if (hasBlackFlashAbility && !flashes.some((row) => row[playerIndex])) {
-      const physicalStats = statsList.filter((s) => ['strength', 'body', 'speed'].includes(s));
-      const randomStat = physicalStats[Math.floor(seededRandom() * physicalStats.length)];
-      const targetIndex = statsList.indexOf(randomStat);
-      if (targetIndex !== -1) flashes[targetIndex][playerIndex] = true;
+      const physicalStats = eligible.filter((s) => ['strength', 'body', 'speed'].includes(s));
+      const pool = physicalStats.length > 0 ? physicalStats : eligible;
+      if (pool.length > 0) {
+        const randomStat = pool[Math.floor(seededRandom() * pool.length)];
+        const targetIndex = statsList.indexOf(randomStat);
+        if (targetIndex !== -1) flashes[targetIndex][playerIndex] = true;
+      }
     }
   });
 
@@ -88,6 +112,7 @@ export function getStatValue(
   roundWins: number[] = [],
   isBlackFlash: boolean = false
 ) {
+  // Function is declared below generateBlackFlashes; hoisted function declaration keeps that safe.
   const entityId = draft[statKey];
   const entity = characters.find((c) => c.id === entityId);
   let baseValue = 0;
@@ -100,22 +125,13 @@ export function getStatValue(
   }
 
   const isHR = hasHeavenlyRestriction(draft);
-
-  if (isHR && ['ct', 'ce', 'domainExpansion'].includes(statKey)) {
-    return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
-  }
-
   const vow = draft.bindingVow;
 
-  if (vow === 'simple-territory' && statKey === 'domainExpansion') {
+  if (isStatNullified(draft, statKey)) {
     return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
   }
 
-  if (vow === 'heavenly-pact' && ['ce', 'ct', 'domainExpansion'].includes(statKey)) {
-    return { baseValue, bonus: -baseValue, total: 0, isBlackFlash: false, isNullified: true };
-  }
-
-  const draftedEntityIds = Object.values(draft).filter(Boolean) as string[];
+  const draftedEntityIds = getDraftEntityIds(draft);
   let bonus = 0;
   pairings.forEach((pairing) => {
     if (pairing.entities.every((id) => draftedEntityIds.includes(id))) {
@@ -138,15 +154,15 @@ export function getStatValue(
   }
 
   if (entityId === 'gojo' && ['speed', 'durability'].includes(statKey)) {
-    const hasLimitless = Object.values(draft).includes('limitless');
-    const hasSixEyes = Object.values(draft).includes('six-eyes');
+    const hasLimitless = draftedEntityIds.includes('limitless');
+    const hasSixEyes = draftedEntityIds.includes('six-eyes');
     if (!hasLimitless || !hasSixEyes) {
       bonus -= 15;
     }
   }
 
   // Gojo + Six Eyes Efficiency
-  if (entityId === 'gojo' && Object.values(draft).includes('six-eyes')) {
+  if (entityId === 'gojo' && draftedEntityIds.includes('six-eyes')) {
     if (['ce', 'ct', 'domainExpansion'].includes(statKey)) {
       bonus += Math.floor(baseValue * 0.2);
     }
@@ -160,8 +176,8 @@ export function getStatValue(
   // Sukuna World Slash Niche
   if (
     entityId === 'sukuna' &&
-    Object.values(draft).includes('shrine') &&
-    Object.values(draft).includes('ten-shadows')
+    draftedEntityIds.includes('shrine') &&
+    draftedEntityIds.includes('ten-shadows')
   ) {
     if (statKey === 'ct') {
       bonus += 40;
@@ -190,7 +206,7 @@ export function getStatValue(
       }
     }
   } else if (vow === 'overtime') {
-    const isNanami = Object.values(draft).includes('nanami');
+    const isNanami = draftedEntityIds.includes('nanami');
     const totalRounds = roundWins.reduce((a, b) => a + b, 0);
     const isLateGame = totalRounds >= 3;
 
@@ -210,7 +226,10 @@ export function getStatValue(
     }
   } else if (vow === 'heavenly-pact') {
     if (['strength', 'speed', 'durability', 'body'].includes(statKey)) {
-      bonus += isHR ? 15 : 40; // If already HR, only add 15 to reach +40 total bonus
+      // HR already grants +25 Speed and Durability; Strength and Body must
+      // still receive the full +40 from Heavenly Pact.
+      const hrAlready = isHR && ['speed', 'durability'].includes(statKey) ? 25 : 0;
+      bonus += 40 - hrAlready;
     }
   } else if (vow === 'future-sacrifice') {
     if (['strength', 'speed'].includes(statKey)) {
@@ -236,6 +255,7 @@ export function getStatValue(
   if (isBlackFlash && finalTotal > 0) {
     finalTotal = Math.floor(finalTotal * 2.5);
   }
+  if (finalTotal < 0) finalTotal = 0;
 
   return { baseValue, bonus, total: finalTotal, isBlackFlash, isNullified: false };
 }
@@ -264,7 +284,9 @@ export function computeClashResult(players: ClashDraft[], roundWins: number[]): 
 
   const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
   const winners =
-    scores.length > 0 ? players.map((_, i) => i).filter((i) => scores[i] === maxScore) : [];
+    scores.length > 0 && maxScore > 0
+      ? players.map((_, i) => i).filter((i) => scores[i] === maxScore)
+      : [];
 
   return { scores, winners, blackFlashes };
 }

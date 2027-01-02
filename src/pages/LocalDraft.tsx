@@ -66,6 +66,7 @@ import {
   deleteDraft,
   SavedDraft,
 } from '../utils/draftStorage';
+import { getDraftEntityIds, hasSukunaVessel } from '../utils/draftRules';
 
 /** Loads the tiny audio helper only when a click starts a phase; ordinary play stays light. */
 function primeAudio() {
@@ -186,38 +187,44 @@ export default function LocalDraft() {
 
   const validateDraft = (draft: DraftSelection) => {
     const newDraft = { ...draft };
-    statsList.forEach((s) => {
-      const selectedId = newDraft[s];
-      if (selectedId) {
-        const entity = characters.find((c) => c.id === selectedId);
-        if (entity && 'prerequisite' in entity && entity.prerequisite) {
-          const hasPrerequisite = Object.values(newDraft).includes(entity.prerequisite);
-          if (!hasPrerequisite) newDraft[s] = null;
+    // Run several passes so removing a prerequisite also removes anything that
+    // depends on it (e.g. Deadly Sentencing -> Executioner's Sword/Judgeman).
+    let changed = true;
+    let passes = 0;
+    while (changed && passes < 6) {
+      changed = false;
+      passes++;
+      const ids = getDraftEntityIds(newDraft);
+      for (const s of statsList) {
+        const selectedId = newDraft[s];
+        if (!selectedId) continue;
+        if (s === 'bindingVow') {
+          if (!bindingVows.some((v) => v.id === selectedId) || !isVowEmpowered(newDraft)) {
+            newDraft[s] = null;
+            changed = true;
+          }
+          continue;
         }
-        if (selectedId === 'sukunas-fingers') {
-          const hasVessel = Object.values(newDraft).some((id) => {
-            if (!id) return false;
-            if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-            const char = characters.find((c) => c.id === id);
-            if (
-              char &&
-              char.loreDescription &&
-              (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-            )
-              return true;
-            return false;
-          });
-          if (!hasVessel) newDraft[s] = null;
+        const entity = characters.find((c) => c.id === selectedId);
+        if (!entity) {
+          newDraft[s] = null;
+          changed = true;
+          continue;
+        }
+        if (
+          'prerequisite' in entity &&
+          entity.prerequisite &&
+          !ids.includes(entity.prerequisite)
+        ) {
+          newDraft[s] = null;
+          changed = true;
+          continue;
+        }
+        if (selectedId === 'sukunas-fingers' && !hasSukunaVessel(newDraft)) {
+          newDraft[s] = null;
+          changed = true;
         }
       }
-    });
-    // The pact slot only accepts vow ids — scrub anything else (e.g. a
-    // special-power id written by an older build or a stale saved draft).
-    if (
-      newDraft.bindingVow &&
-      (!bindingVows.some((v) => v.id === newDraft.bindingVow) || !isVowEmpowered(newDraft))
-    ) {
-      newDraft.bindingVow = null;
     }
     return newDraft as DraftSelection;
   };
@@ -249,6 +256,13 @@ export default function LocalDraft() {
       const newPlayers = [...players];
       newPlayers.splice(index, 1);
       setPlayers(newPlayers);
+      setActiveRollingStat(null);
+      setCurrentTurnPlayer((prev) => {
+        let next = prev;
+        if (index < prev) next = prev - 1;
+        else if (index === prev && next >= newPlayers.length) next = 0;
+        return Math.min(next, newPlayers.length - 1);
+      });
 
       const newBans = [...bans];
       newBans.splice(index, 1);
@@ -276,9 +290,7 @@ export default function LocalDraft() {
   const getSelectedIds = () => {
     const ids = new Set<string>();
     players.forEach((draft) => {
-      Object.values(draft).forEach((id) => {
-        if (typeof id === 'string') ids.add(id);
-      });
+      getDraftEntityIds(draft).forEach((id) => ids.add(id));
     });
     return ids;
   };
@@ -286,6 +298,9 @@ export default function LocalDraft() {
   const handleGambleRoll = (playerIndex: number, stat: string, isLucky: boolean) => {
     if (draftMode === 'gamble' && playerIndex !== currentTurnPlayer) return;
     if (activeRollingStat && activeRollingStat !== stat) return;
+    // Filled slots from earlier turns are locked. Only the stat being rolled
+    // during the current turn may be re-rolled.
+    if (players[playerIndex]?.[stat] && activeRollingStat !== stat) return;
 
     const currentState = gambleStates[playerIndex];
     if (!currentState) return;
@@ -356,11 +371,7 @@ export default function LocalDraft() {
 
     const newPlayers = [...players];
     newPlayers[playerIndex] = { ...newPlayers[playerIndex], [stat]: randomEntity.id };
-
-    // Auto-resolve Sukuna's Fingers edge case if vessel changes
-    if (stat !== 'tool') {
-      newPlayers[playerIndex] = validateDraft(newPlayers[playerIndex]);
-    }
+    newPlayers[playerIndex] = validateDraft(newPlayers[playerIndex]);
     setPlayers(newPlayers);
 
     // Track active stat for the turn — vow rolls are free actions that don't
@@ -393,6 +404,7 @@ export default function LocalDraft() {
   ) => {
     const selectedIds = getSelectedIds();
     const globalBans = bans.flat().filter(Boolean);
+    const draftIds = getDraftEntityIds(draft);
 
     return characters.filter((entity) => {
       if (entity.category !== category) return false;
@@ -404,25 +416,10 @@ export default function LocalDraft() {
       }
 
       if ('prerequisite' in entity && entity.prerequisite) {
-        const hasPrerequisite = Object.values(draft).includes(entity.prerequisite);
-        if (!hasPrerequisite) return false;
+        if (!draftIds.includes(entity.prerequisite)) return false;
       }
 
-      if (entity.id === 'sukunas-fingers') {
-        const hasVessel = Object.values(draft).some((id) => {
-          if (!id) return false;
-          if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
-          const char = characters.find((c) => c.id === id);
-          if (
-            char &&
-            char.loreDescription &&
-            (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-          )
-            return true;
-          return false;
-        });
-        if (!hasVessel) return false;
-      }
+      if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(draft)) return false;
 
       return true;
     });
@@ -491,25 +488,10 @@ export default function LocalDraft() {
             if (globalBans.includes(entity.id)) return false;
             if (entity.id !== 'binding-vow' && takenIds.has(entity.id)) return false;
             if ('prerequisite' in entity && entity.prerequisite) {
-              const hasReq = Object.values(draft).includes(entity.prerequisite);
+              const hasReq = getDraftEntityIds(draft).includes(entity.prerequisite);
               if (!hasReq) return false;
             }
-            if (entity.id === 'sukunas-fingers') {
-              const hasVessel = Object.values(draft).some((id) => {
-                if (!id) return false;
-                if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id as string)) return true;
-                const char = characters.find((c) => c.id === id);
-                if (
-                  char &&
-                  char.loreDescription &&
-                  (char.loreDescription.includes('Curse') ||
-                    char.loreDescription.includes('curses'))
-                )
-                  return true;
-                return false;
-              });
-              if (!hasVessel) return false;
-            }
+            if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(draft)) return false;
             return true;
           });
 
@@ -542,7 +524,12 @@ export default function LocalDraft() {
   const handleSaveDraft = () => setIsSaveConfirmOpen(true);
 
   const confirmSaveDraft = () => {
-    const success = saveFullGameState(players, bans, `Draft ${getSavedDrafts().length + 1}`);
+    const success = saveFullGameState(players, bans, `Draft ${getSavedDrafts().length + 1}`, {
+      phase: draftPhase,
+      mode: draftMode,
+      roundWins,
+      gambleConfig,
+    });
     if (success) {
       setSavedDrafts(getSavedDrafts());
     }
@@ -552,20 +539,38 @@ export default function LocalDraft() {
   const handleLoadDraft = (saved: SavedDraft) => {
     const state = loadFullGameState(saved.id);
     if (state) {
-      setPlayers(state.players.map((p) => ({ ...p })));
-      setBans(state.bans.map((b) => [...b]));
-      // Loaded picks aren't tied to prior roll counts — reset budgets.
-      if (draftMode === 'gamble') {
+      const loadedPlayers = state.players.map((p) => ({ ...emptyDraft(), ...p }));
+      const loadedBans = loadedPlayers.map((_, i) => [
+        ...(state.bans[i] || []),
+      ]);
+      setPlayers(loadedPlayers);
+      setBans(loadedBans);
+      const loadedMode = state.mode === 'gamble' ? 'gamble' : 'normal';
+      setDraftMode(loadedMode);
+      setRoundWins(
+        loadedPlayers.map((_, i) =>
+          typeof state.roundWins?.[i] === 'number' ? state.roundWins[i] : 0
+        )
+      );
+      setCurrentTurnPlayer(0);
+      setActiveRollingStat(null);
+      if (state.gambleConfig) setGambleConfig(state.gambleConfig);
+      const loadedPhase =
+        state.phase === 'drafting' || state.phase === 'banning' || state.phase === 'comparing'
+          ? state.phase
+          : 'drafting';
+      setDraftPhase(loadedPhase);
+      if (loadedMode === 'gamble') {
+        const cfg = state.gambleConfig || gambleConfig;
         const reset: Record<number, GambleState> = {};
-        state.players.forEach((_, i) => {
+        loadedPlayers.forEach((_, i) => {
           reset[i] = {
-            remainingTotal: gambleConfig.totalRolls,
-            remainingLucky: gambleConfig.luckyRolls,
+            remainingTotal: cfg.totalRolls,
+            remainingLucky: cfg.luckyRolls,
             statRolls: {},
           };
         });
         setGambleStates(reset);
-        setActiveRollingStat(null);
       }
     }
     setIsSavedDraftsOpen(false);
@@ -617,7 +622,7 @@ export default function LocalDraft() {
           <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-2 md:gap-4">
             <div
               className="flex flex-col items-center md:items-start cursor-pointer"
-              onClick={() => navigate('/play')}
+              onClick={() => navigate('/')}
             >
               <h1 className="text-2xl md:text-3xl font-display font-black uppercase tracking-wide pr-1 transition-all text-red-500">
                 JJK DRAFT
@@ -736,6 +741,8 @@ export default function LocalDraft() {
                     onClick={() => {
                       primeAudio();
                       setDraftMode('normal');
+                      setActiveRollingStat(null);
+                      setCurrentTurnPlayer(0);
                       setActiveOverlay('startToBan');
                     }}
                     className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-red-900/30 hover:border-red-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
@@ -764,6 +771,8 @@ export default function LocalDraft() {
                     transition={{ delay: 1.9, duration: 0.6 }}
                     onClick={() => {
                       setDraftMode('gamble');
+                      setActiveRollingStat(null);
+                      setCurrentTurnPlayer(0);
                       setDraftPhase('gambleConfig');
                     }}
                     className="relative group overflow-hidden px-5 py-7 bg-zinc-900/60 border-2 border-yellow-900/30 hover:border-yellow-500 rounded-xl transition-all duration-300 hover: hover:scale-[1.02] active:scale-[0.98]"
@@ -858,6 +867,16 @@ export default function LocalDraft() {
                   >
                     <Clock size={16} />
                     Load Saved Draft
+                  </motion.button>
+                  <motion.button
+                    initial={landingArrival ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 2.5, duration: 0.4 }}
+                    onClick={() => setIsTutorialOpen(true)}
+                    className="flex items-center gap-2 px-5 py-3 bg-zinc-900/60 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white font-mono text-xs uppercase tracking-[0.2em] transition-all rounded-xl"
+                  >
+                    <HelpCircle size={16} />
+                    Tutorial
                   </motion.button>
                 </div>
 
@@ -1199,6 +1218,8 @@ export default function LocalDraft() {
                       };
                     });
                     setGambleStates(initialGambleStates);
+                    setActiveRollingStat(null);
+                    setCurrentTurnPlayer(0);
                     primeAudio();
                     setActiveOverlay('startToBan');
                   }}
@@ -1285,7 +1306,7 @@ export default function LocalDraft() {
                 {draftMode === 'gamble' && !allSelected && (
                   <div className="flex items-center gap-3 mr-2">
                     <span className="text-zinc-500 font-mono text-[10px] uppercase tracking-widest animate-pulse">
-                      {players[currentTurnPlayer].playerName || `Player ${currentTurnPlayer + 1}`}'s
+                      {players[currentTurnPlayer]?.playerName || `Player ${currentTurnPlayer + 1}`}'s
                       Turn
                     </span>
                     {!activeRollingStat && (
@@ -1299,7 +1320,9 @@ export default function LocalDraft() {
                   </div>
                 )}
                 <DraftTimer
-                  isActive={gameSettings.timerEnabled && draftPhase === 'drafting'}
+                  isActive={
+                    gameSettings.timerEnabled && draftPhase === 'drafting' && !activeOverlay
+                  }
                   duration={gameSettings.timerDuration}
                   onTimeUp={() => {
                     if (draftMode === 'gamble') {
@@ -1370,6 +1393,24 @@ export default function LocalDraft() {
                 players={players}
                 roundWins={roundWins}
                 isMultiplayer={false}
+                localPlayerIndex={0}
+                onClashFinished={(winners, finalScores) => {
+                  const newWins = [...roundWins];
+                  while (newWins.length < players.length) newWins.push(0);
+                  const matchRecord = {
+                    date: new Date().toISOString(),
+                    players: players.map((p, i) => ({
+                      name: p.playerName || `Player ${i + 1}`,
+                      score: finalScores[i],
+                      isWinner: winners.includes(i),
+                    })),
+                  };
+                  setMatchHistory((prev) => [matchRecord, ...prev]);
+                  winners.forEach((w) => {
+                    if (newWins[w] !== undefined) newWins[w]++;
+                  });
+                  setRoundWins(newWins);
+                }}
                 onPlayAgain={() => {
                   // Preserve player count + names — previously hardcoded to 2.
                   setPlayers(
@@ -1379,6 +1420,8 @@ export default function LocalDraft() {
                   setDraftPhase('start');
                   setRoundWins(players.map(() => 0));
                   setMatchHistory([]);
+                  setActiveRollingStat(null);
+                  setCurrentTurnPlayer(0);
                   if (draftMode === 'gamble') {
                     const resetGambleStates: Record<number, GambleState> = {};
                     players.forEach((_, i) => {
@@ -1392,23 +1435,9 @@ export default function LocalDraft() {
                   }
                 }}
                 onReset={(winners, finalScores) => {
-                  const newWins = [...roundWins];
-                  while (newWins.length < players.length) newWins.push(0);
-
-                  const matchRecord = {
-                    date: new Date().toISOString(),
-                    players: players.map((p, i) => ({
-                      name: p.playerName || `Player ${i + 1}`,
-                      score: finalScores[i],
-                      isWinner: winners.includes(i),
-                    })),
-                  };
-                  setMatchHistory((prev) => [matchRecord, ...prev]);
-
-                  winners.forEach((w) => {
-                    if (newWins[w] !== undefined) newWins[w]++;
-                  });
-                  setRoundWins(newWins);
+                  // Wins and history were already recorded once when the clash finished.
+                  setActiveRollingStat(null);
+                  setCurrentTurnPlayer(0);
 
                   // Reset gamble states for new matchup if in gamble mode
                   if (draftMode === 'gamble') {

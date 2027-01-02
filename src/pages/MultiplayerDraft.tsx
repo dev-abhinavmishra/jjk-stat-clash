@@ -9,7 +9,12 @@ import { CursedConvergenceTransition } from '../components/CursedConvergenceTran
 import { motion, AnimatePresence } from 'motion/react';
 import { Swords, Ban, Trophy, Clock, Users, Copy, CheckCircle2, Radar } from 'lucide-react';
 import { SystemProtocol } from '../components/SystemProtocol';
-import { resolvePartyKitHost } from '../utils/partykitHost';
+import {
+  getRoomIntent,
+  getRoomSessionId,
+  resolvePartyKitHost,
+} from '../utils/partykitHost';
+import { getDraftEntityIds, hasSukunaVessel } from '../utils/draftRules';
 
 /** Loads the tiny audio helper only when a click starts a match; lobby browsing stays light. */
 function primeAudio() {
@@ -69,8 +74,11 @@ function OnlinePhaseTransition({
 }
 
 export default function MultiplayerDraft() {
-  const { roomId } = useParams<{ roomId: string }>();
+  const params = useParams<{ roomId: string }>();
+  const roomId = (params.roomId || '').trim().toUpperCase();
   const navigate = useNavigate();
+  const sessionId = roomId ? getRoomSessionId(roomId) : '';
+  const roomIntent = roomId ? getRoomIntent(roomId) : 'join';
 
   const [gameState, setGameState] = useState<any>(null);
   const [myBans, setMyBans] = useState<string[]>(['', '']);
@@ -95,6 +103,7 @@ export default function MultiplayerDraft() {
   const socket = usePartySocket({
     host: partyKitHost,
     room: roomId || 'default',
+    query: { session: sessionId, intent: roomIntent },
     onOpen: () => {
       setConnectionError(false);
     },
@@ -141,11 +150,19 @@ export default function MultiplayerDraft() {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = phase;
     if (prev === null || prev === phase) return;
+    if (phase === 'setup') {
+      // New match/rematch: clear old ban picks and local roll lock.
+      setMyBans(['', '']);
+      setBanError(null);
+      setLocalActiveRollingStat(null);
+    }
     if (phase === 'setup' || phase === 'transitioning' || phase === 'comparing') {
       setOnlineOverlay(null);
       return;
     }
     if (prev === 'setup' && phase === 'banning') {
+      setMyBans(['', '']);
+      setBanError(null);
       setOnlineOverlay({ id: Date.now(), variant: 'barrier' });
     } else if (prev === 'banning' && (phase === 'drafting' || phase === 'draftComplete')) {
       setOnlineOverlay({
@@ -179,17 +196,6 @@ export default function MultiplayerDraft() {
     }
   };
 
-  const hasVessel = (draft: any) =>
-    Object.values(draft).some((id) => {
-      if (!id || typeof id !== 'string') return false;
-      if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
-      const char = characters.find((c) => c.id === id);
-      return !!(
-        char?.loreDescription &&
-        (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-      );
-    });
-
   const handleSelect = (playerIndex: number, stat: string, entityId: string) => {
     const myIndex = gameState.players.findIndex((p: any) => p.id === socket.id);
     if (playerIndex !== myIndex) return;
@@ -201,15 +207,9 @@ export default function MultiplayerDraft() {
     if (draft[stat]) return;
     if (!entityId) return;
 
-    // Sukuna's Fingers vessel check
-    if (entityId === 'sukunas-fingers' && !hasVessel({ ...draft, [stat]: entityId })) {
+    // Sukuna's Fingers vessel check (the server repeats this check).
+    if (entityId === 'sukunas-fingers' && !hasSukunaVessel({ ...draft, [stat]: entityId })) {
       return;
-    }
-    // If selecting a non-vessel character while Sukuna's Fingers is equipped, clear it
-    if (stat !== 'tool' && entityId && Object.values(draft).includes('sukunas-fingers')) {
-      if (!hasVessel({ ...draft, [stat]: entityId })) {
-        socket.send(JSON.stringify({ type: 'selectDraft', stat: 'tool', entityId: null }));
-      }
     }
 
     socket.send(JSON.stringify({ type: 'selectDraft', stat, entityId }));
@@ -228,11 +228,10 @@ export default function MultiplayerDraft() {
     const gState = gameState.gambleStates[socket.id];
     if (!gState) return;
 
-    if (
-      (gameState.currentRollingStat || localActiveRollingStat) &&
-      (gameState.currentRollingStat || localActiveRollingStat) !== stat
-    )
-      return;
+    const rollingStat = gameState.currentRollingStat || localActiveRollingStat;
+    if (rollingStat && rollingStat !== stat) return;
+    // Filled slots from earlier turns are locked.
+    if (gameState.players[myIndex]?.draft?.[stat] && rollingStat !== stat) return;
 
     const isVow = stat === 'bindingVow';
     if (!isVow && gState.remainingTotal <= 0) return;
@@ -269,11 +268,10 @@ export default function MultiplayerDraft() {
     if (!gameState) return [];
     const selectedIds = new Set<string>();
     gameState.players.forEach((d: any) => {
-      Object.values(d.draft).forEach((id: any) => {
-        if (typeof id === 'string') selectedIds.add(id);
-      });
+      getDraftEntityIds(d.draft).forEach((id) => selectedIds.add(id));
     });
     const globalBans = gameState.bans.flat().filter(Boolean);
+    const draftIds = getDraftEntityIds(draft);
     return characters.filter((entity) => {
       if (entity.category !== category) return false;
       if (globalBans.includes(entity.id) && entity.id !== currentSelectedId) return false;
@@ -284,21 +282,9 @@ export default function MultiplayerDraft() {
       )
         return false;
       if ('prerequisite' in entity && entity.prerequisite) {
-        if (!Object.values(draft).includes(entity.prerequisite)) return false;
+        if (!draftIds.includes(entity.prerequisite)) return false;
       }
-      // Sukuna's Fingers needs a vessel (Yuji, Sukuna, Megumi, or a cursed entity).
-      if (entity.id === 'sukunas-fingers') {
-        const hasVessel = Object.values(draft).some((id) => {
-          if (!id) return false;
-          if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
-          const char = characters.find((c) => c.id === id);
-          return !!(
-            char?.loreDescription &&
-            (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-          );
-        });
-        if (!hasVessel) return false;
-      }
+      if (entity.id === 'sukunas-fingers' && !hasSukunaVessel(draft)) return false;
       return true;
     });
   };
@@ -926,6 +912,11 @@ export default function MultiplayerDraft() {
               playerNames={gameState.players.map((p: any) => p.name)}
               localPlayerIndex={myIndex}
               roundWins={gameState.roundWins}
+              scoringRoundWins={
+                Array.isArray(gameState.clashRoundWins) && gameState.clashRoundWins.length > 0
+                  ? gameState.clashRoundWins
+                  : gameState.roundWins
+              }
               readyToReset={gameState.readyToReset}
               isMultiplayer={true}
               onPlayAgain={() => {

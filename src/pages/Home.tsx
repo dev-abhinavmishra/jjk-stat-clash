@@ -125,11 +125,6 @@ export default function Home() {
               "price": "0",
               "priceCurrency": "USD"
             },
-            "aggregateRating": {
-              "@type": "AggregateRating",
-              "ratingValue": "4.8",
-              "ratingCount": "1000"
-            },
             "genre": ["Strategy", "Anime", "Multiplayer"],
             "keywords": "Jujutsu Kaisen, anime game, stat clash, multiplayer, Gojo, Sukuna, cursed technique"
           }

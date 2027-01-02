@@ -94,13 +94,10 @@ export function ClashRow({
           const entity =
             characters.find((c) => c.id === entityId) || bindingVows.find((v) => v.id === entityId);
           const { baseValue, bonus, total, isBlackFlash, isNullified } = statData[i];
-          const isWinner = total === maxVal && showResult && !isNullified;
+          const isWinner = maxVal > 0 && total === maxVal && showResult && !isNullified;
           const flavorText = entity && 'flavorText' in entity ? entity.flavorText : null;
 
-          const isHRZero =
-            isNullified ||
-            (statKey === 'ce' &&
-              ['toji', 'maki'].includes((draft.strength as string) || (draft.body as string)));
+          const isHRZero = isNullified;
           const isLoser = showResult && !isWinner && total < maxVal;
 
           return (

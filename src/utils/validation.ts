@@ -1,5 +1,6 @@
 import { DraftSelection, bindingVows } from '../components/PlayerCard';
 import { characters, statsList } from '../data/characters';
+import { getDraftEntityIds, hasSukunaVessel } from './draftRules';
 
 // The vow pact slot is optional — completion checks must not require it.
 const requiredStats = statsList.filter((s) => s !== 'bindingVow');
@@ -105,7 +106,7 @@ export const validateDraftWithFeedback = (players: DraftSelection[]): Validation
 
   players.forEach((draft, playerIndex) => {
     Object.entries(draft).forEach(([stat, entityId]) => {
-      if (!entityId || stat === 'bindingVow') return;
+      if (!entityId || stat === 'bindingVow' || stat === 'playerName') return;
       if (!selectedIds.has(entityId)) {
         selectedIds.set(entityId, []);
       }
@@ -235,7 +236,7 @@ export const validateNoDuplicateSelections = (players: DraftSelection[]): Valida
 
   players.forEach((draft, playerIndex) => {
     Object.entries(draft).forEach(([stat, entityId]) => {
-      if (!entityId || stat === 'bindingVow') return;
+      if (!entityId || stat === 'bindingVow' || stat === 'playerName') return;
       if (!selectedIds.has(entityId)) {
         selectedIds.set(entityId, []);
       }
@@ -325,6 +326,7 @@ export const validateDraftEntities = (
   const validIds = new Set([...characters.map((c) => c.id), ...bindingVows.map((v) => v.id)]);
 
   Object.entries(draft).forEach(([stat, entityId]) => {
+    if (stat === 'playerName') return;
     if (entityId && !validIds.has(entityId)) {
       errors.push({
         type: 'invalid_entity',
@@ -350,12 +352,12 @@ export const validatePrerequisites = (
   const errors: ValidationError[] = [];
 
   Object.entries(draft).forEach(([stat, entityId]) => {
-    if (!entityId) return;
+    if (!entityId || stat === 'playerName') return;
 
     const entity = characters.find((c) => c.id === entityId);
     if (!entity || !('prerequisite' in entity) || !entity.prerequisite) return;
 
-    const hasPrerequisite = Object.values(draft).includes(entity.prerequisite);
+    const hasPrerequisite = getDraftEntityIds(draft).includes(entity.prerequisite);
     if (!hasPrerequisite) {
       const prerequisiteEntity = characters.find((c) => c.id === entity.prerequisite);
       const prerequisiteName = prerequisiteEntity?.name || entity.prerequisite;
@@ -447,7 +449,7 @@ export const validateEntitySelection = (
   if (stat !== 'bindingVow') {
     const isSelected = players.some((draft, idx) => {
       if (idx === playerIndex) return false;
-      return Object.values(draft).includes(entityId);
+      return getDraftEntityIds(draft).includes(entityId);
     });
 
     if (isSelected) {
@@ -462,7 +464,7 @@ export const validateEntitySelection = (
   // Check prerequisites
   if ('prerequisite' in entity && entity.prerequisite) {
     const currentDraft = players[playerIndex];
-    const hasPrerequisite = Object.values(currentDraft).includes(entity.prerequisite);
+    const hasPrerequisite = getDraftEntityIds(currentDraft).includes(entity.prerequisite);
     if (!hasPrerequisite) {
       const prerequisiteEntity = characters.find((c) => c.id === entity.prerequisite);
       const prerequisiteName = prerequisiteEntity?.name || entity.prerequisite;
@@ -474,27 +476,13 @@ export const validateEntitySelection = (
     }
   }
 
-  // Special case: Sukuna's Fingers
+  // Special case: Sukuna's Fingers need a real vessel.
   if (entityId === 'sukunas-fingers') {
     const currentDraft = players[playerIndex];
-    const hasVessel = Object.values(currentDraft).some((id) => {
-      if (!id) return false;
-      if (['yuji', 'modulo-yuji', 'sukuna', 'megumi'].includes(id)) return true;
-      const char = characters.find((c) => c.id === id);
-      if (
-        char &&
-        char.loreDescription &&
-        (char.loreDescription.includes('Curse') || char.loreDescription.includes('curses'))
-      ) {
-        return true;
-      }
-      return false;
-    });
-
-    if (!hasVessel) {
+    if (!hasSukunaVessel(currentDraft)) {
       errors.push({
         type: 'prerequisite_missing',
-        message: "Sukuna's Fingers requires a vessel (Yuji, Sukuna, Megumi, or a curse user).",
+        message: "Sukuna's Fingers requires a vessel (Yuji, Sukuna, or Megumi).",
         details: { entityId },
       });
     }
